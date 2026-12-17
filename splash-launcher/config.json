@@ -1,0 +1,8 @@
+{
+  "targetExe": "%LOCALAPPDATA%\\Programs\\Antigravity\\Antigravity.exe",
+  "arguments": "--remote-debugging-port=0",
+  "proxyUrl": "",
+  "noProxy": "localhost,127.0.0.1,::1",
+  "tearDurationSeconds": 1.35,
+  "enableSkipHint": true
+}

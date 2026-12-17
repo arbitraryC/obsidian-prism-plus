@@ -1,0 +1,86 @@
+<div align="center">
+  <img src="assets/logo.svg" width="56" height="56" alt="Obsidian Prism Plus Logo" />
+  <h1>Obsidian Prism Plus</h1>
+  <p>
+    <strong>Deep Space Obsidian 光学主题 · 12 区域液态玻璃 · Capsule 上下文遥测 · 星芒散落推理滑条 · 中文全量本地化</strong>
+  </p>
+  <p>
+    <code>v1.0.0</code> · <code>GPL-3.0-only</code> · <code>Node.js &gt;= 22.0.0</code> · <strong>Zero-ASAR 零宿主侵入</strong>
+  </p>
+</div>
+
+---
+
+## 核心特性
+
+- **深空黑曜与界面精修**：深空青蓝黑曜（Deep Space Obsidian）与配对浅色主题，搭配主页/对话背景光场、棱镜边缘高光及 `#opp-refine-css` 界面精修层（左侧栏分组/会话行、顶栏分段胶囊、对话气泡与输入框、设置弹窗统一重塑）。
+- **12 区域液态玻璃体系**：内置 5 大场景预设（`crisp` / `crystal` / `islands` / `focus` / `eco`）、4 种侧栏列表样式与 12 区域独立 9 维光学精调面板，外层容器镂空并通过 `::before` 折射载体渲染。
+- **顶栏一体化胶囊**：在顶栏集成 `Obsidian+` 控制台入口与 Open-Meteo 天气胶囊，支持自定义城市与「今天 / 明天」预报一键切换。
+- **底栏 Capsule 遥测与星芒推理滑条**：通过 Node 内置 `node:sqlite` 只读解析会话数据库，提供上下文占比 / 4 列分项明细 / 缓存命中与报错等待提醒胶囊；全模型支持「星芒散落」推理滑条与 `✦ Orchestrator` 交互开关。
+- **左右侧边栏增强**：左侧栏支持 `已置顶 → 项目文件夹名称 → 非项目对话` 三级自动分组与自定义分区目录树；右侧辅助面板提供垂直标签条与可拖拽分隔条。
+- **宿主本地化与思维链翻译**：面向宿主主界面、Swarm 协作面板与 Electron 原生右键菜单（React Fiber 捕获替换）提供 `zh-CN` 增量汉化，并可选开启思维链/标题/工具摘要翻译引擎。
+- **Omni 检视台与行内 Diff**：支持代码跳转、Artifact 预览与对话流中的文件变更行内 Diff 卡片。
+- **对话书签与悬浮抽屉（`Alt+B`）**：支持消息、产物卡片、侧栏文档与划词 4 入口收藏，提供 5 色标签备注、抗长历史滚动漂移定位、引用回填及 Markdown / JSON 导出。
+- **伴侣挂件与模型分类**：内置贴合输入框的嵌入式哈基米宠物（4 套皮肤）、右下角悬浮猫娘挂件（`Ch26`），以及原生模型面板 `Gemini | 其他模型` 双标签分类。
+- **静默版破界启动器（`splash-launcher/`）**：无音频版原生 x64 WPF 60fps 启动器，默认透传 `--remote-debugging-port=0` 保障 CDP 调试通道挂载。
+
+---
+
+## 环境要求
+
+- **Antigravity 桌面端**（启动参数需包含 `--remote-debugging-port=0`）
+- **Node.js `>= 22.0.0`**（用于 Sidecar 守护进程、`node:sqlite` 只读解析与单测）
+- **Zero-ASAR 安全承诺**：所有界面、样式与交互增强均通过 Sidecar + Chrome DevTools Protocol (CDP) 注入，**不修改**宿主 `app.asar`。
+
+---
+
+## 安装方式
+
+### 方式一：通过 GitHub URL 安装（推荐）
+在 Antigravity 插件管理 / **AGY Market** 中直接粘贴本仓库的 GitHub URL 即可安装并启用。
+
+### 方式二：克隆仓库一键部署
+```powershell
+git clone https://github.com/<your-username>/obsidian-prism-plus.git
+cd obsidian-prism-plus
+npm run install:plugin
+```
+`npm run install:plugin`（即 `node tools/install-plugin.cjs --install`）会自动将插件部署至 `%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`，非破坏性保留既有用户配置，并在宿主 `config.json` 中启用本插件。
+
+---
+
+## 常用快捷键
+
+| 快捷键 | 功能 |
+| :--- | :--- |
+| `Alt + Shift + T` | 打开 / 关闭 `Obsidian+` 五页签控制台设置弹窗 |
+| `Alt + B` | 打开 / 收起对话书签悬浮抽屉 |
+
+---
+
+## 开发与维护
+
+```powershell
+# 运行全量单元测试（Node 内置 test runner）
+npm test
+
+# 检查各注入通道编译体积与预算
+node -e "const cdp=require('./cdp.js'); const r=cdp.getChannelBudgetReport(cdp.createFreshInstallConfig(),{noDiskCache:true}); console.log(r.channels.map(c=>c.id+': '+c.bytes+'/'+c.budgetBytes+' ('+c.withinBudget+')').join('\n'));"
+```
+
+更多模块架构、13 条注入通道清单、RPC 接口、配置字段及 CDP 排查命令请查阅 [PLUGIN_HANDBOOK.md](PLUGIN_HANDBOOK.md)。
+
+---
+
+## 开源协议与上游致谢
+
+本项目基于 **[GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE)** 开源。
+
+本项目整合与改编自以下开源项目（完整署名与模块明细见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）：
+1. **RMvdesi/obsidian-prism** (`GPL-3.0-only`)
+2. **yuhaojie217/antigravity-community-kit** (`MIT`)
+3. **agy-thought-translator**（本地原版控制台与天气胶囊方案）
+4. **azwosile/agy-wallpaper-prism** (`MIT`)
+5. **alicedonk81-cmyk/antigravity-splash-launcher** (`MIT`)
+6. **Lumidarin/agy-capsule** (`MIT`)
+7. **LNPANDY/agy-bookmarks** (`MIT`)

@@ -1,0 +1,9 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "restart_policy": "always",
+  "display_name": "Obsidian Prism Plus Daemon",
+  "description": "Zero-ASAR Deep Space Obsidian UI, telemetry vial, effort slider, thought translator, docked Hakimi pet, categorized model selector, and menu bar weather."
+}

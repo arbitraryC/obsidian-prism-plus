@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-prism-plus",
+  "version": "1.0.0",
+  "description": "Obsidian Prism Plus — Deep Space Obsidian optical UI, telemetry vial, effort slider, zh-CN host localization, Omni viewer & inline diff, thought translator, docked Hakimi pet, categorized model selector, and menu bar weather.",
+  "license": "GPL-3.0-only",
+  "private": false,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "antigravity",
+    "theme",
+    "obsidian",
+    "optical-ui",
+    "telemetry",
+    "effort-slider",
+    "thought-translator",
+    "hakimi-pet",
+    "model-selector",
+    "weather"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "daemon": "node sidecars/daemon/main.mjs",
+    "inject": "node inject.js",
+    "watch": "node inject.js --watch",
+    "remove": "node remove.js",
+    "install:plugin": "node tools/install-plugin.cjs --install"
+  }
+}

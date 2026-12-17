@@ -1,0 +1,14 @@
+node_modules/
+.bundle-cache/
+.daemon.pid
+daemon.log
+*.log
+*.tmp
+config.json
+!splash-launcher/config.json
+obsidian-prism-plus-thought.json
+*.bak
+.DS_Store
+Thumbs.db
+splash-launcher/selftest_oss_result.txt
+splash-launcher/splash_audio.wav
