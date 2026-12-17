@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "description": "Obsidian Prism Plus — Deep Space Obsidian optical UI, telemetry vial, effort slider, zh-CN host localization, Omni viewer & inline diff, thought translator, docked Hakimi pet, categorized model selector, and menu bar weather.",
   "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arbitraryC/obsidian-prism-plus.git"
+  },
+  "homepage": "https://github.com/arbitraryC/obsidian-prism-plus#readme",
+  "bugs": {
+    "url": "https://github.com/arbitraryC/obsidian-prism-plus/issues"
+  },
   "private": false,
   "engines": {
     "node": ">=22.0.0"

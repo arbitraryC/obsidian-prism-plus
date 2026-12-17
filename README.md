@@ -41,7 +41,7 @@
 
 ### 方式二：克隆仓库一键部署
 ```powershell
-git clone https://github.com/<your-username>/obsidian-prism-plus.git
+git clone https://github.com/arbitraryC/obsidian-prism-plus.git
 cd obsidian-prism-plus
 npm run install:plugin
 ```
