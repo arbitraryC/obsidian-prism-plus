@@ -799,3 +799,27 @@ test('capsule-deck renders compact button & popover actions with safe /compact c
     handle.destroy();
   }
 });
+
+test('capsule-deck exposes destroyed flag, clears zombie global on destroy, and builder tags hash', async () => {
+  const { doc } = createMiniDom();
+  const win = {
+    location: { href: 'https://local/c/conv-zombie-001', pathname: '/c/conv-zombie-001', search: '', hash: '' },
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+  const handle = capsuleDeck.mountCapsuleDeck({ capsuleDeckEnabled: true, language: 'zh-CN' }, { document: doc, window: win });
+  win.__agPrismTelemetry = handle;
+  assert.equal(handle.getState().destroyed, false);
+  handle.destroy();
+  assert.equal(handle.getState().destroyed, true);
+  assert.equal(win.__agPrismTelemetry, undefined, 'destroy() must clear matching window.__agPrismTelemetry');
+
+  const cdp = require(path.join(ROOT_DIR, 'cdp.js'));
+  const { extractTargetCodeHash } = await import('../src/daemon/channel-coordinator.mjs');
+  const expr = cdp.buildTelemetryChannelExpression(
+    { ...cdp.createFreshInstallConfig(), capsuleDeckEnabled: true, telemetryModule: 'auto' },
+    { noDiskCache: true }
+  );
+  assert.ok(extractTargetCodeHash(expr), 'telemetry expression must carry tagged code hash');
+  assert.ok(expr.includes('getState?.()?.destroyed'), 'telemetry reuse check must reject destroyed zombie instances');
+});

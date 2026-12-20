@@ -174,7 +174,10 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     ],
     files: ['vendor/capsule-deck/capsule-deck-client.js'],
     mountGlobal: '__agPrismTelemetry', respectSkippedByLiveCfg: true, budgetBytes: 144 * 1024,
-    probeLines: stdProbe('hasTelemetry', 'telemetryCodeHash', '__agPrismTelemetry', gExpr('__agPrismCapsuleDeck')),
+    probeLines: [
+      'hasTelemetry: Boolean((window.__agPrismTelemetry || globalThis.__agPrismTelemetry) && !(window.__agPrismTelemetry || globalThis.__agPrismTelemetry)?.getState?.()?.destroyed && (window.__agPrismCapsuleDeck || globalThis.__agPrismCapsuleDeck))',
+      "telemetryCodeHash: String((window.__agPrismTelemetry || globalThis.__agPrismTelemetry)?.__prismCodeHash || '')",
+    ],
     defaultShouldEnable: (cfg) => cfg?.capsuleDeckEnabled !== false && cfg?.telemetryModule !== 'off' && cfg?.telemetryModule !== false,
     cfgSig: (cfg) => (cfg?.capsuleDeckEnabled === false || cfg?.telemetryModule === 'off' || cfg?.telemetryModule === false ? 'off' : String(cfg?.telemetryModule || 'auto')),
   }),

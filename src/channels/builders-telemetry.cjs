@@ -156,7 +156,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const effectiveCfg = liveCfg || bootCfg;
       const existing = w.__agPrismTelemetry || g.__agPrismTelemetry;
       const hasDeck = Boolean(w.__agPrismCapsuleDeck || g.__agPrismCapsuleDeck);
-      if (existing && existing.__prismCodeHash === targetHash && hasDeck && typeof existing.sync === 'function') {
+      if (existing && !existing.getState?.()?.destroyed && existing.__prismCodeHash === targetHash && hasDeck && typeof existing.sync === 'function') {
         try { existing.sync(effectiveCfg); } catch {}
         return { ok: true, reused: true, codeHash: targetHash };
       }
@@ -188,7 +188,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
   }
-})()`);
+})()`, codeHash);
   }
 
   return {

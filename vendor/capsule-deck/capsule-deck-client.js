@@ -1535,7 +1535,7 @@
     }, 1800);
     refresh(true);
 
-    return {
+    var handle = {
       getStatus: function () {
         var el = doc.getElementById(STRIP_ID);
         return {
@@ -1547,6 +1547,7 @@
       },
       getState: function () {
         return {
+          destroyed: destroyed,
           cfg: currentCfg,
           conversationId: lastConvId,
           snapshot: lastSnap,
@@ -1574,8 +1575,11 @@
         try { doc.getElementById(STRIP_ID)?.remove?.(); } catch (err) {}
         removePortalPops();
         try { doc.getElementById(STYLE_ID)?.remove?.(); } catch (err) {}
+        try { if (win && win.__agPrismTelemetry === handle) delete win.__agPrismTelemetry; } catch (err) {}
+        try { if (globalRoot && globalRoot.__agPrismTelemetry === handle) delete globalRoot.__agPrismTelemetry; } catch (err) {}
       },
     };
+    return handle;
   }
 
   return {
