@@ -246,6 +246,18 @@
     "#" + STRIP_ID + " .opp-cap-pill[data-cache-state='cold'] .opp-cap-svg{color:#e06c75}",
     "#" + STRIP_ID + " .opp-cap-pill[data-context-tone='warning'] .opp-cap-val{color:#d4940a;font-weight:500}",
     "#" + STRIP_ID + " .opp-cap-pill[data-context-tone='error'] .opp-cap-val{color:#e06c75;font-weight:600}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn{gap:3px;padding:3px 6px;margin-left:1px}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn:hover{background:rgba(92,198,252,.13);color:#9be3ff}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn:hover .opp-cap-svg{color:#7dd3fc}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn .opp-cap-svg{width:12px;height:12px}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn[data-flash='ok'],#" + STRIP_ID + " .opp-cap-compact-btn[data-flash='ok'] .opp-cap-svg{color:#4ea84e}",
+    "#" + STRIP_ID + " .opp-cap-compact-btn[data-flash='warn'],#" + STRIP_ID + " .opp-cap-compact-btn[data-flash='warn'] .opp-cap-svg{color:#d4940a}",
+    "#" + STRIP_ID + " .opp-cap-compact-lbl{font-size:11px;font-weight:500;white-space:nowrap}",
+    ".opp-cap-actions{display:flex;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--foreground,#fff) 9%,transparent)}",
+    ".opp-cap-act-btn{flex:1;height:24px;padding:0 7px;border-radius:6px;border:1px solid color-mix(in srgb,var(--foreground,#fff) 14%,transparent);background:color-mix(in srgb,var(--foreground,#fff) 5%,transparent);color:inherit;font-family:inherit;font-size:10.5px;font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}",
+    ".opp-cap-act-btn:hover{background:color-mix(in srgb,var(--foreground,#fff) 11%,transparent);border-color:color-mix(in srgb,var(--foreground,#fff) 24%,transparent)}",
+    ".opp-cap-act-btn[data-primary='1']{background:rgba(92,198,252,.14);border-color:rgba(92,198,252,.32);color:#bae6fd}",
+    ".opp-cap-act-btn[data-primary='1']:hover{background:rgba(92,198,252,.22);border-color:rgba(92,198,252,.48);color:#e0f2fe}",
     "#" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill{color:#e06c75}",
     "#" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill .opp-cap-svg{color:#e06c75}",
     "#" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill:hover,#" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill[aria-expanded='true']{background:rgba(224,108,117,.12);color:#fca5a5}",
@@ -284,6 +296,12 @@
     ".opp-cap-diag{margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:10.5px;word-break:break-word;max-height:92px;overflow:auto;color:rgba(226,232,240,.86)}",
     "html[data-ag-cs-theme='light'] #" + STRIP_ID + "{color:#475569}",
     "html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-pill:hover,html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-pill[aria-expanded='true']{background:rgba(15,23,42,.08);color:#0f172a}",
+    "html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-compact-btn:hover{background:rgba(2,132,199,.12);color:#0284c7}",
+    "html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-compact-btn:hover .opp-cap-svg{color:#0284c7}",
+    "html[data-ag-cs-theme='light'] .opp-cap-act-btn{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.14);color:#334155}",
+    "html[data-ag-cs-theme='light'] .opp-cap-act-btn:hover{background:rgba(15,23,42,.09);color:#0f172a}",
+    "html[data-ag-cs-theme='light'] .opp-cap-act-btn[data-primary='1']{background:rgba(2,132,199,.12);border-color:rgba(2,132,199,.32);color:#0369a1}",
+    "html[data-ag-cs-theme='light'] .opp-cap-act-btn[data-primary='1']:hover{background:rgba(2,132,199,.20);border-color:rgba(2,132,199,.45);color:#0c4a6e}",
     "html[data-ag-cs-theme='light'] .opp-cap-pop,html[data-ag-cs-theme='light'] .opp-cap-pop[data-opp-capsule-portal=\"1\"],html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-pop{background:rgba(252,253,255,.97);border-color:rgba(15,23,42,.14);color:#0f172a;box-shadow:0 16px 38px -10px rgba(15,23,42,.22)}",
     "html[data-ag-cs-theme='light'] .opp-cap-track{background:rgba(15,23,42,.1)}",
     "html[data-ag-cs-theme='light'] .opp-cap-col-k{color:#64748b}",
@@ -425,6 +443,11 @@
     var pinnedPop = ""; // "" | "ctx" | "alert"
     var hoverPop = "";
     var hoverCloseTimer = null;
+    var compactFlashTimer = null;
+    var compactInFlight = false;
+    var compactPollLimit = Number.isFinite(Number(opts && opts.compactPollLimit)) ? Math.max(1, Number(opts.compactPollLimit)) : 20;
+    var compactDelayMs = Number.isFinite(Number(opts && opts.compactDelayMs)) ? Math.max(0, Number(opts.compactDelayMs)) : 25;
+    var compactVerifyMs = Number.isFinite(Number(opts && opts.compactVerifyMs)) ? Math.max(0, Number(opts.compactVerifyMs)) : 80;
     var portalCtxPop = null;
     var portalAlertPop = null;
     var instanceToken = "opp-cap-" + String(Date.now()) + "-" + String(Math.random()).slice(2, 8);
@@ -484,6 +507,22 @@
         });
         pop.addEventListener("click", function (ev) {
           if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          if (kind !== "ctx") return;
+          var cur = ev && ev.target;
+          var hops = 0;
+          while (cur && hops < 6) {
+            var act = cur.getAttribute && cur.getAttribute("data-opp-act");
+            if (act === "compact-now") {
+              void triggerCompact("auto");
+              return;
+            }
+            if (act === "compact-guide") {
+              void triggerCompact("guide");
+              return;
+            }
+            cur = cur.parentElement || null;
+            hops += 1;
+          }
         });
       }
     }
@@ -650,6 +689,10 @@
             '<span class="opp-cap-speed" data-opp-el="speedInline" hidden><span class="opp-cap-sdot" aria-hidden="true"></span><span data-opp-k="speedText">—</span></span>' +
           '</button>' +
         '</div>' +
+        '<button type="button" class="opp-cap-pill opp-cap-compact-btn" data-opp-el="compactBtn" title="左键立即执行 /compact 压缩上下文 · 右键或 Shift+左键仅填入 /compact 前缀">' +
+          '<svg class="opp-cap-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+          '<span class="opp-cap-compact-lbl" data-opp-k="compactLabel">压缩</span>' +
+        '</button>' +
         '<div class="opp-cap-grp" data-opp-el="grpAlert" data-alert-mode="none" hidden>' +
           '<button type="button" class="opp-cap-pill" data-opp-el="alertPill" aria-expanded="false">' +
             '<svg class="opp-cap-svg" data-alert-icon="error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="17" r=".7" fill="currentColor"/></svg>' +
@@ -663,8 +706,20 @@
 
       var ctxGrp = el.querySelector('[data-opp-el="grpCtx"]');
       var alertGrp = el.querySelector('[data-opp-el="grpAlert"]');
+      var compactBtn = el.querySelector('[data-opp-el="compactBtn"]');
       var ctxPill = el.querySelector('[data-opp-el="ctxPill"]');
       var alertPill = el.querySelector('[data-opp-el="alertPill"]');
+      if (compactBtn) {
+        compactBtn.addEventListener("click", function (ev) {
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          void triggerCompact(ev && ev.shiftKey ? "guide" : "auto");
+        });
+        compactBtn.addEventListener("contextmenu", function (ev) {
+          if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          void triggerCompact("guide");
+        });
+      }
       if (ctxPill) {
         ctxPill.addEventListener("click", function (ev) {
           if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
@@ -745,6 +800,8 @@
 
       var ctxPill = strip.querySelector('[data-opp-el="ctxPill"]');
       var ctxVal = strip.querySelector('[data-opp-k="ctxVal"]');
+      var compactBtn = strip.querySelector('[data-opp-el="compactBtn"]');
+      var compactLbl = strip.querySelector('[data-opp-k="compactLabel"]');
       var cacheInline = strip.querySelector('[data-opp-el="cacheInline"]');
       var speedInline = strip.querySelector('[data-opp-el="speedInline"]');
       var speedDot = strip.querySelector(".opp-cap-sdot");
@@ -752,6 +809,17 @@
       var ctxPop = ensurePortalPop("ctx", strip);
 
       if (ctxVal) ctxVal.textContent = vm.contextLabel;
+      if (compactBtn && compactFlashTimer === null) {
+        compactBtn.setAttribute(
+          "title",
+          prefs.zh
+            ? "左键立即执行 /compact 压缩上下文 · 右键或 Shift+左键仅填入 /compact 前缀"
+            : "Click to run /compact · Right-click or Shift+Click to insert '/compact ' prefix"
+        );
+      }
+      if (compactLbl && compactFlashTimer === null) {
+        compactLbl.textContent = prefs.zh ? "压缩" : "Compact";
+      }
       if (ctxPill) {
         ctxPill.setAttribute("data-cache-state", vm.cacheState);
         ctxPill.setAttribute("data-context-tone", vm.contextTone);
@@ -838,6 +906,10 @@
             '<div class="opp-cap-foot-row"><span>' + (zh ? "速度" : "Speed") + '</span><span class="opp-cap-mono">' + escapeHtml(vm.speedLabel) + '</span></div>' +
             (vm.avgTps !== null ? '<div class="opp-cap-foot-row"><span>' + (zh ? "全对话平均" : "Conv avg") + '</span><span class="opp-cap-mono">' + escapeHtml(avgStr) + '</span></div>' : '') +
             turnHtml +
+          '</div>' +
+          '<div class="opp-cap-actions">' +
+            '<button type="button" class="opp-cap-act-btn" data-primary="1" data-opp-act="compact-now" title="' + escapeHtml(zh ? "立即发送 /compact，将前面对话压缩为精简检查点" : "Send /compact immediately to summarize earlier turns") + '">' + (zh ? "⚡ 立即压缩" : "⚡ Compact Now") + '</button>' +
+            '<button type="button" class="opp-cap-act-btn" data-opp-act="compact-guide" title="' + escapeHtml(zh ? "仅在输入框填入 /compact 前缀，方便补充保留重点后再发送" : "Insert '/compact ' into composer without sending") + '">' + (zh ? "✏️ 带重点填入" : "✏️ Prefill /compact") + '</button>' +
           '</div>';
         if (ctxPop.innerHTML !== nextCtxHtml) ctxPop.innerHTML = nextCtxHtml;
       }
@@ -1028,6 +1100,434 @@
       try { observer.observe(doc.body, { childList: true, subtree: true }); } catch (err) {}
     }
 
+    function waitMs(ms) {
+      if (!ms || ms <= 0) return Promise.resolve();
+      return new Promise(function (resolve) { setTm(resolve, ms); });
+    }
+
+    function isVisibleEl(el) {
+      if (!el || el.hidden) return false;
+      if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return false;
+      try {
+        if (win && typeof win.getComputedStyle === "function") {
+          var cs = win.getComputedStyle(el);
+          if (cs && (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0")) return false;
+        }
+      } catch (err) {}
+      if (typeof el.getBoundingClientRect === "function") {
+        try {
+          var r = el.getBoundingClientRect();
+          if (r && (r.width === 0 || r.height === 0)) return false;
+        } catch (err) {}
+      }
+      return true;
+    }
+
+    function findActiveComposer(strip) {
+      var cur = strip || null;
+      var hops = 0;
+      while (cur && hops < 12) {
+        if (cur.getAttribute) {
+          var tid = cur.getAttribute("data-testid") || "";
+          var cls = String(cur.className || "");
+          if (tid === "agent-input-box" || cls.indexOf("surface-composer") >= 0) {
+            return cur;
+          }
+        }
+        cur = cur.parentElement || null;
+        hops += 1;
+      }
+      var list = doc.querySelectorAll ? doc.querySelectorAll('.surface-composer,[data-testid="agent-input-box"]') : [];
+      for (var i = 0; i < list.length; i += 1) {
+        if (isVisibleEl(list[i])) return list[i];
+      }
+      return list[0] || null;
+    }
+
+    function findEditorEl(composer) {
+      if (!composer || !composer.querySelector) return null;
+      return (
+        composer.querySelector("[data-lexical-editor]") ||
+        composer.querySelector('[contenteditable="true"]') ||
+        composer.querySelector("textarea") ||
+        null
+      );
+    }
+
+    function readEditorText(ed) {
+      if (!ed) return "";
+      var tag = String(ed.tagName || "").toUpperCase();
+      var raw = tag === "TEXTAREA" || tag === "INPUT" ? ed.value : (ed.innerText != null ? ed.innerText : ed.textContent);
+      return String(raw || "").replace(/\u200B/g, "").trim();
+    }
+
+    function isExcludedSlashNode(el, ed, strip) {
+      if (!el) return true;
+      if (isOwnCapsuleNode(el)) return true;
+      if (strip && nodeContains(strip, el)) return true;
+      if (ed && (el === ed || nodeContains(ed, el))) return true;
+      return false;
+    }
+
+    function hasActiveCompactSlashChip(ed) {
+      if (!ed || !ed.querySelectorAll) return false;
+      var chips = ed.querySelectorAll('[data-lexical-slash-command],[data-slash-command],[data-lexical-decorator="true"],[contenteditable="false"],.slash-command,span[data-command]');
+      for (var i = 0; i < chips.length; i += 1) {
+        var c = chips[i];
+        var txt = String((c.innerText != null ? c.innerText : c.textContent) || "").replace(/\u200B/g, "").replace(/\s*[×✕x]\s*$/i, "").trim();
+        if (/^\/?compact$/i.test(txt)) return true;
+      }
+      return false;
+    }
+
+    function scoreCompactOption(el, ed, strip, inKnownMenu) {
+      if (!el || !isVisibleEl(el) || isExcludedSlashNode(el, ed, strip)) return null;
+      if (typeof el.getBoundingClientRect === "function") {
+        try {
+          var r = el.getBoundingClientRect();
+          if (r && (r.height > 120 || r.width < 48)) return null;
+        } catch (err) {}
+      }
+      var raw = String((el.innerText != null ? el.innerText : el.textContent) || "").replace(/\u200B/g, "").trim();
+      var norm = raw.replace(/\s+/g, " ").trim();
+      if (!norm || norm.length > 260) return null;
+      if (/(?:^|\s)\/(?:plan|goal|schedule|browser|teamwork|learn|boost|grill-me|automation|plugin)\b/i.test(norm)) {
+        return null;
+      }
+      var firstLine = raw.split(/\r?\n/)[0].trim() || norm;
+      var score = 0;
+      if (/^\/compact$/i.test(firstLine)) score += 120;
+      else if (/^\/compact(?:\s|$)/i.test(firstLine)) score += 105;
+      else if (/^compact$/i.test(firstLine)) score += 85;
+      else if (/^compact(?:\s|$)/i.test(firstLine)) score += 65;
+      else if (/(?:^|\s)\/compact(?:\s|$)/i.test(norm)) score += 55;
+      else return null;
+
+      var role = el.getAttribute ? (el.getAttribute("role") || "") : "";
+      var tag = String(el.tagName || "").toUpperCase();
+      if (role === "option" || role === "menuitem" || (el.hasAttribute && el.hasAttribute("cmdk-item"))) score += 45;
+      else if (tag === "BUTTON" || tag === "LI") score += 25;
+      if (
+        el.getAttribute &&
+        (el.getAttribute("aria-selected") === "true" ||
+          el.getAttribute("data-selected") === "true" ||
+          el.hasAttribute("data-highlighted") ||
+          el.getAttribute("data-active") === "true")
+      ) {
+        score += 30;
+      }
+      if (inKnownMenu) score += 25;
+      return score >= 75 ? { el: el, score: score } : null;
+    }
+
+    function findSlashCompactMenuItem(composer, ed, strip) {
+      if (!doc || !doc.querySelectorAll) return null;
+      try {
+        var activeId = (ed && ed.getAttribute && ed.getAttribute("aria-activedescendant")) || "";
+        if (activeId && doc.getElementById) {
+          var activeHit = scoreCompactOption(doc.getElementById(activeId), ed, strip, true);
+          if (activeHit) return activeHit.el;
+        }
+      } catch (err) {}
+
+      var best = null;
+      function consider(el, inKnown) {
+        var hit = scoreCompactOption(el, ed, strip, inKnown);
+        if (hit && (!best || hit.score > best.score)) best = hit;
+      }
+
+      var ctrlAttr = ((ed && ed.getAttribute && (ed.getAttribute("aria-controls") || "")) || "") + " " + ((ed && ed.getAttribute && (ed.getAttribute("aria-owns") || "")) || "");
+      var ctrlIds = ctrlAttr.split(/\s+/).filter(Boolean);
+      for (var c = 0; c < ctrlIds.length; c += 1) {
+        var box = doc.getElementById ? doc.getElementById(ctrlIds[c]) : null;
+        if (!box || !isVisibleEl(box)) continue;
+        var boxRows = box.querySelectorAll('[role="option"],[role="menuitem"],[cmdk-item],li,button');
+        for (var br = 0; br < boxRows.length; br += 1) consider(boxRows[br], true);
+      }
+      if (best) return best.el;
+
+      var menus = doc.querySelectorAll('[role="listbox"],[role="menu"],[cmdk-list]');
+      for (var m = 0; m < menus.length; m += 1) {
+        if (!isVisibleEl(menus[m]) || isExcludedSlashNode(menus[m], ed, strip)) continue;
+        var items = menus[m].querySelectorAll('[role="option"],[role="menuitem"],[cmdk-item],li,button');
+        for (var j = 0; j < items.length; j += 1) consider(items[j], true);
+      }
+      if (best) return best.el;
+
+      var fallback = doc.querySelectorAll('[role="option"],[role="menuitem"],[cmdk-item]');
+      for (var f = 0; f < fallback.length; f += 1) consider(fallback[f], false);
+      return best ? best.el : null;
+    }
+
+    function placeCaretAtEnd(ed) {
+      if (!ed || !win) return;
+      try {
+        var tag = String(ed.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA" || tag === "INPUT") {
+          var len = String(ed.value || "").length;
+          if (typeof ed.setSelectionRange === "function") ed.setSelectionRange(len, len);
+          return;
+        }
+        if (typeof win.getSelection === "function" && typeof doc.createRange === "function") {
+          var sel = win.getSelection();
+          var range = doc.createRange();
+          range.selectNodeContents(ed);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch (err) {}
+    }
+
+    function writeTextToEditor(ed, text) {
+      if (!ed) return;
+      var tag = String(ed.tagName || "").toUpperCase();
+      if (tag === "TEXTAREA" || tag === "INPUT") {
+        try {
+          var proto = tag === "TEXTAREA" ? (win && win.HTMLTextAreaElement && win.HTMLTextAreaElement.prototype) : (win && win.HTMLInputElement && win.HTMLInputElement.prototype);
+          var desc = proto && Object.getOwnPropertyDescriptor(proto, "value");
+          if (desc && typeof desc.set === "function") desc.set.call(ed, text);
+          else ed.value = text;
+        } catch (err) {
+          ed.value = text;
+        }
+        try {
+          var InputEvt = (win && win.Event) || (typeof Event === "function" ? Event : null);
+          if (InputEvt && typeof ed.dispatchEvent === "function") ed.dispatchEvent(new InputEvt("input", { bubbles: true }));
+        } catch (err) {}
+        return;
+      }
+      var inserted = false;
+      try {
+        if (typeof doc.execCommand === "function") {
+          if (win && typeof win.getSelection === "function" && typeof doc.createRange === "function") {
+            var sel = win.getSelection();
+            var range = doc.createRange();
+            range.selectNodeContents(ed);
+            sel.removeAllRanges();
+            sel.addRange(range);
+            doc.execCommand("delete", false, null);
+          }
+          inserted = Boolean(doc.execCommand("insertText", false, text));
+        }
+      } catch (err) {}
+      if (!inserted) {
+        ed.textContent = text;
+        try {
+          var Evt = (win && win.InputEvent) || (win && win.Event) || (typeof Event === "function" ? Event : null);
+          if (Evt && typeof ed.dispatchEvent === "function") ed.dispatchEvent(new Evt("input", { bubbles: true, data: text }));
+        } catch (err) {}
+      }
+      placeCaretAtEnd(ed);
+    }
+
+    function appendDraftAfterChip(ed, draft) {
+      if (!ed || !draft) return;
+      placeCaretAtEnd(ed);
+      var suffix = " " + draft;
+      try {
+        if (typeof doc.execCommand === "function") {
+          doc.execCommand("insertText", false, suffix);
+          return;
+        }
+      } catch (err) {}
+      try {
+        var tn = doc.createTextNode ? doc.createTextNode(suffix) : null;
+        if (tn && typeof ed.appendChild === "function") ed.appendChild(tn);
+      } catch (err) {}
+      placeCaretAtEnd(ed);
+    }
+
+    function dispatchMouseClick(el) {
+      if (!el) return;
+      var Evt = (win && win.MouseEvent) || null;
+      if (Evt && typeof el.dispatchEvent === "function") {
+        try {
+          el.dispatchEvent(new Evt("mousedown", { bubbles: true, cancelable: true }));
+          el.dispatchEvent(new Evt("mouseup", { bubbles: true, cancelable: true }));
+        } catch (err) {}
+      }
+      if (typeof el.click === "function") {
+        try { el.click(); } catch (err) {}
+      } else if (Evt && typeof el.dispatchEvent === "function") {
+        try { el.dispatchEvent(new Evt("click", { bubbles: true, cancelable: true })); } catch (err) {}
+      }
+    }
+
+    function submitComposer(composer, ed) {
+      var sendBtn = composer && composer.querySelector
+        ? (composer.querySelector('[data-testid="input-send-button"]') || composer.querySelector('button[type="submit"]'))
+        : null;
+      if (sendBtn && isVisibleEl(sendBtn) && !sendBtn.disabled) {
+        dispatchMouseClick(sendBtn);
+        return true;
+      }
+      if (ed && typeof ed.dispatchEvent === "function") {
+        var Kb = (win && win.KeyboardEvent) || null;
+        if (Kb) {
+          try {
+            ed.dispatchEvent(new Kb("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+            ed.dispatchEvent(new Kb("keyup", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
+            return true;
+          } catch (err) {}
+        }
+      }
+      return false;
+    }
+
+    function flashCompact(text, tone) {
+      var strip = doc.getElementById ? doc.getElementById(STRIP_ID) : null;
+      var btn = strip && strip.querySelector ? strip.querySelector('[data-opp-el="compactBtn"]') : null;
+      var lbl = strip && strip.querySelector ? strip.querySelector('[data-opp-k="compactLabel"]') : null;
+      if (!btn || !lbl) return;
+      if (compactFlashTimer !== null) {
+        try { clrTm(compactFlashTimer); } catch (err) {}
+        compactFlashTimer = null;
+      }
+      btn.setAttribute("data-flash", tone || "ok");
+      lbl.textContent = text;
+      compactFlashTimer = setTm(function () {
+        compactFlashTimer = null;
+        if (destroyed) return;
+        var s2 = doc.getElementById ? doc.getElementById(STRIP_ID) : null;
+        var b2 = s2 && s2.querySelector ? s2.querySelector('[data-opp-el="compactBtn"]') : null;
+        var l2 = s2 && s2.querySelector ? s2.querySelector('[data-opp-k="compactLabel"]') : null;
+        if (b2 && b2.removeAttribute) b2.removeAttribute("data-flash");
+        if (l2) l2.textContent = normalizePrefs(currentCfg).zh ? "压缩" : "Compact";
+      }, 1500);
+    }
+
+    async function triggerCompact(mode) {
+      var effMode = mode === "guide" ? "guide" : "auto";
+      if (compactInFlight || destroyed) return { ok: false, outcome: "busy" };
+      var zh = normalizePrefs(currentCfg).zh;
+      var strip = doc.getElementById ? doc.getElementById(STRIP_ID) : null;
+      cancelHoverClose();
+      pinnedPop = "";
+      hoverPop = "";
+      hideAllPops(strip);
+
+      var composer = findActiveComposer(strip);
+      var ed = findEditorEl(composer);
+      if (!composer || !ed) {
+        flashCompact(zh ? "未找到输入框" : "No editor", "warn");
+        return { ok: false, outcome: "no-editor" };
+      }
+      var rawCur = readEditorText(ed);
+      var running = Boolean(doc.querySelector && doc.querySelector('[data-testid="input-cancel-button"]'));
+      if (effMode !== "guide" && !running && !rawCur && (!lastView || !lastView.found)) {
+        flashCompact(zh ? "暂无记录" : "No data", "warn");
+        return { ok: false, outcome: "no-data" };
+      }
+
+      compactInFlight = true;
+      try {
+        if (hasActiveCompactSlashChip(ed)) {
+          if (effMode === "guide" || running) {
+            placeCaretAtEnd(ed);
+            flashCompact(zh ? "已填入" : "Inserted", "ok");
+            return { ok: true, outcome: "reused-chip-filled" };
+          }
+          submitComposer(composer, ed);
+          flashCompact(zh ? "已触发 /compact" : "Sent /compact", "ok");
+          setTm(function () { if (!destroyed) refresh(true); }, 1600);
+          return { ok: true, outcome: "reused-chip-sent" };
+        }
+
+        var savedDraft = rawCur.replace(/^\/compact\b\s*/i, "").trim();
+        var shouldOnlyFill = effMode === "guide" || running || (effMode === "auto" && Boolean(savedDraft));
+        try { if (typeof ed.focus === "function") ed.focus({ preventScroll: true }); } catch (err) { try { ed.focus(); } catch (e2) {} }
+        await waitMs(compactDelayMs > 0 ? 15 : 0);
+
+        var tag = String(ed.tagName || "").toUpperCase();
+        if (tag === "TEXTAREA" || tag === "INPUT") {
+          writeTextToEditor(ed, shouldOnlyFill && savedDraft ? "/compact " + savedDraft : "/compact");
+        } else if (typeof doc.execCommand === "function") {
+          if (rawCur) {
+            try {
+              if (win && typeof win.getSelection === "function" && typeof doc.createRange === "function") {
+                var sel = win.getSelection();
+                var r0 = doc.createRange();
+                r0.selectNodeContents(ed);
+                sel.removeAllRanges();
+                sel.addRange(r0);
+              }
+              doc.execCommand("delete", false, null);
+            } catch (err) {}
+            await waitMs(compactDelayMs > 0 ? 15 : 0);
+          }
+          placeCaretAtEnd(ed);
+          var Kb = (win && win.KeyboardEvent) || null;
+          if (Kb && typeof ed.dispatchEvent === "function") {
+            try { ed.dispatchEvent(new Kb("keydown", { key: "/", code: "Slash", keyCode: 191, which: 191, bubbles: true, cancelable: true })); } catch (err) {}
+          }
+          try { doc.execCommand("insertText", false, "/"); } catch (err) {}
+          if (Kb && typeof ed.dispatchEvent === "function") {
+            try { ed.dispatchEvent(new Kb("keyup", { key: "/", code: "Slash", keyCode: 191, which: 191, bubbles: true })); } catch (err) {}
+          }
+          await waitMs(compactDelayMs);
+          try { doc.execCommand("insertText", false, "compact"); } catch (err) {}
+          await waitMs(compactDelayMs > 0 ? 15 : 0);
+          if (!/\/compact/i.test(readEditorText(ed))) {
+            writeTextToEditor(ed, "/compact");
+          }
+        } else {
+          writeTextToEditor(ed, "/compact");
+        }
+
+        var opt = null;
+        for (var i = 0; i < compactPollLimit; i += 1) {
+          opt = findSlashCompactMenuItem(composer, ed, strip);
+          if (opt) break;
+          await waitMs(compactDelayMs);
+        }
+
+        // Outcome 0: No native slash menu appeared — never blindly send plain text "/compact"
+        if (!opt) {
+          writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact ");
+          flashCompact(zh ? "请在菜单确认" : "Pick in menu", "warn");
+          return { ok: false, outcome: "menu-not-found" };
+        }
+
+        dispatchMouseClick(opt);
+        await waitMs(compactVerifyMs);
+
+        var menuStillOpen = Boolean(findSlashCompactMenuItem(composer, ed, strip));
+        var textAfter = readEditorText(ed);
+        var hasChipAfter = hasActiveCompactSlashChip(ed);
+
+        // Outcome A: Clicking the menu option executed compaction directly
+        if (!menuStillOpen && !textAfter && !hasChipAfter) {
+          flashCompact(zh ? "已触发 /compact" : "Sent /compact", "ok");
+          setTm(function () { if (!destroyed) refresh(true); }, 1600);
+          setTm(function () { if (!destroyed) refresh(true); }, 4500);
+          return { ok: true, outcome: "menu-executed" };
+        }
+
+        // Outcome B: Host converted /compact into a native slash-command chip
+        if (hasChipAfter) {
+          if (shouldOnlyFill) {
+            if (savedDraft && textAfter.indexOf(savedDraft) < 0) appendDraftAfterChip(ed, savedDraft);
+            else placeCaretAtEnd(ed);
+            flashCompact(zh ? "已填入" : "Inserted", "ok");
+            return { ok: true, outcome: "filled" };
+          }
+          submitComposer(composer, ed);
+          flashCompact(zh ? "已触发 /compact" : "Sent /compact", "ok");
+          setTm(function () { if (!destroyed) refresh(true); }, 1600);
+          setTm(function () { if (!destroyed) refresh(true); }, 4500);
+          return { ok: true, outcome: "sent" };
+        }
+
+        // Outcome C: Selection did not convert /compact — refuse to send plain text
+        writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact ");
+        flashCompact(zh ? "请在菜单确认" : "Pick in menu", "warn");
+        return { ok: false, outcome: "unconverted-refused" };
+      } finally {
+        compactInFlight = false;
+      }
+    }
+
     var setIv = (win && win.setInterval) || setInterval;
     var clrIv = (win && win.clearInterval) || clearInterval;
     pollTimer = setIv(function () {
@@ -1057,9 +1557,11 @@
         currentCfg = Object.assign({}, nextCfg || {});
         refresh(true);
       },
+      triggerCompact: triggerCompact,
       destroy: function () {
         destroyed = true;
         cancelHoverClose();
+        if (compactFlashTimer !== null) { try { clrTm(compactFlashTimer); } catch (err) {} compactFlashTimer = null; }
         pinnedPop = "";
         hoverPop = "";
         if (pollTimer !== null) { clrIv(pollTimer); pollTimer = null; }

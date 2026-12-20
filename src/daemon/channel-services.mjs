@@ -7,6 +7,7 @@ import { OmniServer } from '../../vendor/omni-viewer/omni-server.mjs';
 import { WeatherService } from '../plus/weather-service.mjs';
 import { HakimiAssetStore } from '../plus/hakimi-assets.mjs';
 import { NekoService } from '../plus/neko-service.mjs';
+import { GeminiPetService } from '../plus/gemini-pet-service.mjs';
 import { createCapsuleService } from '../capsule/capsule-service.mjs';
 import { createBookmarksService } from '../bookmarks/bookmarks-service.mjs';
 import { PKG_VERSION, SIDEBAR_BINDING } from './constants.mjs';
@@ -24,6 +25,7 @@ export class ChannelServiceManager {
     log = () => {},
     pickActiveSidebarHostEntry = () => null,
     onOmniServerStarted = null,
+    onGeminiPetServerStarted = null,
     onSidebarServiceStarted = null,
     omniExecHooks = null,
     sidebarService = null,
@@ -47,11 +49,14 @@ export class ChannelServiceManager {
     this._log = log;
     this._pickActiveSidebarHostEntry = pickActiveSidebarHostEntry;
     this._onOmniServerStarted = onOmniServerStarted;
+    this._onGeminiPetServerStarted = onGeminiPetServerStarted;
     this._onSidebarServiceStarted = onSidebarServiceStarted;
     this._omniExecHooks = omniExecHooks;
 
     this.omniServer = null;
     this._omniServerPromise = null;
+    this.geminiPetServer = null;
+    this._geminiPetServerPromise = null;
     this.sidebarService = sidebarService;
     this._sidebarServicePromise = null;
     this._sidebarStopped = false;
@@ -82,6 +87,7 @@ export class ChannelServiceManager {
     this.wallpaperStudioServer?.setRootDir?.(dir);
     this._hakimiAssetStore?.setRootDir?.(dir);
     this._nekoService?.setRootDir?.(dir);
+    this.geminiPetServer?.setRootDir?.(dir);
     this._bookmarksService?.setRootDir?.(dir);
   }
 
@@ -333,6 +339,31 @@ export class ChannelServiceManager {
     await oldSrv.stop?.().catch?.(() => {});
   }
 
+  async ensureGeminiPetServer() {
+    if (this.geminiPetServer && this.geminiPetServer.running) return this.geminiPetServer;
+    if (this._geminiPetServerPromise) return this._geminiPetServerPromise;
+    this._geminiPetServerPromise = (async () => {
+      const srv = new GeminiPetService({ rootDir: this._rootDir });
+      await srv.start();
+      this.geminiPetServer = srv;
+      this._onGeminiPetServerStarted?.(srv);
+      return srv;
+    })();
+    try {
+      return await this._geminiPetServerPromise;
+    } finally {
+      this._geminiPetServerPromise = null;
+    }
+  }
+
+  async stopGeminiPetServer() {
+    if (!this.geminiPetServer) return;
+    const oldSrv = this.geminiPetServer;
+    this.geminiPetServer = null;
+    this._geminiPetServerPromise = null;
+    await oldSrv.stop?.().catch?.(() => {});
+  }
+
   async ensurePromptEnhancerService() {
     if (this._promptEnhancerStopped || this._disposing) return null;
     if (this._lazyPromptEnhancerService) return this._lazyPromptEnhancerService;
@@ -399,6 +430,7 @@ export class ChannelServiceManager {
     this.markStopping();
     await this.stopThoughtService();
     await this.stopOmniServer();
+    await this.stopGeminiPetServer();
     await this.stopWallpaperStudioServer();
     await this.stopSidebarService();
     await this._wallpaperServicePromise?.catch(() => null);

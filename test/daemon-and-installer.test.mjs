@@ -320,6 +320,14 @@ test('install-plugin.cjs installs plugin cleanly, removes stale hakimi-pet, and 
     assert.ok(fs.existsSync(path.join(targetDir, 'src', 'plus', 'neko-pet-client.js')));
     assert.ok(fs.existsSync(path.join(targetDir, 'splash-launcher', 'config.json')));
     assert.equal(fs.existsSync(path.join(targetDir, 'splash-launcher', 'assets', 'splash_audio.wav')), false);
+    if (fs.existsSync(path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'sidecar.json'))) {
+      assert.equal(res.workspaceSidebarInstalled, true);
+      assert.ok(fs.existsSync(path.join(targetDir, 'sidecars', 'workspace_sidebar', 'sidecar.json')));
+      assert.ok(fs.existsSync(path.join(targetDir, 'sidecars', 'workspace_sidebar', 'main.mjs')));
+      if (fs.existsSync(path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'node_modules', 'marked'))) {
+        assert.ok(fs.existsSync(path.join(targetDir, 'sidecars', 'workspace_sidebar', 'node_modules', 'marked')));
+      }
+    }
 
     // Pre-existing splash-launcher/config.json, neko-pet-prefs.json, assets/neko/custom/* are preserved,
     // while stale dead .js/.mjs/.cjs files removed from source are pruned cleanly on reinstall

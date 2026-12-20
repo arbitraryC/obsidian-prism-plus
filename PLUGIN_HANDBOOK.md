@@ -21,6 +21,8 @@
 | **`azwosile/agy-wallpaper-prism` (`v2.4.2`)** | `MIT` | **12 区域对话气泡与宿主控件液态玻璃体系**（`src/glass/glass-12-engine.js`）：外层容器镂空、深空环境光场舞台、5 大场景预设、4 套纯 CSS 侧栏列表样式、`::before` 折射载体、GPU 软膝盖模糊上限（`<=32px`）、默认零模糊内容区与 12 区域独立精调 UI |
 | **`alicedonk81-cmyk/antigravity-splash-launcher`** | `MIT` | 原生 x64 C# WPF 60fps 破界启动器（`splash-launcher/`），**已彻底剔除音乐/音频模块**，默认透传 `--remote-debugging-port=0` 以保障 CDP 挂载 |
 | **`LNPANDY/agy-bookmarks`** | `MIT` | **Ch27 对话书签与悬浮抽屉**（`src/bookmarks/bookmarks-service.mjs`、`vendor/bookmarks/bookmarks-client.js`、`src/channels/builders-bookmarks.cjs`）：消息/产物卡片/侧栏文档/划词 4 入口收藏、5 色标签与备注、`Alt+B` 抽屉、2.8s 抗长历史滚动漂移锁、引用到输入框与 Markdown/JSON 导出 |
+| **`Leo-luxy/agy-better-sidebar`** | `MIT` | **原生右侧辅助面板「文件工作台」Sidecar**（`sidecars/workspace_sidebar/`，适配自 `omdsh-dev/DSH-better-sidebar`）：工作区文件树、Git 状态监控、带行号在线代码编辑、离线 Markdown/KaTeX/SVG/HTML/CSV 预览及可选 Python PDF/Office/科研图预览 |
+| **`antigravity-hakimi-theme`** *(仅交互灵感)* | — | 参考其一键 `/compact` 交互体验，在 Ch13 `capsule-deck-client.js` 中独立实现了底栏紧凑 `⚡ 压缩` 按钮、浮层双按钮与防纯文本误发保护 |
 
 ### 1.2 绝对红线（修改代码时务必遵守）
 
@@ -57,11 +59,18 @@ obsidian-prism-plus/
 ├── host-workbench-enhancer.js        # Ch15 工作台与左侧栏增强脚本
 ├── i18n-core.js / i18n-locales.js    # 运行时基础 i18n
 ├── sidecars/
-│   └── daemon/
-│       ├── sidecar.json              # Antigravity Sidecar 声明（always restart）
-│       ├── main.mjs                  # Sidecar 主入口（compile-cache + PrismDaemon）
-│       ├── proxy-fetch.mjs           # 代理探测与 fetch 传输封装（天气 / LLM / 更新）
-│       └── proxy-fetch-transport.mjs # 底层 HTTP/HTTPS 代理隧道
+│   ├── daemon/
+│   │   ├── sidecar.json              # Antigravity 守护 Sidecar 声明（always restart）
+│   │   ├── main.mjs                  # Sidecar 主入口（compile-cache + PrismDaemon）
+│   │   ├── proxy-fetch.mjs           # 代理探测与 fetch 传输封装（天气 / LLM / 更新）
+│   │   └── proxy-fetch-transport.mjs # 底层 HTTP/HTTPS 代理隧道
+│   └── workspace_sidebar/            # 第二原生 Sidecar：Better Sidebar 文件工作台（AUX_PANE）
+│       ├── sidecar.json              # 注册 obsidian-prism-plus/workspace_sidebar 右侧栏视图
+│       ├── main.mjs / core.mjs       # 文件树、Git 状态、读写沙箱与预览接口
+│       ├── app.js / index.html / styles.css # 离线前端工作台 UI
+│       ├── pdf_preview.py / office_preview.py / image_preview.py # 可选 Python 高级预览
+│       ├── package.json / requirements.txt # 前端 3 件套与可选 Python 依赖清单
+│       └── core.test.mjs             # Better Sidebar 独立单元测试
 ├── src/
 │   ├── capsule/
 │   │   ├── capsule-metrics.mjs       # 上下文分项/缓存/速度/错误与首字等待纯函数计算
@@ -147,6 +156,7 @@ obsidian-prism-plus/
 | **Ch25** | `prismPlus` | `__agPrismPlus` | `PRISM_PLUS_BINDING` | `~240 KB / 270,336 B` (`264 KB`) | **整合总控通道**：12 区域液态玻璃、`Obsidian+` 控制台与五页签设置弹窗（含独立「猫娘挂件」子页与 `thought-settings-ui.js` 唯一承载）、天气胶囊、双标签模型选择器、嵌入式哈基米、原生右键菜单 React Fiber 汉化、界面精修层（`#opp-refine-css`） |
 | **Ch26** | `nekoPet` | `__agPrismNekoPet` | *(复用 `PRISM_PLUS_BINDING`)* | `55,418 / 131,072 B` (`128 KB`) | **悬浮猫娘挂件与气泡通道**：右下角贴边 5 帧猫娘（双内置皮肤 + 自定义帧/音效 + 拖拽吸附）、左键三段气泡（额度/上下文 → 语录 → 关闭）、轮次结束 10 秒增量播报、DOM+RPC 双通道 4 秒审查/权限确认提醒、右键直达设置弹窗「猫娘挂件」子页 |
 | **Ch27** | `bookmarks` | `__agPrismBookmarks` | *(复用 `PRISM_PLUS_BINDING`)* | `66,237 / 98,304 B` (`96 KB`) | **对话书签与悬浮抽屉通道**（`Alt+B`）：消息/产物卡片/侧栏文档/划词 4 入口收藏、5 色标签备注、2.8s 抗长历史滚动漂移锁、一键引用到输入框与 Markdown/JSON 导出 |
+| **Ch28** | `geminiPet` | `__agyGeminiPet` | *(守护进程动态回环 HTTP `127.0.0.1:0`)* | `<= 245,760 B` (`240 KB`) | **Gemini 娘 720p 桌宠通道**：适配自 `Chenxuan-Xie/antigravity-gemini-pet`（MIT），106 款 720p 24fps VP9-Alpha 透明动画、6 态 AI 工作联动、节日装扮与动态回环 Range 素材服务；默认开启并与哈基米/悬浮猫娘独立共存 |
 
 ---
 
@@ -201,6 +211,7 @@ obsidian-prism-plus/
   - 仅包含**「上下文」**与**「报错/首字等待提醒」**两枚无边框透明 ghost 胶囊（**故意不包含底栏额度/用量胶囊**，5h 额度继续由哈基米悬停气泡承担）；
   - 圆柱 SVG 仅按缓存新鲜度变色（`fresh`/`warn`/`cold`），百分比按上下文负载阈值变色，速度点支持流式呼吸动画（空闲 `15s` 后柔和褪色）；
   - 悬停或点击弹出 `228px`（上下文）/ `240px`（告警）浮层，已通过 **Body Portal**（`#opp-capsule-pop-ctx` / `#opp-capsule-pop-alert`，`position: fixed; z-index: 2147483500`）挂载至 `document.body` 逃逸输入框层叠上下文，严格高于 `#hagemi-pet-host`（`2147483000`）与 `#opp-neko-pet-root`（`2147479000`），彻底避免被桌面宠物遮挡；包含缓存状态头、已用占比、`4px` 四色分段条及 **`首轮` / `读取` / `思考` / `写入` 4 列竖条明细网格**，底部展示 `TTFT–总耗时`、速度、全对话平均及可选轮次统计。
+  - **一键压缩 `/compact`**：在 `#opp-capsule-strip` 内新增紧凑 `⚡ 压缩` 幽灵胶囊（左键自动触发 `auto`，右键 / `Shift+左键` 仅填入 `/compact ` 前缀 `guide`），并在上下文浮层底部提供 `⚡ 立即压缩` 与 `✏️ 带重点填入` 双按钮；触发前先关闭浮层避让原生 `/` 斜杠菜单，严格验证原生 `/compact` 命令芯片转换成功（或菜单直接执行），绝不将未转换纯文本 `"/compact"` 盲目发给模型。
 
 ### 4.6 星芒散落推理滑条与 Orchestrator 开关（`Ch14`）
 - **星芒散落滑条**（[spark-effort-renderer.js](vendor/effort-slider/spark-effort-renderer.js)、[upstream-client.js](vendor/effort-slider/upstream-client.js)）：
@@ -226,6 +237,17 @@ obsidian-prism-plus/
   - 浮岛模式下当 `[data-testid="aux-pane-split"] > :last-child` 处于 `visibility: hidden` 关闭态时，收起冗余 `8px` 分隔缝与 `2px` 边框，防止工作区右边框穿过关闭按钮 `×`。
 - **优先级策略**：通过三重 `:not(#id)` 前缀（`html:not(#_oppR1):not(#_oppR2):not(#_oppR3)`）提升特异度，稳定覆盖 `style.css` 与 12 区域玻璃引擎的 `!important` 规则，不依赖 `<style>` 标签插入顺序。
 - **边界约束与主题适配**：不修改 `.surface-composer-card` 的尺寸/内边距（确保哈基米贴边锚定）、不改会话行高度与分组头 `position`（保持虚拟滚动与吸顶行为）、不覆盖选中行 `::after` 左侧光条与运行中动效；末尾配套 `html:not(#_oppR1)...[data-ag-cs-theme="light"]` 浅色主题规则。
+
+### 4.11 Ch28 Gemini 娘 720p 桌宠（`vendor/gemini-pet/` + `src/plus/gemini-pet-service.mjs`）
+- **守护进程托管回环服务**：由 `GeminiPetService` 封装上游 `createPetServer()`，监听 `127.0.0.1:0` 动态回环端口（支持 HTTP 206 Range 断点续传与符号链接防护），偏好持久化至 `<rootDir>/gemini-pet-prefs.json`（已加入 `tools/install-plugin.cjs` 的 `PRESERVED_TOP_NAMES` 与 `.gitignore`）。
+- **前端最小适配**：仅改写 `vendor/gemini-pet/pet-widget.js` 的 `LOOPBACK_API` 优先从 `window.__agyPetAssetBase` 解析动态端口；`glass-12-engine.js` 的 `SIBLING_EXCLUDE` 与 `host-i18n-runtime.js` 的 `PRISM_OWNED_IDS` 均已排除 `#agy-gemini-pet-root` / `#agy-gemini-pet-menu` / `#agy-gemini-pet-fx` / `#agy-gemini-pet-particles`。
+- **106 动画全量包**：轻量的 `idle.png` 与 7 个 `.wav` 音效随仓托管在 `assets/gemini-pet/`；全量 106 个 `.webm`（~356 MB）通过 `node tools/install-gemini-pet-pack.cjs` 按白名单解压至运行目录并被 `.gitignore` 忽略。
+- **共存与开关**：配置项 `geminiPetEnabled`（默认 `true`），可在 `Obsidian+` 设置弹窗桌宠分组独立开关，不改动 `hakimiPetMode` 与 `nekoPetEnabled`。
+
+### 4.10 Better Sidebar 文件工作台 Sidecar（`sidecars/workspace_sidebar/`）
+- **运行形态**：作为本插件的第二个原生 Antigravity Sidecar（id 为 `obsidian-prism-plus/workspace_sidebar`，入口为 `SIDECAR_UI_ENTRYPOINT_AUX_PANE`）独立运行在右侧辅助面板「文件工作台」标签页，不占用 CDP 通道字节预算，也不与主窗口 DOM 或 `Ch18` 冲突。
+- **离线依赖与部署**：前端离线渲染依赖 `marked`、`dompurify`、`katex` 位于 `sidecars/workspace_sidebar/node_modules/`（不入 Git，由 `tools/install-plugin.cjs` 的 `syncSidecarNodeModules()` 在安装时自动同步）；PDF / Office / 科研图像预览依赖 `requirements.txt` 中的可选 Python 包（`PyMuPDF`、`python-docx`、`openpyxl`、`python-pptx`、`Pillow`、`numpy`、`tifffile`），解释器可通过 `BETTER_SIDEBAR_PYTHON` 覆盖。
+- **独立单测**：`node --test sidecars/workspace_sidebar/core.test.mjs`。
 
 ---
 

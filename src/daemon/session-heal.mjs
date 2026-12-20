@@ -123,8 +123,10 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
 
     const plan = planChannelsForHeal(orch, entry, cfg, probe, now);
     const omniPlan = plan.items.find((i) => i.spec.id === 'omni');
+    const geminiPetPlan = plan.items.find((i) => i.spec.id === 'geminiPet');
     const sidebarPlan = plan.items.find((i) => i.spec.id === 'sidebar');
     const omniEnabled = Boolean(omniPlan?.enabled);
+    const geminiPetEnabled = Boolean(geminiPetPlan?.enabled);
     const sidebarEnabled = Boolean(sidebarPlan?.enabled);
 
     const probeCh1Intact = Boolean(
@@ -148,6 +150,7 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
       transitionEntryState(entry, ENTRY_FSM_STATES.HEALING, 'ch1-heal');
       healed = true;
       if (omniEnabled) await orch.ensureOmniServer().catch(() => null);
+      if (geminiPetEnabled) await orch.ensureGeminiPetServer().catch(() => null);
       if (sidebarEnabled) await orch.ensureSidebarService().catch(() => null);
       const seenBind = new Set();
       const bindTask = (name) => {

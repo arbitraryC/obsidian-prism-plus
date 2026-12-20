@@ -29,6 +29,7 @@ const STALE_CODE_EXT_RE = /\.(?:js|mjs|cjs)$/i;
 const PRESERVED_TOP_NAMES = new Set([
   'config.json',
   'neko-pet-prefs.json',
+  'gemini-pet-prefs.json',
   'project-partitions.json',
   'obsidian-prism-plus-bookmarks.json',
   'obsidian-prism-plus-thought.json',
@@ -60,7 +61,7 @@ function copyTreeSync(srcDir, dstDir, opts = {}) {
   fs.mkdirSync(dstDir, { recursive: true });
   let count = 0;
   for (const ent of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name.startsWith('.tmp.')) continue;
+    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === '.venv' || ent.name.startsWith('.tmp.')) continue;
     if (skipFiles && skipFiles.has(ent.name)) continue;
     const srcPath = path.join(srcDir, ent.name);
     const dstPath = path.join(dstDir, ent.name);
@@ -80,7 +81,7 @@ function pruneStaleCodeTreeSync(srcDir, dstDir) {
   if (!fs.existsSync(dstDir) || isSymlinkPathSync(dstDir)) return 0;
   let removed = 0;
   for (const ent of fs.readdirSync(dstDir, { withFileTypes: true })) {
-    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name.startsWith('.tmp.')) continue;
+    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === '.venv' || ent.name.startsWith('.tmp.')) continue;
     if (ent.isSymbolicLink()) continue;
     const srcPath = path.join(srcDir, ent.name);
     const dstPath = path.join(dstDir, ent.name);
@@ -205,6 +206,40 @@ function updateHostConfig(hostConfigPath) {
   };
 }
 
+function copyNodeModulesSync(srcDir, dstDir) {
+  if (!fs.existsSync(srcDir)) return 0;
+  fs.mkdirSync(dstDir, { recursive: true });
+  let count = 0;
+  for (const ent of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (ent.name === '.git' || ent.name.startsWith('.tmp.')) continue;
+    if (ent.isSymbolicLink()) continue;
+    const srcPath = path.join(srcDir, ent.name);
+    const dstPath = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) {
+      count += copyNodeModulesSync(srcPath, dstPath);
+    } else if (ent.isFile()) {
+      fs.copyFileSync(srcPath, dstPath);
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function syncSidecarNodeModules(sourceDir, targetDir) {
+  const sidecarsSrc = path.join(sourceDir, 'sidecars');
+  if (!fs.existsSync(sidecarsSrc)) return 0;
+  let copied = 0;
+  for (const ent of fs.readdirSync(sidecarsSrc, { withFileTypes: true })) {
+    if (!ent.isDirectory() || ent.isSymbolicLink()) continue;
+    const pkgPath = path.join(sidecarsSrc, ent.name, 'package.json');
+    const nmSrc = path.join(sidecarsSrc, ent.name, 'node_modules');
+    if (!fs.existsSync(pkgPath) || !fs.existsSync(nmSrc)) continue;
+    const nmDst = path.join(targetDir, 'sidecars', ent.name, 'node_modules');
+    copied += copyNodeModulesSync(nmSrc, nmDst);
+  }
+  return copied;
+}
+
 function installPlugin(opts = {}) {
   const sourceDir = path.resolve(opts.sourceDir || ROOT_DIR);
   const hostConfigDir = path.resolve(opts.hostConfigDir || getDefaultHostConfigDir());
@@ -228,6 +263,9 @@ function installPlugin(opts = {}) {
   for (const sub of COPY_DIRS) {
     copiedFiles += copyTreeSync(path.join(sourceDir, sub), path.join(targetDir, sub));
   }
+
+  const syncedSidecarDeps = opts.skipSidecarDeps ? 0 : syncSidecarNodeModules(sourceDir, targetDir);
+  copiedFiles += syncedSidecarDeps;
 
   const removedStaleFiles = pruneStaleCodeFilesSync(sourceDir, targetDir);
 
@@ -255,6 +293,8 @@ function installPlugin(opts = {}) {
     sourceDir,
     targetDir,
     copiedFiles,
+    syncedSidecarDeps,
+    workspaceSidebarInstalled: fs.existsSync(path.join(targetDir, 'sidecars', 'workspace_sidebar', 'sidecar.json')),
     removedStaleFiles,
     pluginCfgCreated: pluginCfg.created,
     ...hostRes,

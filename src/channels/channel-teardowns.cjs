@@ -44,6 +44,7 @@ const MASCOT_BOND_REMOVE_EXPRESSION = `(() => {
 const { PRISM_PLUS_REMOVE_EXPRESSION } = require('./builders-prism-plus.cjs');
 const { NEKO_PET_REMOVE_EXPRESSION } = require('./builders-neko-pet.cjs');
 const { BOOKMARKS_REMOVE_EXPRESSION } = require('./builders-bookmarks.cjs');
+const { GEMINI_PET_REMOVE_EXPRESSION } = require('./builders-gemini-pet.cjs');
 
 const OMNI_REMOVE_EXPRESSION = `(() => {
   try { window.__agPrismOmni?.destroy?.(); } catch {}
@@ -732,6 +733,7 @@ const CHANNEL_TEARDOWN_MAP = Object.freeze({
   prismPlus: PRISM_PLUS_REMOVE_EXPRESSION,
   nekoPet: NEKO_PET_REMOVE_EXPRESSION,
   bookmarks: BOOKMARKS_REMOVE_EXPRESSION,
+  geminiPet: GEMINI_PET_REMOVE_EXPRESSION,
 });
 
 module.exports = {

@@ -170,6 +170,7 @@
     ':not(#gemini-neko-bubble):not(#gemini-neko-dock):not(#gemini-neko-daily-modal)' +
     ':not(#hagemi-pet-host):not(#opp-launcher-btn):not(#opp-weather-btn)' +
     ':not(#opp-settings-backdrop):not(#opp-hakimi-stage):not(#opp-hakimi-restore):not(#opp-glass-stage)' +
+    ':not(#agy-gemini-pet-root):not(#agy-gemini-pet-menu):not(#agy-gemini-pet-fx):not(#agy-gemini-pet-particles)' +
     ':not(#ag-prism-pulse-bar):not(#ag-pulse-status-bar):not(#ag-context-meter)' +
     ':not(#ag-usage-monitor-capsule):not(#ag-usage-monitor-portal)' +
     ':not(.settings-modal-backdrop):not(.settings-modal-container):not([data-testid="modal-backdrop"])' +

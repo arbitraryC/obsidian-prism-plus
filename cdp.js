@@ -39,6 +39,7 @@ const { createCh18Ch19ChannelBuilders } = require('./src/channels/builders-ch18-
 const { createPrismPlusChannelBuilder } = require('./src/channels/builders-prism-plus.cjs');
 const { createNekoPetChannelBuilder } = require('./src/channels/builders-neko-pet.cjs');
 const { createBookmarksChannelBuilder } = require('./src/channels/builders-bookmarks.cjs');
+const { createGeminiPetChannelBuilder } = require('./src/channels/builders-gemini-pet.cjs');
 const { createChannelRegistry } = require('./src/channels/registry.cjs');
 
 const PLUGIN_VERSION = fsSafe.readPkgVersionSafe(ROOT_DIR);
@@ -103,8 +104,9 @@ const ch18Ch19Builders = createCh18Ch19ChannelBuilders({ rootDir: ROOT_DIR, read
 const prismPlusBuilders = createPrismPlusChannelBuilder({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
 const nekoPetBuilders = createNekoPetChannelBuilder({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
 const bookmarksBuilders = createBookmarksChannelBuilder({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
+const geminiPetBuilders = createGeminiPetChannelBuilder({ rootDir: ROOT_DIR, readConfig: configStore.readConfig, bundleCache });
 const channelRegistry = createChannelRegistry({
-  builders: { ...coreBuilders, ...i18nBuilders, ...addonBuilders, ...runtimeBuilders, ...ch18Ch19Builders, ...prismPlusBuilders, ...nekoPetBuilders, ...bookmarksBuilders },
+  builders: { ...coreBuilders, ...i18nBuilders, ...addonBuilders, ...runtimeBuilders, ...ch18Ch19Builders, ...prismPlusBuilders, ...nekoPetBuilders, ...bookmarksBuilders, ...geminiPetBuilders },
   readConfig: configStore.readConfig,
   teardownMap: teardown.CHANNEL_TEARDOWN_MAP,
 });
@@ -262,6 +264,7 @@ module.exports = {
   ...prismPlusBuilders,
   ...nekoPetBuilders,
   ...bookmarksBuilders,
+  ...geminiPetBuilders,
   ...publicChannelRegistry,
 };
 

@@ -35,3 +35,12 @@ This plugin integrates and adapts components from the following upstream open-so
 
 7. **LNPANDY/agy-bookmarks** (`https://github.com/LNPANDY/agy-bookmarks`, `MIT`, `Copyright (c) 2026 LNPANDY`)
    - In-conversation message, artifact card, side-pane document, and text-selection bookmarking UX, 5-color tags & notes, `Alt+B` floating bookmark drawer, 2.8s anti-drift scroll stabilization lock, quote-to-composer insertion, and Markdown/JSON export (`src/bookmarks/bookmarks-service.mjs`, `vendor/bookmarks/bookmarks-client.js`, `src/channels/builders-bookmarks.cjs`)
+
+8. **Leo-luxy/agy-better-sidebar** (`https://github.com/Leo-luxy/agy-better-sidebar`, `MIT`, adapted from `omdsh-dev/DSH-better-sidebar`)
+   - Native Auxiliary Pane Sidecar (`sidecars/workspace_sidebar/`): workspace file tree, Git status monitor, online code editor, offline Markdown/KaTeX/SVG/HTML/CSV preview, and optional Python PDF/Office/scientific image previews
+
+9. **hillarybeasley8876-dot/antigravity-hakimi-theme** (interaction inspiration only, no upstream source copied)
+   - Inspired the safe one-click `/compact` trigger UX in `vendor/capsule-deck/capsule-deck-client.js` (toolbar compact ghost button + popover dual actions + anti-plain-text-send guard)
+
+10. **Chenxuan-Xie/antigravity-gemini-pet** (`https://github.com/Chenxuan-Xie/antigravity-gemini-pet`, `MIT`)
+    - Ch28 Gemini-chan 720p VP9-Alpha desktop companion (`vendor/gemini-pet/pet-widget.js`, `vendor/gemini-pet/pet-server.mjs`), lightweight default sprite/sound assets (`assets/gemini-pet/`), and ephemeral daemon-hosted loopback asset/prefs service (`src/plus/gemini-pet-service.mjs`, `tools/install-gemini-pet-pack.cjs`)

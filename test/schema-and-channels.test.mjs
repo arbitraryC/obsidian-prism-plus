@@ -19,6 +19,7 @@ test('schema defaults, validators, and fresh install config', () => {
   assert.equal(schema.DEFAULT_CONFIG.weatherDay, 'today');
   assert.equal(schema.DEFAULT_CONFIG.modelCategoryTabs, true);
   assert.equal(schema.DEFAULT_CONFIG.inlineDiffEnabled, true);
+  assert.equal(schema.DEFAULT_CONFIG.geminiPetEnabled, true);
   assert.equal(schema.DEFAULT_CONFIG.bookmarksEnabled, true);
   assert.equal(schema.DEFAULT_CONFIG.showWeather, true);
   assert.equal(schema.DEFAULT_CONFIG.hostLocalization, 'on');
@@ -78,6 +79,7 @@ test('schema defaults, validators, and fresh install config', () => {
   assert.equal(fresh.features.wallpaper, false);
   assert.equal(fresh.features.mascot, false);
   assert.equal(fresh.features.ai, true);
+  assert.equal(fresh.geminiPetEnabled, true);
   assert.equal(fresh.bookmarksEnabled, true);
 });
 
@@ -103,6 +105,7 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
     'prismPlus',
     'nekoPet',
     'bookmarks',
+    'geminiPet',
   ]);
 
   const report = cdp.getChannelBudgetReport(

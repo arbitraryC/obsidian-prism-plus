@@ -340,6 +340,8 @@ export async function healSingleChannelOnEntry(orch, entry, spec, cfg, probe, { 
   if (id === 'omni' && !afterCh1Heal) {
     await orch.ensureOmniServer().catch(() => null);
     await ensureChannelBinding(orch, entry, 'omni', 2600);
+  } else if (id === 'geminiPet' && !afterCh1Heal) {
+    await orch.ensureGeminiPetServer().catch(() => null);
   } else if (id === 'sidebar' && !afterCh1Heal) {
     await orch.ensureSidebarService().catch(() => null);
     await ensureChannelBinding(orch, entry, 'sidebar', 2600);
@@ -484,9 +486,11 @@ export async function applyAllChannelsToEntry(orch, entry) {
     };
 
     const omniEnabledInit = orch.isChannelEnabled(orch.getRegisteredChannel('omni'), cfg);
+    const geminiPetEnabledInit = orch.isChannelEnabled(orch.getRegisteredChannel('geminiPet'), cfg);
     const sidebarEnabledInit = orch.isChannelEnabled(orch.getRegisteredChannel('sidebar'), cfg);
     await Promise.all([
       omniEnabledInit ? orch.ensureOmniServer().catch(() => null) : Promise.resolve(null),
+      geminiPetEnabledInit ? orch.ensureGeminiPetServer().catch(() => null) : Promise.resolve(null),
       sidebarEnabledInit ? orch.ensureSidebarService().catch(() => null) : Promise.resolve(null),
     ]);
 
@@ -498,8 +502,10 @@ export async function applyAllChannelsToEntry(orch, entry) {
       let usedChCache = false;
       for (const spec of PERSISTENT_SPECS) {
         if (spec.id === 'omni' && !omniEnabledInit) { orch.setChannelExpr('omni', ''); continue; }
+        if (spec.id === 'geminiPet' && !geminiPetEnabledInit) { orch.setChannelExpr('geminiPet', ''); continue; }
         if (orch.getChannelExpr(spec.id)) continue;
         if (spec.id === 'omni' && !orch.services.omniServer) continue;
+        if (spec.id === 'geminiPet' && !orch.services.geminiPetServer) continue;
         const canBuild = isPersistentChannelEnabled(orch, spec, curCfg);
         if (!canBuild) continue;
         const built = orch.buildChannelExpr(spec, curCfg, chOpts);
@@ -603,6 +609,14 @@ export async function runBroadcastConfigRefresh(orch) {
       } else if (orch.services.omniServer) {
         orch.setChannelExpr('omni', '');
         await orch.services.stopOmniServer();
+        if (orch._configSeq !== snapSeq) { restoreAllAcks(); orch._broadcastPending = true; continue; }
+      }
+      if (orch.isChannelEnabled(orch.getRegisteredChannel('geminiPet'), preCfg)) {
+        await orch.ensureGeminiPetServer().catch(() => null);
+        if (orch._configSeq !== snapSeq) { restoreAllAcks(); orch._broadcastPending = true; continue; }
+      } else if (orch.services.geminiPetServer) {
+        orch.setChannelExpr('geminiPet', '');
+        await orch.services.stopGeminiPetServer();
         if (orch._configSeq !== snapSeq) { restoreAllAcks(); orch._broadcastPending = true; continue; }
       }
       if (preCfg?.sidebarStudio === 'on') {

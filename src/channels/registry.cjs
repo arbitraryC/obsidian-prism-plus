@@ -267,7 +267,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
       'capsuleShowTurnMetrics', 'capsuleCacheWarnMin', 'capsuleCacheColdMin',
       'capsuleContextWarnPct', 'capsuleContextCriticalPct', 'capsuleQueueWarnSec',
       'effortSliderModule',
-      'omniModule', 'inlineDiffEnabled', 'modelCategoryTabs', 'hakimiPetMode', 'nekoPetEnabled', 'bookmarksEnabled',
+      'omniModule', 'inlineDiffEnabled', 'modelCategoryTabs', 'hakimiPetMode', 'nekoPetEnabled', 'geminiPetEnabled', 'bookmarksEnabled',
       'sidebarRestyle', 'sidebarLiquidGlass', 'sidebarCompact', 'sidebarNavFold', 'sidebarFolderGroups', 'projectPartitions', 'sidePanelVerticalTabs',
       'showWeather', 'weatherCity', 'weatherDay', 'thoughtTranslate', 'thoughtTrigger', 'thoughtView', 'glass12Config',
     ],
@@ -328,6 +328,26 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     defaultShouldEnable: (cfg) => cfg?.bookmarksEnabled !== false,
     cfgSig: (cfg) => (cfg?.bookmarksEnabled === false ? 'off' : 'on'),
   }),
+  defineSpec({
+    id: 'geminiPet', channelNumber: 28, order: 280, tier: 'addon', topLevelPack: true,
+    label: 'Gemini-chan 720p Desktop Pet',
+    configKeys: ['geminiPetEnabled'],
+    files: ['vendor/gemini-pet/pet-widget.js'],
+    mountGlobal: '__agyGeminiPet',
+    respectSkippedByLiveCfg: true, tracksSkippedNonHost: true, budgetBytes: 240 * 1024,
+    probeLines: [
+      'hasGeminiPet: Boolean(window.__agyGeminiPet)',
+      "geminiPetCodeHash: String((window.__agyGeminiPet || globalThis.__agyGeminiPet)?.__prismCodeHash || '')",
+    ],
+    fieldOverrides: {
+      skippedField: 'geminiPetSkipped',
+      cdpShouldFn: 'shouldEnableGeminiPet',
+      cdpBuildFn: 'buildGeminiPetExpression',
+      cdpRemoveConst: 'GEMINI_PET_REMOVE_EXPRESSION',
+    },
+    defaultShouldEnable: (cfg) => cfg?.geminiPetEnabled !== false,
+    cfgSig: (cfg) => (cfg?.geminiPetEnabled === false ? 'off' : 'on'),
+  }),
 ]);
 
 // 从唯一真相源自动派生：磁盘缓存键清单、缓存格式映射、Runtime 下沉通道 ID 清单
@@ -386,6 +406,7 @@ function createChannelRegistry({ builders, readConfig, teardownMap = null }) {
     bindEntry('prismPlus', alwaysEnabled, builders.buildPrismPlusExpression),
     bindEntry('nekoPet', builders.shouldEnableNekoPet, builders.buildNekoPetExpression),
     bindEntry('bookmarks', builders.shouldEnableBookmarks, builders.buildBookmarksExpression),
+    bindEntry('geminiPet', builders.shouldEnableGeminiPet, builders.buildGeminiPetExpression, (cfg, opts) => builders.buildGeminiPetExpression(cfg, null, opts)),
   ]);
 
   const registryById = new Map(CHANNEL_REGISTRY.map((ch) => [ch.id, ch]));

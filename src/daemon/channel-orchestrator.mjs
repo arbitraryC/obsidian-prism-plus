@@ -92,6 +92,18 @@ export class ChannelOrchestrator {
           if (opts && this.isRunning()) this.scheduleBundleCacheFlush();
         }
       },
+      onGeminiPetServerStarted: (srv) => {
+        const cdp = this.getCdp();
+        if (typeof cdp?.buildGeminiPetExpression === 'function') {
+          const cfg = typeof cdp?.readConfig === 'function' ? cdp.readConfig() : null;
+          const opts = this.getChannelCacheOpts(true);
+          const expr = opts
+            ? cdp.buildGeminiPetExpression(cfg, srv.getServerInfo(), opts)
+            : cdp.buildGeminiPetExpression(cfg, srv.getServerInfo());
+          this.setChannelExpr('geminiPet', expr);
+          if (opts && this.isRunning()) this.scheduleBundleCacheFlush();
+        }
+      },
       onSidebarServiceStarted: () => {
         const cdp = this.getCdp();
         if (typeof cdp?.buildSidebarStudioExpression === 'function') {
@@ -416,6 +428,18 @@ export class ChannelOrchestrator {
       return this.setChannelExpr('omni', expr);
     }
 
+    if (id === 'geminiPet') {
+      if (typeof cdp?.buildGeminiPetExpression !== 'function' || !this.isChannelEnabled(spec, cfg)) {
+        return this.setChannelExpr('geminiPet', '');
+      }
+      const meta = this.services.geminiPetServer && this.services.geminiPetServer.running ? this.services.geminiPetServer.getServerInfo() : null;
+      if (!meta) return this.setChannelExpr('geminiPet', '');
+      const opts = cacheOpts !== undefined ? cacheOpts : this.getChannelCacheOpts(true);
+      const expr = opts ? buildFn(cfg, meta, opts) : buildFn(cfg, meta);
+      if (cacheOpts === undefined && opts && this.isRunning()) this.scheduleBundleCacheFlush();
+      return this.setChannelExpr('geminiPet', expr);
+    }
+
     if (id === 'sidebar') {
       const shouldBuild =
         typeof cdp?.buildSidebarStudioExpression === 'function' &&
@@ -726,6 +750,7 @@ export class ChannelOrchestrator {
   verifyAndHealEntryUnlocked(entry, force = false) { return verifyAndHealEntryUnlocked(this, entry, force); }
 
   ensureOmniServer() { return typeof this._deps.ensureOmniServer === 'function' ? this._deps.ensureOmniServer() : this.services.ensureOmniServer(); }
+  ensureGeminiPetServer() { return typeof this._deps.ensureGeminiPetServer === 'function' ? this._deps.ensureGeminiPetServer() : this.services.ensureGeminiPetServer(); }
   ensureSidebarService() { return typeof this._deps.ensureSidebarService === 'function' ? this._deps.ensureSidebarService() : this.services.ensureSidebarService(); }
   ensureThoughtService() { return this.services.ensureThoughtService(); }
   ensureWallpaperService() { return this.services.ensureWallpaperService(); }

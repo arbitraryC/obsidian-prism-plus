@@ -384,7 +384,14 @@ function createMiniDom() {
           aPill.appendChild(aLbl);
           const aPop = makeEl('div'); aPop.className = 'opp-cap-pop'; aPop.setAttribute('data-opp-el', 'alertPop'); aPop.hidden = true;
           gAlt.appendChild(aPill); gAlt.appendChild(aPop);
-          el.appendChild(gCtx); el.appendChild(gAlt);
+          el.appendChild(gCtx);
+          if (_html.includes('data-opp-el="compactBtn"')) {
+            const cmpBtn = makeEl('button'); cmpBtn.className = 'opp-cap-pill opp-cap-compact-btn'; cmpBtn.setAttribute('data-opp-el', 'compactBtn');
+            const cmpLbl = makeEl('span'); cmpLbl.className = 'opp-cap-compact-lbl'; cmpLbl.setAttribute('data-opp-k', 'compactLabel');
+            cmpBtn.appendChild(cmpLbl);
+            el.appendChild(cmpBtn);
+          }
+          el.appendChild(gAlt);
         }
       },
       textContent: '',
@@ -702,4 +709,93 @@ test('style.css hides redundant model-selector-orchestrator row when capsule swi
     css,
     /&:has\(\[data-testid="orchestrator-effort-bar"\]:not\(\[data-row-hidden="true"\]\)\)\s+\[data-testid="model-selector-orchestrator"\]\{display:none!important\}/
   );
+});
+
+test('capsule-deck renders compact button & popover actions with safe /compact chip handling', async () => {
+  const { doc, makeEl } = createMiniDom();
+  const composer = makeEl('div'); composer.className = 'surface-composer';
+  const ed = makeEl('div'); ed.setAttribute('data-lexical-editor', 'true'); ed.setAttribute('contenteditable', 'true');
+  const sendBtn = makeEl('button'); sendBtn.setAttribute('data-testid', 'input-send-button');
+  let sendClicks = 0;
+  sendBtn.click = () => { sendClicks += 1; };
+  const footer = makeEl('div'); footer.className = 'agy-composer-footer';
+  const footerLeft = makeEl('div'); footerLeft.className = 'flex min-w-0 flex-1';
+  footer.appendChild(footerLeft);
+  composer.appendChild(ed);
+  composer.appendChild(sendBtn);
+  composer.appendChild(footer);
+  doc.body.appendChild(composer);
+
+  const convId = '33333333-4444-4555-8666-777777777777';
+  const win = {
+    location: { href: `https://local/${convId}`, pathname: `/${convId}`, search: '', hash: '' },
+    __agPrismPlusBridge: {
+      call: async () => ({
+        ok: true,
+        found: true,
+        contextTokens: 90000,
+        maxContextTokens: 200000,
+        cachedIn: 50000,
+        uncachedIn: 40000,
+        lastStepEpochMs: Date.now() - 5000,
+        requestError: { kind: 'none' },
+      }),
+    },
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+
+  const handle = capsuleDeck.mountCapsuleDeck(
+    { language: 'zh-CN', capsuleDeckEnabled: true },
+    { document: doc, window: win, compactPollLimit: 2, compactDelayMs: 0, compactVerifyMs: 0 }
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  try {
+    const strip = doc.getElementById('opp-capsule-strip');
+    const ctxPop = doc.getElementById('opp-capsule-pop-ctx');
+    assert.ok(strip.querySelector('[data-opp-el="compactBtn"]'), 'compactBtn mounted in strip');
+    assert.match(ctxPop.innerHTML, /data-opp-act="compact-now"/);
+    assert.match(ctxPop.innerHTML, /data-opp-act="compact-guide"/);
+
+    // 1. Without native slash menu, refuse to blindly send plain text "/compact"
+    const rNoMenu = await handle.triggerCompact('auto');
+    assert.equal(rNoMenu.ok, false);
+    assert.equal(rNoMenu.outcome, 'menu-not-found');
+    assert.equal(sendClicks, 0);
+    assert.match(ed.textContent, /^\/compact\s*/);
+
+    // 2. Guide mode fills prefix without sending even when menu option converts into chip
+    const listbox = makeEl('div'); listbox.setAttribute('role', 'listbox');
+    const opt = makeEl('div'); opt.setAttribute('role', 'option'); opt.textContent = '/compact';
+    opt.click = () => {
+      listbox.remove();
+      const chip = makeEl('span'); chip.setAttribute('data-lexical-slash-command', 'true'); chip.textContent = '/compact';
+      ed.textContent = '';
+      ed.appendChild(chip);
+    };
+    listbox.appendChild(opt);
+    doc.body.appendChild(listbox);
+    ed.textContent = '';
+    const rGuide = await handle.triggerCompact('guide');
+    assert.equal(rGuide.ok, true);
+    assert.equal(rGuide.outcome, 'filled');
+    assert.equal(sendClicks, 0);
+
+    // 3. Auto mode with existing active chip sends immediately
+    const rSent = await handle.triggerCompact('auto');
+    assert.equal(rSent.ok, true);
+    assert.equal(rSent.outcome, 'reused-chip-sent');
+    assert.equal(sendClicks, 1);
+
+    // 4. Fresh auto mode hitting slash option -> chip -> send
+    ed.children = [];
+    ed.textContent = '';
+    doc.body.appendChild(listbox);
+    const rAuto = await handle.triggerCompact('auto');
+    assert.equal(rAuto.ok, true);
+    assert.equal(rAuto.outcome, 'sent');
+    assert.equal(sendClicks, 2);
+  } finally {
+    handle.destroy();
+  }
 });

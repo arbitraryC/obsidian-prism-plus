@@ -1389,6 +1389,11 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         restoreRow.appendChild(rLbl);
         restoreRow.appendChild(rBtn);
         secPet.appendChild(restoreRow);
+
+        buildSegRow(secPet, 'Ch28 Gemini 娘 720p 桌宠', '106 款 720p 透明动画、6 态 AI 工作联动与节日装扮（右键宠物切动作/偏好，可与哈基米/猫娘独立共存）', 'geminiPetEnabled', [
+          [true, '开启'],
+          [false, '关闭'],
+        ]);
         p.appendChild(secPet);
 
         const secSplash = doc.createElement('div');

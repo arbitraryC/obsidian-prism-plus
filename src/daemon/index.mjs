@@ -420,6 +420,7 @@ export class PrismDaemon extends PrismDaemonCompatBase {
   verifyAndHealEntry(entry, force = false) { return this._s().channelOrchestrator.verifyAndHealEntry(entry, force); }
   _verifyAndHealEntryUnlocked(entry, force = false) { return this._s().channelOrchestrator.verifyAndHealEntryUnlocked(entry, force); }
   ensureOmniServer() { return this._s().channelOrchestrator.services.ensureOmniServer(); }
+  ensureGeminiPetServer() { return this._s().channelOrchestrator.services.ensureGeminiPetServer(); }
   ensureSidebarService() { return this._s().channelOrchestrator.services.ensureSidebarService(); }
   ensureThoughtService() { return this._s().channelOrchestrator.services.ensureThoughtService(); }
   ensureWallpaperService() { return this._s().channelOrchestrator.services.ensureWallpaperService(); }

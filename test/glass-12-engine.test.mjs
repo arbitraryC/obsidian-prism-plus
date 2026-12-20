@@ -161,6 +161,7 @@ test('glass-12-engine CSS builder hollows outer shells, protects siblings/holes,
   assert.match(cssDefault, /\[data-testid="conversation-view"\]:not\(\[data-has-browser-hole="true"\]\):not\(:has\(\[data-has-browser-hole="true"\]\)\)::before/);
   assert.match(cssDefault, /#gemini-neko-pet-root/);
   assert.match(cssDefault, /#hagemi-pet-host/);
+  assert.match(cssDefault, /#agy-gemini-pet-root/);
 
   // Sidebars & Ch18 vtabs strip high-specificity override (no nested double-blur on strip)
   assert.match(cssDefault, /\[data-testid="sidebar-split"\] > div:first-child/);

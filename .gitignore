@@ -1,4 +1,5 @@
 node_modules/
+.venv/
 .bundle-cache/
 .daemon.pid
 daemon.log
@@ -12,3 +13,5 @@ obsidian-prism-plus-thought.json
 Thumbs.db
 splash-launcher/selftest_oss_result.txt
 splash-launcher/splash_audio.wav
+assets/gemini-pet/webm/*.webm
+gemini-pet-prefs.json
