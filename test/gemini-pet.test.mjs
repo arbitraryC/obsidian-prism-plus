@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { GeminiPetService, resolveGeminiPetAssetsRoot } from '../src/plus/gemini-pet-service.mjs';
+import { GeminiPetService, resolveGeminiPetAssetsRoot, isChromiumSafePort } from '../src/plus/gemini-pet-service.mjs';
 import { anyChannelNeedsEarlySync } from '../src/daemon/session-heal.mjs';
 import { extractTargetCodeHash } from '../src/daemon/channel-coordinator.mjs';
 
@@ -202,4 +202,23 @@ test('anyChannelNeedsEarlySync honors tracksSkippedNonHost hash vs sig compariso
     anyChannelNeedsEarlySync(makeOrch(fakeExpr, 'hash2'), entry, { geminiPetEnabled: true }, Date.now()),
     true
   );
+});
+
+test('isChromiumSafePort rejects Chromium restricted ports including 6667 (ERR_UNSAFE_PORT regression)', async () => {
+  assert.equal(isChromiumSafePort(6667), false);
+  assert.equal(isChromiumSafePort(6665), false);
+  assert.equal(isChromiumSafePort(6000), false);
+  assert.equal(isChromiumSafePort(10080), false);
+  assert.equal(isChromiumSafePort(80), false);
+  assert.equal(isChromiumSafePort(19824), true);
+
+  const dir = makeTempDir();
+  const svc = new GeminiPetService({ rootDir: dir, assetsRoot: dir, prefsFile: path.join(dir, 'prefs.json') });
+  try {
+    const info = await svc.start();
+    assert.equal(isChromiumSafePort(info.port), true, `Bound port ${info.port} must be Chromium-safe`);
+  } finally {
+    await svc.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

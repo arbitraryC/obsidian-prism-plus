@@ -4,6 +4,36 @@ import os from 'node:os';
 import path from 'node:path';
 import { createPetServer } from '../../vendor/gemini-pet/pet-server.mjs';
 
+export const CHROMIUM_UNSAFE_PORTS = Object.freeze(new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 5060, 5061,
+  6000, 6566, 6665, 6666, 6667, 6668, 6669, 6697, 10080,
+]));
+
+export const PREFERRED_SAFE_PORTS = Object.freeze(
+  Array.from({ length: 16 }, (_, i) => 19824 + i)
+);
+
+export function isChromiumSafePort(port) {
+  return Number.isInteger(port) && port >= 1024 && port <= 65535 && !CHROMIUM_UNSAFE_PORTS.has(port);
+}
+
+function tryListenOnPort(server, port) {
+  return new Promise((resolve, reject) => {
+    const onError = (err) => {
+      server.removeListener('listening', onListening);
+      reject(err);
+    };
+    const onListening = () => {
+      server.removeListener('error', onError);
+      const addr = server.address();
+      resolve(typeof addr === 'object' && addr ? Number(addr.port || 0) : 0);
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, '127.0.0.1');
+  });
+}
+
 function hasWebmAssets(assetsRoot) {
   try {
     const webmDir = path.join(assetsRoot, 'webm');
@@ -78,29 +108,60 @@ export class GeminiPetService {
         : path.join(this._rootDir || process.cwd(), 'gemini-pet-prefs.json');
 
       this._resolvedAssetsRoot = resolvedAssets;
-      const { server } = createPetServer({
+      const makeServer = () => createPetServer({
         runtimeRoot: this._rootDir || process.cwd(),
         assetsRoot: resolvedAssets,
         prefsFile: resolvedPrefs,
-      });
+      }).server;
 
-      await new Promise((resolve, reject) => {
-        const onError = (err) => {
-          server.removeListener('listening', onListening);
-          reject(err);
-        };
-        const onListening = () => {
-          server.removeListener('error', onError);
-          resolve();
-        };
-        server.once('error', onError);
-        server.once('listening', onListening);
-        server.listen(0, '127.0.0.1');
-      });
+      let chosenServer = null;
+      let chosenPort = 0;
 
-      const addr = server.address();
-      this._server = server;
-      this.port = typeof addr === 'object' && addr ? Number(addr.port || 0) : 0;
+      // 1. Prefer dedicated Chromium-safe loopback ports (19824..19839)
+      const probeServer = makeServer();
+      for (const candidate of PREFERRED_SAFE_PORTS) {
+        try {
+          const bound = await tryListenOnPort(probeServer, candidate);
+          if (isChromiumSafePort(bound)) {
+            chosenServer = probeServer;
+            chosenPort = bound;
+            break;
+          }
+          await new Promise((r) => { try { probeServer.close(() => r()); } catch { r(); } });
+        } catch (err) {
+          if (err && (err.code === 'EADDRINUSE' || err.code === 'EACCES')) continue;
+          throw err;
+        }
+      }
+
+      // 2. Fallback to ephemeral port, keeping unsafe sockets temporarily open so the OS won't reassign them
+      if (!chosenServer) {
+        const rejectedServers = [];
+        try {
+          for (let attempt = 0; attempt < 16; attempt += 1) {
+            const candidateServer = makeServer();
+            const bound = await tryListenOnPort(candidateServer, 0);
+            if (isChromiumSafePort(bound)) {
+              chosenServer = candidateServer;
+              chosenPort = bound;
+              break;
+            }
+            rejectedServers.push(candidateServer);
+          }
+        } finally {
+          for (const s of rejectedServers) {
+            try { s.closeAllConnections?.(); } catch {}
+            try { s.close(); } catch {}
+          }
+        }
+      }
+
+      if (!chosenServer || !chosenPort) {
+        throw new Error('Failed to bind a Chromium-safe loopback port for GeminiPetService');
+      }
+
+      this._server = chosenServer;
+      this.port = chosenPort;
       this.running = this.port > 0;
       return this.getServerInfo();
     })();
