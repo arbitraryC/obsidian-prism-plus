@@ -7,6 +7,8 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { GeminiPetService, resolveGeminiPetAssetsRoot } from '../src/plus/gemini-pet-service.mjs';
+import { anyChannelNeedsEarlySync } from '../src/daemon/session-heal.mjs';
+import { extractTargetCodeHash } from '../src/daemon/channel-coordinator.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -153,4 +155,51 @@ test('builders-gemini-pet: compiles valid JS, injects dynamic assetBaseUrl, and 
   const reportExpr = builder.buildGeminiPetExpression({ geminiPetEnabled: true }, { noDiskCache: true });
   assert.ok(reportExpr.length > 10000);
   assert.doesNotThrow(() => new vm.Script(reportExpr, { filename: 'gemini-pet-report.js' }));
+
+  // Bug #1 regression: dynamic port change MUST change tagged expression hash
+  const portExprA = builder.buildGeminiPetExpression(
+    { geminiPetEnabled: true },
+    { port: 40001, assetBaseUrl: 'http://127.0.0.1:40001/api/suite/pet-assets' },
+    { noDiskCache: true }
+  );
+  const portExprB = builder.buildGeminiPetExpression(
+    { geminiPetEnabled: true },
+    { port: 40002, assetBaseUrl: 'http://127.0.0.1:40002/api/suite/pet-assets' },
+    { noDiskCache: true }
+  );
+  const hashA = extractTargetCodeHash(portExprA);
+  const hashB = extractTargetCodeHash(portExprB);
+  assert.ok(hashA && hashB, 'Both expressions must carry tagged code hashes');
+  assert.notEqual(hashA, hashB, 'Changing assetBaseUrl port must change Ch28 expression hash');
+});
+
+test('anyChannelNeedsEarlySync honors tracksSkippedNonHost hash vs sig comparison (Bug #2 regression)', () => {
+  const reg = require(path.join(ROOT_DIR, 'src', 'channels', 'registry.cjs'));
+  const geminiSpec = reg.CHANNEL_STATIC_SPECS.find((s) => s.id === 'geminiPet');
+  const f = geminiSpec.fields;
+  const fakeExpr = '/*__prismCodeHash:hash1*/(()=>{})()';
+  const entry = {
+    [f.scriptField]: 'script-1',
+    [f.mountedField]: true,
+    [f.sigField]: 'hash1',
+    [f.scriptSigField]: 'hash1',
+  };
+  const makeOrch = (expr, hash) => ({
+    getChannelExpr: (id) => (id === 'geminiPet' ? expr : ''),
+    hasChannelFile: (spec) => spec.id === 'geminiPet',
+    isChannelEnabled: (spec) => spec.id === 'geminiPet',
+    getChannelCfgSig: () => 'on',
+    getChannelExprHash: () => hash,
+  });
+
+  // Healthy geminiPet with hash1 in sigField and scriptSigField must NOT defeat backoff
+  assert.equal(
+    anyChannelNeedsEarlySync(makeOrch(fakeExpr, 'hash1'), entry, { geminiPetEnabled: true }, Date.now()),
+    false
+  );
+  // Changed port hash MUST trigger early sync
+  assert.equal(
+    anyChannelNeedsEarlySync(makeOrch(fakeExpr, 'hash2'), entry, { geminiPetEnabled: true }, Date.now()),
+    true
+  );
 });

@@ -199,9 +199,7 @@ test('sidebar partitions header fallback, Ch18 inject/destroy wiring, and optDar
   );
 
   const localesSrc = fs.readFileSync(path.join(ROOT_DIR, 'i18n-locales.js'), 'utf8');
-  const trLocaleSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'runtime', 'i18n-tr-locale.js'), 'utf8');
   assert.ok(!localesSrc.includes('optDarkAuraNeon'), 'optDarkAuraNeon should be removed from i18n-locales.js');
-  assert.ok(!trLocaleSrc.includes('optDarkAuraNeon'), 'optDarkAuraNeon should be removed from i18n-tr-locale.js');
 });
 
 test('Ch4 hostI18n detectLayer2ChromeZh skips prism-owned and neko-owned nodes so sidebars are never self-yielded', () => {

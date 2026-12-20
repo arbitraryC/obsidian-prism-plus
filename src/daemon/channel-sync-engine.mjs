@@ -23,20 +23,15 @@ export { evalFireAndForgetSafe, evalChannelExpressionSafe, extractChannelFailure
 
 const BINDING_BY_CHANNEL = Object.freeze({
   omni: { name: () => OMNI_BINDING, addedField: 'omniBindingAdded' },
-  sidebar: { name: () => SIDEBAR_BINDING, addedField: 'sidebarBindingAdded' },
   thought: { name: () => THOUGHT_BINDING, addedField: 'thoughtBindingAdded' },
   inlineDiff: { name: () => INLINE_DIFF_BINDING, addedField: 'inlineDiffBindingAdded' },
-  wallpaper: { name: (cdp) => cdp?.WALLPAPER_BINDING || WALLPAPER_BINDING, addedField: 'wallpaperBindingAdded' },
-  suggester: { name: (cdp) => cdp?.SUGGESTER_BINDING || SUGGESTER_BINDING, addedField: 'suggesterBindingAdded' },
-  promptEnhancer: { name: (cdp) => cdp?.PROMPT_ENHANCER_BINDING || PROMPT_ENHANCER_BINDING, addedField: 'promptEnhancerBindingAdded' },
   projectPartitions: { name: (cdp) => cdp?.PARTITIONS_BINDING || PARTITIONS_BINDING, addedField: 'projectPartitionsBindingAdded' },
-  prismDock: { name: (cdp) => cdp?.PRISM_DOCK_BINDING || PRISM_DOCK_BINDING, addedField: 'prismDockBindingAdded' },
   prismPlus: { name: (cdp) => cdp?.PRISM_PLUS_BINDING || PRISM_PLUS_BINDING, addedField: 'prismPlusBindingAdded' },
 });
-const BINDING_MANAGED_CHANNELS = Object.freeze(['thought', 'wallpaper', 'suggester', 'promptEnhancer', 'projectPartitions', 'prismDock', 'prismPlus']);
+const BINDING_MANAGED_CHANNELS = Object.freeze(['thought', 'projectPartitions', 'prismPlus']);
 const BINDING_MANAGED_SET = new Set(BINDING_MANAGED_CHANNELS);
-const TEARDOWN_BINDING_CHANNELS = Object.freeze(['sidebar', 'inlineDiff', ...BINDING_MANAGED_CHANNELS]);
-const HASH_RECONCILE_CHANNELS = new Set(['wallpaper', 'projectPartitions', 'prismDock']);
+const TEARDOWN_BINDING_CHANNELS = Object.freeze(['inlineDiff', ...BINDING_MANAGED_CHANNELS]);
+export const HASH_RECONCILE_CHANNELS = new Set(['projectPartitions', 'geminiPet']);
 const BOOT_AFTER_CH1_YIELD_MS = 16;
 const BOOT_TIER2_STAGGER_MS = 32;
 const BOOT_TIER3_STAGGER_MS = 40;
@@ -380,8 +375,8 @@ export async function healSingleChannelOnEntry(orch, entry, spec, cfg, probe, { 
     else needsEval = !probe[f.probeHasField] || Boolean(chHash && f.probeHashField && probe[f.probeHashField] !== chHash);
   }
 
-  const nextScriptSig = id === 'wallpaper' && chHash ? chHash : chSig;
-  const evalTimeoutMs = id === 'omni' || id === 'sidebar' ? 3500 : 4500;
+  const nextScriptSig = HASH_RECONCILE_CHANNELS.has(id) && chHash ? chHash : chSig;
+  const evalTimeoutMs = id === 'omni' ? 3500 : 4500;
   const scriptTask = needScriptReplace
     ? replaceEntryNewDocScript(entry, f.scriptField, activeExpr).then((addedId) => {
         if (f.scriptSigField) entry[f.scriptSigField] = addedId ? nextScriptSig : '';
@@ -426,7 +421,7 @@ async function applySinglePersistentChannel(orch, entry, spec, getCurrentCfg) {
     if (activeExpr) {
       const chHash = orch.getChannelExprHash(spec, activeExpr);
       const chSig = id === 'omni' ? activeExpr : orch.getChannelCfgSig(spec, cfgNow, activeExpr);
-      const nextScriptSig = id === 'wallpaper' && chHash ? chHash : chSig;
+      const nextScriptSig = HASH_RECONCILE_CHANNELS.has(id) && chHash ? chHash : chSig;
       const [addedId, evalRes] = await Promise.all([
         f.scriptField ? replaceEntryNewDocScript(entry, f.scriptField, activeExpr) : Promise.resolve(null),
         evalChannelExpressionSafe(entry.session, activeExpr, 0),

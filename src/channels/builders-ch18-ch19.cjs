@@ -240,143 +240,11 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
 })()`, codeHash);
   }
 
-  function readCompiledCustomAssets(opts = null) {
-    const effectiveRoot = resolveEffectiveRoot(opts);
-    const fileEntries = CUSTOM_ASSETS_FILES.map((rel) => ({ rel, fullPath: path.join(effectiveRoot, ...rel.split('/')) }));
-    if (fileEntries.some((item) => !fs.existsSync(item.fullPath))) return { sig: '', minRuntime: '', codeHash: '' };
-
-    const channelName = CHANNEL_CACHE_NAMES.includes('customAssets')
-      ? 'customAssets'
-      : CHANNEL_CACHE_NAMES.includes('customCssAndFonts') ? 'customCssAndFonts' : '';
-
-    return resolveCompiledWithCache({
-      channelName, effectiveRoot,
-      sig: fileEntries.map((item) => `${item.rel}:${getFileSig(item.fullPath)}`).join('|'),
-      fileEntries, extraTag: '', opts, memMap: customAssetsMemCache,
-      compileFn: () => {
-        const parts = [];
-        for (const item of fileEntries) {
-          const minPart = minifySingleSource(fs.readFileSync(item.fullPath, 'utf8'), { allowMemberProps: false });
-          if (minPart) parts.push(minPart);
-        }
-        if (parts.length !== fileEntries.length) return { minRuntime: '', codeHash: '' };
-        const minRuntime = parts.join(';\n');
-        return { minRuntime, codeHash: computeHash(minRuntime) };
-      },
-    });
-  }
-
-  function buildCustomAssetsChannel(config = null, opts = null) {
-    const { resolvedCfg, resolvedOpts } = unwrapArgs(config, opts, CH19_CFG_KEYS);
-    const cfg = resolveCfg(resolvedCfg);
-    if (!shouldEnableCustomAssets(cfg)) return '';
-    const { minRuntime, codeHash: runtimeCodeHash } = readCompiledCustomAssets(resolvedOpts);
-    if (!minRuntime || !runtimeCodeHash) return '';
-
-    const cssEnabled = cfg.customCss === 'on' || cfg.customCss === true;
-    const effectiveRoot = resolveEffectiveRoot(resolvedOpts);
-    const cssRoot = resolvedOpts && typeof resolvedOpts.customCssRootDir === 'string' && resolvedOpts.customCssRootDir.trim()
-      ? path.resolve(resolvedOpts.customCssRootDir) : effectiveRoot;
-
-    const cssSnap = cssEnabled ? readCustomCssSafe(cssRoot) : null;
-    const customCssPayload = cssSnap
-      ? {
-          status: cssSnap.status || 'missing', css: cssSnap.status === 'active' ? cssSnap.css : '',
-          bytes: cssSnap.bytes || 0, rawBytes: cssSnap.rawBytes || 0, maxBytes: cssSnap.maxBytes || MAX_CUSTOM_CSS_BYTES,
-          sha256: cssSnap.sha256 || '', blockedImports: cssSnap.blockedImports || 0,
-          blockedRemoteUrls: cssSnap.blockedRemoteUrls || 0, blockedDangerousExprs: cssSnap.blockedDangerousExprs || 0,
-          fileName: CUSTOM_CSS_FILENAME,
-        }
-      : {
-          status: 'off', css: '', bytes: 0, rawBytes: 0, maxBytes: MAX_CUSTOM_CSS_BYTES,
-          sha256: '', blockedImports: 0, blockedRemoteUrls: 0, blockedDangerousExprs: 0, fileName: CUSTOM_CSS_FILENAME,
-        };
-
-    const targetHash = computeHash([
-      runtimeCodeHash, cssEnabled ? '1' : '0', customCssPayload.status, customCssPayload.sha256,
-      customCssPayload.blockedImports, customCssPayload.blockedRemoteUrls, customCssPayload.blockedDangerousExprs,
-      cfg.uiFont || 'default', cfg.uiFontCustom || '', cfg.terminalFont || 'default', cfg.terminalFontCustom || '',
-      cfg.chatFont || 'default', cfg.chatFontCustom || '', cfg.codeFont || 'default', cfg.codeFontCustom || '',
-      cfg.language || cfg.lang || 'auto',
-    ].join('\0'));
-
-    const bootCfgJson = serializeJsonForEval(cfg);
-    const payloadJson = serializeJsonForEval(customCssPayload);
-    const hashJson = serializeJsonForEval(targetHash);
-    const runtimeHashJson = serializeJsonForEval(runtimeCodeHash);
-
-    return tagChannelExpressionHash(`(() => {
-  try {
-${CHANNEL_MAIN_FRAME_HOST_GUARD}
-    const cleanupCustomAssets = () => {\n      ${CUSTOM_ASSETS_CLEANUP_BODY}\n    };
-    const isCustomAssetsOn = (c) => Boolean(c && typeof c === 'object' && (
-      c.customCss === 'on' || c.customCss === true ||
-      (typeof c.uiFont === 'string' && c.uiFont.trim() !== '' && c.uiFont.trim() !== 'default') ||
-      (typeof c.terminalFont === 'string' && c.terminalFont.trim() !== '' && c.terminalFont.trim() !== 'default')
-    ));
-    const getLiveCfg = () => {
-      try { const st = (window.__agPrism || window.__agClaudeStyle)?.getState?.(); return st && st.cfg && typeof st.cfg === 'object' ? st.cfg : null; } catch { return null; }
-    };
-    const bootCfg = ${bootCfgJson}, customCssPayload = ${payloadJson};
-    const targetHash = ${hashJson};
-    const runtimeHash = ${runtimeHashJson};
-    const mountOrReuse = () => {
-      if (needDomMarkerOnReady && !hasDomMarker() && (isPlainHttpLocalhost || !/\\bantigravity\\b/i.test(String(document.title || '')))) {
-        return { ok: false, status: 'skipped-non-host' };
-      }
-      const liveCfg = getLiveCfg();
-      const effectiveCfg = Object.assign({}, bootCfg);
-      if (liveCfg) { for (const k of Object.keys(liveCfg)) if (liveCfg[k] !== undefined) effectiveCfg[k] = liveCfg[k]; }
-      if (liveCfg && !isCustomAssetsOn(effectiveCfg)) {
-        cleanupCustomAssets();
-        return { ok: true, status: 'off', skippedByLiveCfg: true };
-      }
-      const existing = window.__agPrismCustomAssets || globalThis.__agPrismCustomAssets;
-      if (existing && (existing.__prismCodeHash === targetHash || existing.__prismRuntimeHash === runtimeHash) && !existing.getState?.()?.destroyed && existing.getStatus?.()?.status !== 'destroyed') {
-        const syncRes = existing.sync?.(effectiveCfg, customCssPayload, document);
-        if (syncRes && syncRes.ok === false) return { ok: false, status: 'sync-failed', channel: 'customAssets' };
-        existing.__prismCodeHash = targetHash;
-        return { ok: true, reused: true, codeHash: targetHash };
-      }
-      cleanupCustomAssets();
-      ;${minRuntime};
-      const mounted = window.__agPrismCustomAssets || globalThis.__agPrismCustomAssets;
-      if (!mounted || typeof mounted !== 'object') return { ok: false, status: 'mount-failed', channel: 'customAssets' };
-      const syncRes = mounted.sync?.(effectiveCfg, customCssPayload, document);
-      if (syncRes && syncRes.ok === false) return { ok: false, status: 'sync-failed', channel: 'customAssets' };
-      mounted.__prismCodeHash = targetHash;
-      mounted.__prismRuntimeHash = runtimeHash;
-      try { window.__agPrismCustomAssets = mounted; } catch {}
-      try { globalThis.__agPrismCustomAssets = mounted; } catch {}
-      return { ok: true, status: 'mounted', codeHash: targetHash };
-    };
-    if ((needDomMarkerOnReady || !document.documentElement) && typeof document.addEventListener === 'function') {
-      let dead = 0;
-      const cancelPending = () => {
-        dead = 1;
-        try { document.removeEventListener('DOMContentLoaded', onReady); } catch {}
-        try { if (window.__agPrismCustomAssetsPending === cancelPending) delete window.__agPrismCustomAssetsPending; } catch {}
-        try { if (globalThis.__agPrismCustomAssetsPending === cancelPending) delete globalThis.__agPrismCustomAssetsPending; } catch {}
-      };
-      const onReady = () => { if (dead) return; cancelPending(); try { mountOrReuse(); } catch {} };
-      try { (window.__agPrismCustomAssetsPending || globalThis.__agPrismCustomAssetsPending)?.(); } catch {}
-      try { window.__agPrismCustomAssetsPending = cancelPending; globalThis.__agPrismCustomAssetsPending = cancelPending; } catch {}
-      document.addEventListener('DOMContentLoaded', onReady, { once: true });
-      return { ok: true, status: 'deferred', codeHash: targetHash };
-    }
-    return mountOrReuse();
-  } catch (err) {
-    const msg = String((err && err.message) || err).slice(0, 300);
-    return { ok: false, status: 'error', channel: 'customAssets', message: msg, error: msg, stack: String((err && err.stack) || '').slice(0, 600) };
-  }
-})()`, targetHash);
-  }
 
   return {
-    SIDE_PANEL_VTABS_JS_FILES, SIDE_PANEL_VTABS_CSS_FILES, CUSTOM_ASSETS_FILES,
+    SIDE_PANEL_VTABS_JS_FILES, SIDE_PANEL_VTABS_CSS_FILES,
     SIDE_PANEL_VTABS_REMOVE_EXPRESSION, CUSTOM_ASSETS_REMOVE_EXPRESSION,
     shouldEnableSidePanelVtabs, buildSidePanelVtabsChannel,
-    shouldEnableCustomAssets, buildCustomAssetsChannel,
     readCustomCssMetadata: (dir = resolvedRootDir) => readCustomCssMetadata(dir),
   };
 }
@@ -386,12 +254,10 @@ const defaultBuilders = createCh18Ch19ChannelBuilders();
 module.exports = {
   buildSidePanelVtabsChannel: defaultBuilders.buildSidePanelVtabsChannel,
   SIDE_PANEL_VTABS_REMOVE_EXPRESSION,
-  buildCustomAssetsChannel: defaultBuilders.buildCustomAssetsChannel,
   CUSTOM_ASSETS_REMOVE_EXPRESSION,
   createCh18Ch19ChannelBuilders,
-  SIDE_PANEL_VTABS_JS_FILES, SIDE_PANEL_VTABS_CSS_FILES, CUSTOM_ASSETS_FILES,
+  SIDE_PANEL_VTABS_JS_FILES, SIDE_PANEL_VTABS_CSS_FILES,
   shouldEnableSidePanelVtabs: defaultBuilders.shouldEnableSidePanelVtabs,
-  shouldEnableCustomAssets: defaultBuilders.shouldEnableCustomAssets,
   CUSTOM_CSS_FILENAME, MAX_CUSTOM_CSS_BYTES, DEFAULT_CUSTOM_CSS_TEMPLATE,
   resolveCustomCssPath, sanitizeCustomCssContent, readCustomCssSafe,
   createDefaultCustomCssTemplate, readCustomCssMetadata,

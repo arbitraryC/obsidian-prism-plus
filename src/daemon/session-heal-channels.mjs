@@ -6,7 +6,7 @@ import {
   recordChannelSkipped,
   recordChannelOff,
 } from './session-fsm.mjs';
-import { evalChannelExpressionSafe, recordChannelEvalFailure } from './channel-sync-engine.mjs';
+import { evalChannelExpressionSafe, recordChannelEvalFailure, HASH_RECONCILE_CHANNELS } from './channel-sync-engine.mjs';
 import { CHANNEL_STATIC_SPECS, extractTargetCodeHash } from './channel-coordinator.mjs';
 
 const require = createRequire(import.meta.url);
@@ -153,9 +153,10 @@ export function planChannelsForHeal(orch, entry, cfg, probe, now) {
           : probe[spec.probeHashKey] !== expectedHash;
     }
 
+    const expScriptSig = HASH_RECONCILE_CHANNELS.has(id) && expectedHash ? expectedHash : expectedSig;
     const scriptStale = Boolean(
       !entry[f.scriptField] ||
-        (expectedSig && !isAlwaysOnTrackable && id !== 'thought' && f.scriptSigField && entry[f.scriptSigField] !== expectedSig)
+        (expScriptSig && !isAlwaysOnTrackable && id !== 'thought' && f.scriptSigField && entry[f.scriptSigField] !== expScriptSig)
     );
     const missingMount = !isProbeChannelHealthy(spec, probe) || (spec.tracksSkippedNonHost || id === 'thought' ? !entry[f.mountedField] : false);
     const extraNeed = id === 'homeStudio' && Boolean(probe.needsHomeStudioChannel);

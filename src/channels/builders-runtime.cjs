@@ -51,11 +51,6 @@ function unwrapConfigAndOpts(config, opts, cfgKeys) {
 }
 
 function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
-  function shouldEnableSuggester(config = null) {
-    const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
-    return isSuggesterEnabled(cfg);
-  }
-
   // ── Channel 13: Telemetry (delegated to builders-telemetry.cjs) ────────────
   const { shouldEnableTelemetry, buildTelemetryChannelExpression } = createTelemetryChannelBuilders({
     rootDir,
@@ -63,7 +58,6 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
     bundleCache,
   });
 
-  // ── Channel 14: Effort Slider (crystal-prism-core + upstream-client + slider-coexist) ──
   function shouldEnableEffortSlider(config = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     const raw = cfg.effortSliderModule !== undefined ? cfg.effortSliderModule : cfg.effortSlider;
@@ -329,132 +323,14 @@ if((needDomMarkerOnReady||!document.documentElement)&&typeof document.addEventLi
   }
 
   // ── Channel 16: Context Menu & /btw (context-menu-btw.js) ──────────────────
-  function shouldEnableContextMenu(config = null) {
-    const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
-    return cfg.contextMenu !== false && cfg.contextMenu !== 'off';
-  }
-
-  function readCompiledContextMenuAssets(opts = null) {
-    const filePath = path.join(rootDir, 'context-menu-btw.js');
-    if (!fs.existsSync(filePath)) {
-      return { sig: '', minRuntime: '', codeHash: '' };
-    }
-    const sig = getFileSig(filePath);
-    const cachePath = resolveBundleCachePathOption(opts);
-    const curMem = bundleCache.getChannelMemCache('contextMenu');
-    if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
-      return curMem;
-    }
-    return bundleCache.resolveChannelAssetsWithDiskCache({
-      channelName: 'contextMenu',
-      sig,
-      fileEntries: [{ rel: 'context-menu-btw.js', fullPath: filePath }],
-      opts,
-      compileFn: () => {
-        const minRuntime = minifySingleSource(fs.readFileSync(filePath, 'utf8'), { allowMemberProps: false });
-        const codeHash = computeHash(minRuntime);
-        return { minRuntime, codeHash };
-      },
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minRuntime: assets.minRuntime,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minRuntime}`),
-        updatedAt: Date.now(),
-      }),
-      fromCacheEntry: (entry) => ({
-        minRuntime: entry.minRuntime,
-        codeHash: entry.codeHash,
-      }),
-    });
-  }
-
-  function buildContextMenuChannelExpression(config = null, opts = null) {
-    const { resolvedCfg, resolvedOpts } = unwrapConfigAndOpts(config, opts, ['contextMenu', 'language', 'lang', 'motionLevel']);
-    const cfg = resolvedCfg && typeof resolvedCfg === 'object' ? reconcileConfigAliases(resolvedCfg) : readConfig();
-    if (!shouldEnableContextMenu(cfg)) return '';
-    const { minRuntime, codeHash } = readCompiledContextMenuAssets(resolvedOpts);
-    if (!minRuntime || !codeHash) return '';
-
-    const bootCfgJson = serializeJsonForEval(cfg);
-    const hashJson = serializeJsonForEval(codeHash);
-
-    return tagChannelExpressionHash(`(() => {
-  try {
-${CHANNEL_MAIN_FRAME_HOST_GUARD}
-
-    const cleanupCtx = () => {
-      try { (window.__agPrismContextMenu || globalThis.__agPrismContextMenu)?.destroy?.(); } catch {}
-      try { document.querySelectorAll?.('.ag-cs-ctx-menu,.ag-cs-ctx-toast')?.forEach?.((n) => n.remove()); } catch {}
-      try { delete window.__agPrismContextMenu; } catch {}
-      try { delete globalThis.__agPrismContextMenu; } catch {}
-    };
-    const getLiveCfg = () => {
-      try {
-        const st = (window.__agPrism || window.__agClaudeStyle)?.getState?.();
-        return st && st.cfg && typeof st.cfg === 'object' ? st.cfg : null;
-      } catch { return null; }
-    };
-
-    const bootCfg = ${bootCfgJson};
-    const targetHash = ${hashJson};
-    const mountOrReuse = () => {
-      if (needDomMarkerOnReady && !hasDomMarker() && (isPlainHttpLocalhost || !/\\bantigravity\\b/i.test(String(document.title || '')))) {
-        return { ok: false, status: 'skipped-non-host' };
-      }
-      const liveCfg = getLiveCfg();
-      if (liveCfg && (liveCfg.contextMenu === false || liveCfg.contextMenu === 'off')) {
-        cleanupCtx();
-        return { ok: true, status: 'off', skippedByLiveCfg: true };
-      }
-      const effectiveCfg = liveCfg || bootCfg;
-      const syncOpts = {
-        enabled: effectiveCfg.contextMenu !== false && effectiveCfg.contextMenu !== 'off',
-        lang: effectiveCfg.language || effectiveCfg.lang || 'auto',
-        motionLevel: effectiveCfg.motionLevel || 'ultra',
-      };
-      const existing = window.__agPrismContextMenu || globalThis.__agPrismContextMenu;
-      if (existing && !existing.getState?.()?.destroyed && existing.__prismCodeHash === targetHash) {
-        try { existing.sync?.(syncOpts); } catch {}
-        try { (window.__agPrism || window.__agClaudeStyle)?.syncAbsorbed?.(); } catch {}
-        return { ok: true, reused: true, codeHash: targetHash };
-      }
-
-      cleanupCtx();
-      ;${minRuntime};
-
-      const mounted = window.__agPrismContextMenu || globalThis.__agPrismContextMenu;
-      if (mounted && typeof mounted === 'object') {
-        mounted.__prismCodeHash = targetHash;
-        try { window.__agPrismContextMenu = mounted; } catch {}
-        try { globalThis.__agPrismContextMenu = mounted; } catch {}
-      }
-      try { mounted?.sync?.(syncOpts); } catch {}
-      try { (window.__agPrism || window.__agClaudeStyle)?.syncAbsorbed?.(); } catch {}
-      return { ok: true, status: 'mounted', codeHash: targetHash };
-    };
-
-    if ((needDomMarkerOnReady || !document.documentElement) && typeof document.addEventListener === 'function') {
-      document.addEventListener('DOMContentLoaded', () => { try { mountOrReuse(); } catch {} }, { once: true });
-      return { ok: true, status: 'deferred', codeHash: targetHash };
-    }
-    return mountOrReuse();
-  } catch (err) {
-    return { ok: false, status: 'error', channel: 'contextMenu', error: String(err && err.message || err).slice(0, 300), stack: String(err && err.stack || '').slice(0, 600) };
-  }
-  })()`, codeHash);
-  }
 
   return {
-    shouldEnableSuggester,
     shouldEnableTelemetry,
     buildTelemetryChannelExpression,
     shouldEnableEffortSlider,
     buildEffortSliderChannelExpression,
     shouldEnableWorkbenchEnhancer,
     buildWorkbenchEnhancerChannelExpression,
-    shouldEnableContextMenu,
-    buildContextMenuChannelExpression,
   };
 }
 

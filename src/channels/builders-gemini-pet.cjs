@@ -110,11 +110,12 @@ function createGeminiPetChannelBuilder({ rootDir, readConfig, bundleCache }) {
       serverMeta && typeof serverMeta.assetBaseUrl === 'string' && serverMeta.assetBaseUrl.trim()
         ? serverMeta.assetBaseUrl.trim()
         : '';
+    const effectiveHash = assetBaseUrl ? computeHash(`${codeHash}|${assetBaseUrl}`) : codeHash;
     const bootCfgJson = serializeJsonForEval({
       geminiPetEnabled: cfg.geminiPetEnabled !== false,
       assetBaseUrl,
     });
-    const hashJson = serializeJsonForEval(codeHash);
+    const hashJson = serializeJsonForEval(effectiveHash);
 
     return tagChannelExpressionHash(`(() => {
   try {
@@ -169,7 +170,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   } catch (err) {
     return { ok: false, status: 'error', channel: 'geminiPet', error: String(err && err.message || err).slice(0, 300), stack: String(err && err.stack || '').slice(0, 600) };
   }
-  })()`, codeHash);
+  })()`, effectiveHash);
   }
 
   return {

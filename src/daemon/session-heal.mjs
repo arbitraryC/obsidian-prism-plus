@@ -17,6 +17,7 @@ import {
   isChannelInCooldown,
 } from './session-fsm.mjs';
 import { CHANNEL_STATIC_SPECS } from './channel-coordinator.mjs';
+import { HASH_RECONCILE_CHANNELS } from './channel-sync-engine.mjs';
 import {
   PAGE_HEALTH_PROBE_EXPRESSION,
   planChannelsForHeal,
@@ -25,7 +26,7 @@ import {
 
 const EARLY_SYNC_EXCLUDED_IDS = new Set(['omni', 'sidebar', 'hostI18n', 'swarmI18n', 'settings']);
 
-function anyChannelNeedsEarlySync(orch, entry, cfg, now, force = false) {
+export function anyChannelNeedsEarlySync(orch, entry, cfg, now, force = false) {
   for (const spec of CHANNEL_STATIC_SPECS) {
     if (EARLY_SYNC_EXCLUDED_IDS.has(spec.id)) continue;
     if (isChannelInCooldown(entry, spec.id, now)) continue;
@@ -43,7 +44,13 @@ function anyChannelNeedsEarlySync(orch, entry, cfg, now, force = false) {
     if (!entry[f.scriptField] || !entry[f.mountedField]) return true;
     if (spec.id !== 'thought' && !isAlwaysOnTrackable && exprNow && f.sigField && f.scriptSigField) {
       const expSig = orch.getChannelCfgSig(spec, cfg, exprNow);
-      if (expSig && (entry[f.sigField] !== expSig || entry[f.scriptSigField] !== expSig)) {
+      if (spec.tracksSkippedNonHost) {
+        const expHash = orch.getChannelExprHash(spec, exprNow);
+        const expScriptSig = HASH_RECONCILE_CHANNELS.has(spec.id) && expHash ? expHash : expSig;
+        if ((expHash && entry[f.sigField] !== expHash) || (expScriptSig && entry[f.scriptSigField] !== expScriptSig)) {
+          return true;
+        }
+      } else if (expSig && (entry[f.sigField] !== expSig || entry[f.scriptSigField] !== expSig)) {
         return true;
       }
     }
