@@ -219,6 +219,7 @@ const CONFIG_SCHEMA = {
   capsuleDeckEnabled: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
   capsuleShowCacheHit: Object.freeze({ type: 'boolean', default: false, stringBoolMode: 'strictOn' }),
   capsuleShowSpeed: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
+  capsuleShowGitBranch: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
   capsuleSpeedAnim: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
   capsuleShowBreakdown: Object.freeze({ type: 'boolean', default: true, stringBoolMode: 'notOff' }),
   capsuleShowTurnMetrics: Object.freeze({ type: 'boolean', default: false, stringBoolMode: 'strictOn' }),

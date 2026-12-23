@@ -168,7 +168,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     label: 'Capsule Footer Telemetry',
     configKeys: [
       'telemetryModule', 'telemetryQuotaMode', 'telemetryMetrics', 'telemetrySpeedCard', 'telemetryCardOrder',
-      'capsuleDeckEnabled', 'capsuleShowCacheHit', 'capsuleShowSpeed', 'capsuleSpeedAnim',
+      'capsuleDeckEnabled', 'capsuleShowCacheHit', 'capsuleShowSpeed', 'capsuleShowGitBranch', 'capsuleSpeedAnim',
       'capsuleShowBreakdown', 'capsuleShowTurnMetrics', 'capsuleCacheWarnMin', 'capsuleCacheColdMin',
       'capsuleContextWarnPct', 'capsuleContextCriticalPct', 'capsuleQueueWarnSec', 'language',
     ],
@@ -266,7 +266,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
       'language', 'palette', 'themeOverride', 'lightPreset', 'darkAuraStyle', 'darkAura',
       'motionLevel', 'ambientIntensity', 'homeGlow', 'homeRipple', 'convRipple', 'smoothCaret',
       'hostLocalization', 'telemetryModule', 'telemetryQuotaMode', 'capsuleDeckEnabled',
-      'capsuleShowCacheHit', 'capsuleShowSpeed', 'capsuleSpeedAnim', 'capsuleShowBreakdown',
+      'capsuleShowCacheHit', 'capsuleShowSpeed', 'capsuleShowGitBranch', 'capsuleSpeedAnim', 'capsuleShowBreakdown',
       'capsuleShowTurnMetrics', 'capsuleCacheWarnMin', 'capsuleCacheColdMin',
       'capsuleContextWarnPct', 'capsuleContextCriticalPct', 'capsuleQueueWarnSec',
       'effortSliderModule',

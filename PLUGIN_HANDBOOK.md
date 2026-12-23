@@ -1,6 +1,6 @@
 # Obsidian Prism Plus (`obsidian-prism-plus`) 技术手册与维护指南
 
-> **版本**：`v2.1.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
+> **版本**：`v2.2.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
 > **源码工作区**：`<repo-root>`  
 > **实际安装目录**：`%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`
 
@@ -148,7 +148,7 @@ obsidian-prism-plus/
 | **Ch4.5** | `swarmI18n` | `__agPrismSwarmI18n` | — | `34,803 / 49,152 B` (`48 KB`) | Swarm 协作面板独立 iframe（`oopif-swarm`）中文汉化 |
 | **Ch5** | `thought` | `__agPrismThought` | `THOUGHT_BINDING` | `~103.0 KB / 163,840 B` (`160 KB`，默认关闭，已去重 `thought-settings-ui.js`；内置指数退避 + 连续 3 次网络失败 120s 熔断) | 思维链、对话标题与工具调用摘要自动翻译 |
 | **Ch6** | `inlineDiff` | `__agPrismInlineDiff` | `INLINE_DIFF_BINDING` | `51,641 / 57,344 B` (`56 KB`，已精简最小 `bootCfg` 与压缩包装层) | 对话流中文件变更的行内 Diff 预览卡片 |
-| **Ch13** | `telemetry` | `__agPrismTelemetry` / `__agPrismCapsuleDeck` | — | `35,629 / 147,456 B` (`144 KB`) | 输入框底部 Capsule 遥测条（`#opp-capsule-strip`：上下文占比/四列明细/缓存状态 + 请求报错/首字等待提醒） |
+| **Ch13** | `telemetry` | `__agPrismTelemetry` / `__agPrismCapsuleDeck` | — | `~44 KB / 147,456 B` (`144 KB`) | 输入框底部 Capsule 遥测条（`#opp-capsule-strip`：Git 分支胶囊 + 上下文占比/四列明细/缓存状态 + 请求报错/首字等待提醒 + 一键 `/compact`） |
 | **Ch14** | `effortSlider` | `__agPrismEffortSlider` / `AntigravityCodexEffortSlider` | — | `150,079 / 172,032 B` (`168 KB`) | 模型面板内全模型「星芒散落」推理滑条与「✦ 星花轨 + 棱镜图标」`Orchestrator` 开关（`.dk-orch-btn`） |
 | **Ch15** | `workbenchEnhancer` | `__agPrismHostEnhancer` | — | `57,054 / 131,072 B` (`128 KB`) | 工作台与左侧栏增强（紧凑密度、顶部多余导航折叠收纳、滚动平滑与滚动条优化） |
 | **Ch17** | `projectPartitions` | `__agPrismProjectPartitions` | `PARTITIONS_BINDING` | `70,887 / 106,496 B` (`104 KB`) | 左侧栏 3 级自动分组（`已置顶 → 项目文件夹名称 → 非项目对话`）与自定义「分区 → 项目 → 会话」目录树 |

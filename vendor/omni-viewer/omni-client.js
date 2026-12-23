@@ -18,7 +18,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const VERSION = '2.1.0';
+  const VERSION = '2.2.0';
   const STYLE_ID = 'ag-prism-omni-css';
   const HL_URL = 'ag-omni-url';
   const HL_PATH = 'ag-omni-path';

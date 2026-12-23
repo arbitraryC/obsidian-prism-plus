@@ -1178,7 +1178,9 @@
       `.monaco-workbench .part.sidebar${NOT_HOLE}`,
     ];
     const LEFT_SB_SCOPE = ':is([data-testid="sidebar-split"] > div:first-child, .agy-sidebar, aside[data-side-panel-body]:not(.agy-sheet *):not([data-testid="aux-pane-split"] *))';
-    const SB_STICKY = `${LEFT_SB_SCOPE} :is([data-testid="section-header"], [data-testid="pinned-section-header"], [data-testid="coordinator-section-header"], .ag-prism-ag-header, [data-sidebar-section-drop-id]:is(.bg-sidebar, :has([data-testid="section-header"])), [data-index][style*="sticky"], [style*="position: sticky"], [style*="position:sticky"]):not(:has([data-testid="project-header"])):not(:has([data-project-card]))`;
+    // Zero-specificity dialog/popover descendant guard (agy-wallpaper-prism v2.4.4 Issue #22)
+    const STICKY_DIALOG_EXCLUDE = `:where(${DIALOG_DESCENDANT_EXCLUDE}):not(:where([aria-modal="true"] *, [data-radix-dialog-content] *, [data-base-ui-portal] *, dialog *))`;
+    const SB_STICKY = `${LEFT_SB_SCOPE} :is([data-testid="section-header"], [data-testid="pinned-section-header"], [data-testid="coordinator-section-header"], .ag-prism-ag-header, [data-sidebar-section-drop-id]:is(.bg-sidebar, :has([data-testid="section-header"])), [data-index][style*="sticky"], [style*="position: sticky"], [style*="position:sticky"]):not(:has([data-testid="project-header"])):not(:has([data-project-card]))${STICKY_DIALOG_EXCLUDE}`;
     const SB_PROJ = ':is(button[data-testid="project-header"], [data-project-card="true"], .ag-prism-ag-folder-head)';
     const SB_STYLE = (s) => `${G12}[data-prism-sidebar-style="${s}"]`;
 
@@ -1198,6 +1200,8 @@
 
     // Sidebar 4 List Styles (capsule | underline | accordion | tree)
     out.push(
+      `${SB_STYLE('capsule')} ${SB_STICKY} {\n  padding-bottom: 3px !important;\n  box-sizing: border-box !important;\n}`,
+      `${SB_STYLE('capsule')} ${SB_STICKY}::before {\n  inset: 0 0 3px 0;\n}`,
       `${SB_STYLE('underline')} ${SB_STICKY}::before,\n${SB_STYLE('underline')} ${SB_PROJ}::before {\n  background-color: transparent !important;\n  background-image: none !important;\n  backdrop-filter: none !important;\n  border: none !important;\n  border-bottom: 1px solid var(--prism-border-sidebar) !important;\n  border-radius: 0px !important;\n}`,
       `${SB_STYLE('accordion')} ${SB_STICKY}::before,\n${SB_STYLE('accordion')} ${SB_PROJ}::before {\n  background-color: transparent !important;\n  background-image: none !important;\n  backdrop-filter: none !important;\n  border: none !important;\n  box-shadow: none !important;\n}`,
       `${SB_STYLE('accordion')} ${SB_PROJ}::after {\n  content: ""; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px;\n  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;\n  opacity: 0.55; pointer-events: none; transform: translateY(-60%) rotate(-45deg);\n}`,

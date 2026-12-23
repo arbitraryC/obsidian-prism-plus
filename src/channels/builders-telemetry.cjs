@@ -28,6 +28,7 @@ const TELEMETRY_CFG_KEYS = Object.freeze([
   'capsuleDeckEnabled',
   'capsuleShowCacheHit',
   'capsuleShowSpeed',
+  'capsuleShowGitBranch',
   'capsuleSpeedAnim',
   'capsuleShowBreakdown',
   'capsuleShowTurnMetrics',

@@ -572,7 +572,24 @@ if (tokens[i] === token) return true;
 }
 return false;
 }
-function detectLayer1External(rootObj, doc) {
+function detectNativeHostI18n(doc, ownedLang) {
+var el = doc && doc.documentElement;
+if (el && !hasAttr(el, 'data-ag-prism-lang-owned')) {
+var lang = String(getAttr(el, 'lang') || el.lang || '').trim();
+if (lang && lang !== ownedLang && !/^en(?:$|[-_])/i.test(lang)) {
+return { hit: true, provider: 'native-host-i18n', detail: 'html-lang:' + lang };
+}
+}
+try {
+if (doc && isFn(doc.querySelector) && doc.querySelector('[data-testid="auto-locale-butter-bar"]')) {
+return { hit: true, provider: 'native-host-i18n', detail: 'dom:auto-locale-butter-bar' };
+}
+} catch (e) {}
+return null;
+}
+function detectLayer1External(rootObj, doc, ownedLang) {
+var nativeHost = detectNativeHostI18n(doc, ownedLang);
+if (nativeHost) return nativeHost;
 if (rootObj) {
 for (var g = 0; g < EXTERNAL_GLOBAL_SIGNATURE_GROUPS.length; g++) {
 var grp = EXTERNAL_GLOBAL_SIGNATURE_GROUPS[g];
@@ -631,12 +648,6 @@ for (var j = 0; j < KNOWN_EXTERNAL_ATTRS.length; j++) {
 var attr = KNOWN_EXTERNAL_ATTRS[j];
 if ((docEl && hasAttr(docEl, attr)) || (body && hasAttr(body, attr))) {
 return { hit: true, provider: 'generic-external', detail: 'attr:' + attr };
-}
-}
-if (docEl && !hasAttr(docEl, 'data-ag-prism-lang-owned')) {
-var htmlLang = String(getAttr(docEl, 'lang') || docEl.lang || '').trim();
-if (/^zh(?:$|[-_])/i.test(htmlLang)) {
-return { hit: true, provider: 'html-lang-zh', detail: 'html-lang:' + htmlLang };
 }
 }
 }
@@ -730,8 +741,9 @@ ratio: ratio,
 };
 }
 function detectExternalLocalization(rootObj, doc, options) {
-if (options && options.locale === 'tr') return { detected: false, layer: 0, reason: null, provider: null, detail: null };
-var l1 = detectLayer1External(rootObj, doc);
+var nativeOnly = options && options.locale === 'tr';
+var l1 = nativeOnly ? detectNativeHostI18n(doc, options && options.ownedLang) : detectLayer1External(rootObj, doc, options && options.ownedLang);
+if (!l1) return { detected: false, layer: 0, reason: null, provider: null, detail: null };
 if (l1.hit) return { detected: true, layer: 1, reason: 'external-ui-zh', provider: l1.provider || 'generic-external', detail: l1.detail };
 var l2 = detectLayer2ChromeZh(doc, options);
 if (l2.hit) return { detected: true, layer: 2, reason: 'external-ui-zh', provider: 'generic-zh-dom', detail: l2 };
@@ -1438,7 +1450,7 @@ var doc = opts.doc || (win && win.document) || (typeof document !== 'undefined' 
 try { if (win && win.__agPrismHostI18n && isFn(win.__agPrismHostI18n.destroy)) win.__agPrismHostI18n.destroy(); } catch (e) {}
 var mode = opts.mode === 'on' || opts.mode === 'off' ? opts.mode : 'auto';
 var locale = opts.locale === 'tr' ? 'tr' : 'zh-CN';
-var initialHtmlLang = doc && doc.documentElement ? getAttr(doc.documentElement, 'lang') : null;
+var initialHtmlLang, ownedLang = null;
 var nowFn = isFn(opts.nowFn) ? opts.nowFn : function () { return Date.now(); };
 var perfNowFn = isFn(opts.perfNowFn) ? opts.perfNowFn : isFn(opts.nowFn) ? nowFn : (typeof performance !== 'undefined' && isFn(performance.now) ? function () { return performance.now(); } : nowFn);
 var setTimeoutFn = isFn(opts.setTimeoutFn) ? opts.setTimeoutFn : function (fn, ms) { return setTimeout(fn, ms); };
@@ -1472,7 +1484,7 @@ var _ecs = new WeakMap(), _t2ss = new WeakMap(), _opre = new WeakMap();
 var exemptElements = new WeakSet(), exemptNodes = new WeakSet(), processedAlerts = new WeakSet();
 var _mTx = _cwnt(), _mAt = _cwnt(), _t2M = _cwnt(), _blkT = _cwnt(), _ancE = _cwnt();
 var tier1State = null, offRetryTimers = new Set(), inOffRetryPass = false;
-var observer = null, observing = false, dirtyObserver = null, _dpa = false, winBlurObserver = null;
+var observer = null, observing = false, dirtyObserver = null, _dpa = false, winBlurObserver = null, langObserver = null;
 var _pffs = false, _psrs = false, _pcvr = false;
 var _pns = [], _pnSet = new Set(), _phcn = [];
 var rafId = null, hoverScanTimer = null, hoverRafId = null, hoverCardTimer = null, focusWakeTimer = null, layer2bTimers = [];
@@ -1642,6 +1654,7 @@ function _catl() {
 _dDrt(); _clrScChar(); _onDomMut = null; dirtyObserver = null; clearOffRetryTimers(); _cpwt();
 while (layer2bTimers.length > 0) { try { clearTimeoutFn(layer2bTimers.pop()); } catch (e) {} }
 if (winBlurObserver) { try { winBlurObserver.disconnect(); } catch (e) {} winBlurObserver = null; }
+if (langObserver) { try { langObserver.disconnect(); } catch (e) {} langObserver = null; }
 if (doc && isFn(doc.removeEventListener)) {
 if (domReadyHandler) doc.removeEventListener('DOMContentLoaded', domReadyHandler);
 if (hoverHandler) {
@@ -1719,7 +1732,7 @@ function yieldAndRollback(reason, providerName) {
 if (state.yielded || state.status === 'yielded') return;
 var rp = providerName || null;
 if (!rp && (reason === 'external-ui-zh' || reason === 'conflict-breaker')) {
-var l1 = detectLayer1External(win, doc);
+var l1 = detectLayer1External(win, doc, ownedLang);
 rp = l1.hit ? l1.provider : reason === 'external-ui-zh' ? 'generic-zh-dom' : 'conflict-breaker';
 }
 teardownRuntime('yielded', reason, true, rp, false);
@@ -3025,14 +3038,27 @@ if (isPaused()) _eHib();
 else if (hibernating || !observing) _wHib();
 };
 if (doc.documentElement) {
+var watchAttr = function (busKey, attrs, handler) {
 if (domBusInst && isFn(domBusInst.subscribe)) {
-winBlurObserver = { disconnect: domBusInst.subscribe('host-i18n-blur', onWinBlurMuts, { doc: doc, win: win, priority: 'high', observeOptions: { childList: false, subtree: false, attributes: true, attributeFilter: ['data-ag-cs-win-blur', 'data-ag-pp-open'] } }) };
-} else if (MutationObserverClass) {
-try {
-winBlurObserver = new MutationObserverClass(onWinBlurMuts);
-winBlurObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-ag-cs-win-blur', 'data-ag-pp-open'] });
-} catch (e) { winBlurObserver = null; }
+return { disconnect: domBusInst.subscribe(busKey, handler, { doc: doc, win: win, priority: 'high', observeOptions: { childList: false, subtree: false, attributes: true, attributeFilter: attrs } }) };
 }
+if (MutationObserverClass) {
+try {
+var mo = new MutationObserverClass(handler);
+mo.observe(doc.documentElement, { attributes: true, attributeFilter: attrs });
+return mo;
+} catch (e) {}
+}
+return null;
+};
+if (state.mode === 'auto') {
+langObserver = watchAttr('host-i18n-lang', ['lang', 'data-ag-prism-lang-owned'], function () {
+if (!state.active || state.destroyed || state.mode !== 'auto') return;
+var lc = detectLayer1External(win, doc, ownedLang);
+if (lc.provider === 'native-host-i18n') yieldAndRollback('external-ui-zh', lc.provider);
+});
+}
+winBlurObserver = watchAttr('host-i18n-blur', ['data-ag-cs-win-blur', 'data-ag-pp-open'], onWinBlurMuts);
 }
 // Layer 2b delayed-plugin check within 1200ms window (auto mode only)
 if (state.mode === 'auto') {
@@ -3042,7 +3068,7 @@ for (var d = 0; d < checkDelays.length; d++) {
 var tid = setTimeoutFn(function () {
 if (!state.active || state.destroyed || state.mode !== 'auto') return;
 if (nowFn() - bootAt > _L2W + 100) return;
-var l1 = detectLayer1External(win, doc);
+var l1 = detectLayer1External(win, doc, ownedLang);
 if (l1.hit) {
 yieldAndRollback('external-ui-zh', l1.provider);
 return;
@@ -3172,7 +3198,7 @@ win.addEventListener('focus', focusHandler);
 function boot(targetMode) {
 mode = targetMode === 'on' || targetMode === 'off' ? targetMode : 'auto';
 state.mode = mode;
-if (locale === 'tr' && doc && doc.documentElement) { try { doc.documentElement.setAttribute('lang', 'tr'); } catch (e) {} }
+if (locale === 'tr' && doc && doc.documentElement) { /* lang set after auto detection */ }
 selectEngineForMode(mode);
 state.destroyed = false;
 state.yielded = false;
@@ -3211,12 +3237,19 @@ _alo();
 return;
 }
 if (mode === 'auto') {
-var extCheck = detectExternalLocalization(win, doc, { locale: locale });
+var extCheck = detectExternalLocalization(win, doc, { locale: locale, ownedLang: ownedLang });
 if (extCheck.detected) {
 state.active = false; state.status = 'yielded'; state.reason = extCheck.reason || 'external-ui-zh';
 state.detectedProvider = extCheck.provider || 'generic-external'; state.yielded = true; setRootStatusAttr('yielded');
 return;
 }
+}
+if (locale === 'tr' && doc && doc.documentElement) {
+try {
+initialHtmlLang = getAttr(doc.documentElement, 'lang');
+doc.documentElement.setAttribute('lang', 'tr');
+ownedLang = 'tr';
+} catch (e) {}
 }
 state.active = true;
 state.status = 'active';
@@ -3226,7 +3259,7 @@ if (doc.readyState === 'loading' && isFn(doc.addEventListener)) {
 domReadyHandler = function () {
 if (!state.active || state.destroyed) return;
 if (state.mode === 'auto') {
-var recheck = detectExternalLocalization(win, doc, { locale: locale });
+var recheck = detectExternalLocalization(win, doc, { locale: locale, ownedLang: ownedLang });
 if (recheck.detected) {
 yieldAndRollback(recheck.reason || 'external-ui-zh', recheck.provider);
 return;

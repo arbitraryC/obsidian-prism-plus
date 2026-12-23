@@ -17,6 +17,7 @@
   var POP_ID = "opp-capsule-pop";
   var POP_CTX_ID = "opp-capsule-pop-ctx";
   var POP_ALERT_ID = "opp-capsule-pop-alert";
+  var POP_GIT_ID = "opp-capsule-pop-git";
   var STYLE_ID = "opp-capsule-style";
   var POP_Z_INDEX = 2147483500;
   var UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -80,6 +81,7 @@
       enabled: c.capsuleDeckEnabled !== false && c.telemetryModule !== "off" && c.telemetryModule !== false,
       showCacheHit: c.capsuleShowCacheHit === true,
       showSpeed: c.capsuleShowSpeed !== false,
+      showGitBranch: c.capsuleShowGitBranch !== false,
       speedAnim: c.capsuleSpeedAnim !== false,
       showBreakdown: c.capsuleShowBreakdown !== false,
       showTurnMetrics: c.capsuleShowTurnMetrics === true,
@@ -307,6 +309,10 @@
     "html[data-ag-cs-theme='light'] .opp-cap-col-k{color:#64748b}",
     "html[data-ag-cs-theme='light'] .opp-cap-col-v,html[data-ag-cs-theme='light'] .opp-cap-mono{color:#0f172a}",
     "html[data-ag-cs-theme='light'] .opp-cap-diag{background:rgba(15,23,42,.06);border-color:rgba(15,23,42,.1);color:#334155}",
+    "#" + STRIP_ID + " .opp-cap-git-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:11px}",
+    ".opp-cap-pop[data-opp-el='gitPop'],#" + POP_GIT_ID + "{width:236px}",
+    ".opp-cap-git-meta{font-size:10.5px;opacity:.72;word-break:break-all;margin-top:3px;font-family:var(--font-mono,ui-monospace,Consolas,monospace)}",
+    ".opp-cap-git-badge{font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(92,198,252,.16);color:#9be3ff;font-weight:500}",
   ].join("\n");
 
   function findReactConversationId(el) {
@@ -339,6 +345,54 @@
       cur = cur.parentElement;
       hops += 1;
     }
+    return "";
+  }
+
+  function readConversationWorkspaceUri(footer, conversationId, win) {
+    try {
+      var cur = footer;
+      var hops = 0;
+      while (cur && hops < 4) {
+        var keys = Object.keys(cur);
+        for (var i = 0; i < keys.length; i += 1) {
+          if (keys[i].indexOf("__reactFiber$") === 0 || keys[i].indexOf("__reactInternalInstance$") === 0) {
+            var fiber = cur[keys[i]];
+            for (var depth = 0; fiber && depth < 100; fiber = fiber.return, depth += 1) {
+              var contexts = [fiber.memoizedProps && fiber.memoizedProps.value];
+              for (var dep = fiber.dependencies && fiber.dependencies.firstContext; dep; dep = dep.next) {
+                contexts.push(dep.memoizedValue);
+              }
+              for (var c = 0; c < contexts.length; c += 1) {
+                var val = contexts[c];
+                var st = val && val.getAgentStates && val.getAgentStates() && val.getAgentStates().get && conversationId
+                  ? val.getAgentStates().get(conversationId)?.provider?.getState?.()
+                  : null;
+                if (!st || st.conversationId !== conversationId) continue;
+                var slice = st.trajectorySlice;
+                if (!slice || slice.conversationId !== conversationId) continue;
+                var meta = slice.metadata || {};
+                var uris = Array.isArray(meta.workspaceUris) ? meta.workspaceUris : [];
+                var ws = Array.isArray(meta.workspaces) ? meta.workspaces : [];
+                if (uris.length > 1 || ws.length > 1) return "";
+                if (uris.length === 1 && typeof uris[0] === "string" && uris[0]) return uris[0];
+                if (ws.length === 1) {
+                  var w0 = ws[0];
+                  var u0 = typeof w0 === "string" ? w0 : (w0 && (w0.uri || w0.workspaceFolderAbsoluteUri || w0.path)) || "";
+                  if (u0) return u0;
+                }
+              }
+            }
+            break;
+          }
+        }
+        cur = cur.parentElement;
+        hops += 1;
+      }
+    } catch (err) {}
+    try {
+      var fallbackWs = win && win.__agWorkspaceRoot;
+      if (typeof fallbackWs === "string" && fallbackWs.trim()) return fallbackWs.trim();
+    } catch (err) {}
     return "";
   }
 
@@ -440,7 +494,11 @@
     var lastSnap = null;
     var lastView = null;
     var lastConvId = "";
-    var pinnedPop = ""; // "" | "ctx" | "alert"
+    var lastGitUri = "";
+    var lastGitBranch = null;
+    var lastGitFetchedAt = 0;
+    var gitInflight = false;
+    var pinnedPop = ""; // "" | "ctx" | "alert" | "git"
     var hoverPop = "";
     var hoverCloseTimer = null;
     var compactFlashTimer = null;
@@ -450,6 +508,7 @@
     var compactVerifyMs = Number.isFinite(Number(opts && opts.compactVerifyMs)) ? Math.max(0, Number(opts.compactVerifyMs)) : 80;
     var portalCtxPop = null;
     var portalAlertPop = null;
+    var portalGitPop = null;
     var instanceToken = "opp-cap-" + String(Date.now()) + "-" + String(Math.random()).slice(2, 8);
     var pollTimer = null;
     var observer = null;
@@ -489,7 +548,7 @@
 
     function isOwnCapsuleNode(node) {
       if (!node || node.nodeType !== 1) return false;
-      if (node.id === STRIP_ID || node.id === POP_CTX_ID || node.id === POP_ALERT_ID || node.id === POP_ID || node.id === STYLE_ID) return true;
+      if (node.id === STRIP_ID || node.id === POP_CTX_ID || node.id === POP_ALERT_ID || node.id === POP_GIT_ID || node.id === POP_ID || node.id === STYLE_ID) return true;
       if (node.getAttribute && node.getAttribute("data-opp-capsule-portal") === "1") return true;
       if (node.closest && (node.closest("#" + STRIP_ID) || node.closest('[data-opp-capsule-portal="1"]'))) return true;
       return false;
@@ -507,17 +566,29 @@
         });
         pop.addEventListener("click", function (ev) {
           if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
-          if (kind !== "ctx") return;
           var cur = ev && ev.target;
           var hops = 0;
           while (cur && hops < 6) {
             var act = cur.getAttribute && cur.getAttribute("data-opp-act");
-            if (act === "compact-now") {
+            if (kind === "ctx" && act === "compact-now") {
               void triggerCompact("auto");
               return;
             }
-            if (act === "compact-guide") {
+            if (kind === "ctx" && act === "compact-guide") {
               void triggerCompact("guide");
+              return;
+            }
+            if (kind === "git" && (act === "copy-branch" || act === "copy-path")) {
+              var txt = act === "copy-branch" ? (lastGitBranch && (lastGitBranch.fullRef || lastGitBranch.ref) || "") : (lastGitBranch && lastGitBranch.path || "");
+              if (txt && win && win.navigator && win.navigator.clipboard && win.navigator.clipboard.writeText) {
+                try { void win.navigator.clipboard.writeText(txt); } catch (err) {}
+              }
+              var zh = normalizePrefs(currentCfg).zh;
+              cur.textContent = zh ? "已复制" : "Copied";
+              var btnRef = cur;
+              setTm(function () {
+                if (btnRef) btnRef.textContent = act === "copy-branch" ? (zh ? "复制分支" : "Copy Branch") : (zh ? "复制目录" : "Copy Folder");
+              }, 1200);
               return;
             }
             cur = cur.parentElement || null;
@@ -529,14 +600,15 @@
 
     function ensurePortalPop(kind, strip) {
       var isAlert = kind === "alert";
-      var popId = isAlert ? POP_ALERT_ID : POP_CTX_ID;
-      var elAttr = isAlert ? "alertPop" : "ctxPop";
-      var grpAttr = isAlert ? "grpAlert" : "grpCtx";
+      var isGit = kind === "git";
+      var popId = isAlert ? POP_ALERT_ID : (isGit ? POP_GIT_ID : POP_CTX_ID);
+      var elAttr = isAlert ? "alertPop" : (isGit ? "gitPop" : "ctxPop");
+      var grpAttr = isAlert ? "grpAlert" : (isGit ? "grpGit" : "grpCtx");
       var usePortal = canPortalToBody();
 
       var inlinePop = strip && strip.querySelector ? strip.querySelector('[data-opp-el="' + elAttr + '"]') : null;
       var existingById = doc.getElementById ? doc.getElementById(popId) : null;
-      var pop = existingById || (isAlert ? portalAlertPop : portalCtxPop) || inlinePop;
+      var pop = existingById || (isAlert ? portalAlertPop : (isGit ? portalGitPop : portalCtxPop)) || inlinePop;
 
       if (!pop) {
         pop = doc.createElement("div");
@@ -571,15 +643,17 @@
 
       bindPopEvents(pop, kind);
       if (isAlert) portalAlertPop = pop;
+      else if (isGit) portalGitPop = pop;
       else portalCtxPop = pop;
       return pop;
     }
 
     function getPopEl(kind, strip) {
       var isAlert = kind === "alert";
-      var popId = isAlert ? POP_ALERT_ID : POP_CTX_ID;
-      var elAttr = isAlert ? "alertPop" : "ctxPop";
-      var cached = isAlert ? portalAlertPop : portalCtxPop;
+      var isGit = kind === "git";
+      var popId = isAlert ? POP_ALERT_ID : (isGit ? POP_GIT_ID : POP_CTX_ID);
+      var elAttr = isAlert ? "alertPop" : (isGit ? "gitPop" : "ctxPop");
+      var cached = isAlert ? portalAlertPop : (isGit ? portalGitPop : portalCtxPop);
       if (cached && cached.isConnected !== false) return cached;
       if (doc.getElementById) {
         var byId = doc.getElementById(popId);
@@ -593,7 +667,7 @@
     }
 
     function removePortalPops() {
-      var ids = [POP_CTX_ID, POP_ALERT_ID, POP_ID];
+      var ids = [POP_CTX_ID, POP_ALERT_ID, POP_GIT_ID, POP_ID];
       for (var i = 0; i < ids.length; i += 1) {
         try {
           var n = doc.getElementById ? doc.getElementById(ids[i]) : null;
@@ -610,18 +684,23 @@
       } catch (err) {}
       portalCtxPop = null;
       portalAlertPop = null;
+      portalGitPop = null;
     }
 
     function hideAllPops(strip) {
       var ctxPop = getPopEl("ctx", strip);
       var alertPop = getPopEl("alert", strip);
+      var gitPop = getPopEl("git", strip);
       if (ctxPop) ctxPop.hidden = true;
       if (alertPop) alertPop.hidden = true;
+      if (gitPop) gitPop.hidden = true;
       if (strip) {
         var ctxPill = strip.querySelector ? strip.querySelector('[data-opp-el="ctxPill"]') : null;
         var alertPill = strip.querySelector ? strip.querySelector('[data-opp-el="alertPill"]') : null;
+        var gitPill = strip.querySelector ? strip.querySelector('[data-opp-el="gitPill"]') : null;
         if (ctxPill) ctxPill.setAttribute("aria-expanded", "false");
         if (alertPill) alertPill.setAttribute("aria-expanded", "false");
+        if (gitPill) gitPill.setAttribute("aria-expanded", "false");
         strip.setAttribute("data-opp-open", "0");
       }
     }
@@ -630,11 +709,11 @@
       var pop = getPopEl(kind, strip);
       if (!pop || pop.hidden) return;
       if (!pop.getAttribute || pop.getAttribute("data-opp-capsule-portal") !== "1") return;
-      var pillAttr = kind === "alert" ? "alertPill" : "ctxPill";
+      var pillAttr = kind === "alert" ? "alertPill" : (kind === "git" ? "gitPill" : "ctxPill");
       var anchor = strip && strip.querySelector ? strip.querySelector('[data-opp-el="' + pillAttr + '"]') : null;
       if (!anchor) return;
       var anchorRect = typeof anchor.getBoundingClientRect === "function" ? anchor.getBoundingClientRect() : null;
-      var defaultWidth = kind === "alert" ? 240 : 228;
+      var defaultWidth = kind === "alert" ? 240 : (kind === "git" ? 236 : 228);
       var popWidth = defaultWidth;
       var popHeight = 0;
       if (typeof pop.getBoundingClientRect === "function") {
@@ -676,11 +755,18 @@
       if (el) {
         ensurePortalPop("ctx", el);
         ensurePortalPop("alert", el);
+        ensurePortalPop("git", el);
         return el;
       }
       el = markNoTr(doc.createElement("div"));
       el.id = STRIP_ID;
       el.innerHTML =
+        '<div class="opp-cap-grp" data-opp-el="grpGit" hidden>' +
+          '<button type="button" class="opp-cap-pill" data-opp-el="gitPill" aria-expanded="false">' +
+            '<svg class="opp-cap-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>' +
+            '<span class="opp-cap-git-name" data-opp-k="gitLabel"></span>' +
+          '</button>' +
+        '</div>' +
         '<div class="opp-cap-grp" data-opp-el="grpCtx">' +
           '<button type="button" class="opp-cap-pill" data-opp-el="ctxPill" aria-expanded="false">' +
             '<svg class="opp-cap-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>' +
@@ -703,12 +789,28 @@
 
       ensurePortalPop("ctx", el);
       ensurePortalPop("alert", el);
+      ensurePortalPop("git", el);
 
+      var gitGrp = el.querySelector('[data-opp-el="grpGit"]');
+      var gitPill = el.querySelector('[data-opp-el="gitPill"]');
       var ctxGrp = el.querySelector('[data-opp-el="grpCtx"]');
       var alertGrp = el.querySelector('[data-opp-el="grpAlert"]');
       var compactBtn = el.querySelector('[data-opp-el="compactBtn"]');
       var ctxPill = el.querySelector('[data-opp-el="ctxPill"]');
       var alertPill = el.querySelector('[data-opp-el="alertPill"]');
+      if (gitPill) {
+        gitPill.addEventListener("click", function (ev) {
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          cancelHoverClose();
+          pinnedPop = pinnedPop === "git" ? "" : "git";
+          if (!pinnedPop && hoverPop === "git") hoverPop = "";
+          updatePopVisibility(el);
+        });
+      }
+      if (gitGrp) {
+        gitGrp.addEventListener("mouseenter", function () { enterHover("git", el); });
+        gitGrp.addEventListener("mouseleave", function () { scheduleHoverLeave("git", el); });
+      }
       if (compactBtn) {
         compactBtn.addEventListener("click", function (ev) {
           if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
@@ -758,18 +860,26 @@
       if (activePop === "alert") {
         var grpAlert = strip.querySelector ? strip.querySelector('[data-opp-el="grpAlert"]') : null;
         if (!grpAlert || grpAlert.hidden) activePop = "";
+      } else if (activePop === "git") {
+        var grpGit = strip.querySelector ? strip.querySelector('[data-opp-el="grpGit"]') : null;
+        if (!grpGit || grpGit.hidden) activePop = "";
       }
       var ctxPop = getPopEl("ctx", strip);
       var alertPop = getPopEl("alert", strip);
+      var gitPop = getPopEl("git", strip);
       var ctxPill = strip.querySelector('[data-opp-el="ctxPill"]');
       var alertPill = strip.querySelector('[data-opp-el="alertPill"]');
+      var gitPill = strip.querySelector('[data-opp-el="gitPill"]');
       if (ctxPop) ctxPop.hidden = activePop !== "ctx";
       if (alertPop) alertPop.hidden = activePop !== "alert";
+      if (gitPop) gitPop.hidden = activePop !== "git";
       if (ctxPill) ctxPill.setAttribute("aria-expanded", String(activePop === "ctx"));
       if (alertPill) alertPill.setAttribute("aria-expanded", String(activePop === "alert"));
+      if (gitPill) gitPill.setAttribute("aria-expanded", String(activePop === "git"));
       strip.setAttribute("data-opp-open", activePop ? "1" : "0");
       if (activePop === "ctx") positionPop("ctx", strip);
       else if (activePop === "alert") positionPop("alert", strip);
+      else if (activePop === "git") positionPop("git", strip);
     }
 
     function escapeHtml(s) {
@@ -933,6 +1043,30 @@
           (vm.alert.diagnostic ? '<div class="opp-cap-diag">' + escapeHtml(vm.alert.diagnostic) + '</div>' : "");
         if (alertPop.innerHTML !== nextAlertHtml) alertPop.innerHTML = nextAlertHtml;
       }
+      var grpGit = strip.querySelector('[data-opp-el="grpGit"]');
+      var gitLabel = strip.querySelector('[data-opp-k="gitLabel"]');
+      var gitPop = ensurePortalPop("git", strip);
+      var showGit = Boolean(prefs.showGitBranch && lastGitBranch && lastGitBranch.found && lastGitBranch.ref);
+      if (grpGit) grpGit.hidden = !showGit;
+      if (!showGit) {
+        if (pinnedPop === "git") pinnedPop = "";
+        if (hoverPop === "git") hoverPop = "";
+      }
+      if (gitLabel && showGit) gitLabel.textContent = lastGitBranch.ref;
+      if (gitPop && showGit) {
+        var gZh = prefs.zh;
+        var gHead = lastGitBranch.detached ? (gZh ? "游离 HEAD" : "Detached HEAD") : (gZh ? "分支" : "Branch");
+        var gBadge = lastGitBranch.worktree ? '<span class="opp-cap-git-badge">Worktree</span>' : '';
+        var nextGitHtml =
+          '<div class="opp-cap-head"><span>' + escapeHtml(gHead + ": " + lastGitBranch.ref) + '</span>' + gBadge + '</div>' +
+          '<div class="opp-cap-git-meta">' + escapeHtml(lastGitBranch.path || "") + '</div>' +
+          '<div class="opp-cap-actions">' +
+            '<button type="button" class="opp-cap-act-btn" data-primary="1" data-opp-act="copy-branch">' + (gZh ? "复制分支" : "Copy Branch") + '</button>' +
+            '<button type="button" class="opp-cap-act-btn" data-opp-act="copy-path">' + (gZh ? "复制目录" : "Copy Folder") + '</button>' +
+          '</div>';
+        if (gitPop.innerHTML !== nextGitHtml) gitPop.innerHTML = nextGitHtml;
+      }
+
       updatePopVisibility(strip);
     }
 
@@ -983,6 +1117,7 @@
       }
       ensurePortalPop("ctx", strip);
       ensurePortalPop("alert", strip);
+      ensurePortalPop("git", strip);
       return strip;
     }
 
@@ -1031,6 +1166,32 @@
             inflight = false;
           });
       }
+      var gitPrefs = normalizePrefs(currentCfg);
+      if (gitPrefs.showGitBranch && bridge && typeof bridge.call === "function" && !gitInflight && !doc.hidden) {
+        var wsUri = readConversationWorkspaceUri(strip ? strip.parentElement : null, convId, win);
+        if (!wsUri) {
+          if (lastGitUri || lastGitBranch) {
+            lastGitUri = "";
+            lastGitBranch = null;
+            if (strip && lastView) renderView(strip, lastView, isHome);
+          }
+        } else if (wsUri !== lastGitUri || Date.now() - lastGitFetchedAt > 8000 || forceFetch === true) {
+          lastGitUri = wsUri;
+          lastGitFetchedAt = Date.now();
+          gitInflight = true;
+          Promise.resolve(bridge.call({ action: "get-git-branch", workspaceUri: wsUri }, 4000))
+            .then(function (gRes) {
+              if (destroyed) return;
+              lastGitBranch = gRes && gRes.ok ? gRes : null;
+              var s3 = doc.getElementById(STRIP_ID);
+              if (s3 && lastView) renderView(s3, lastView, Boolean(doc.querySelector(".agy-home")));
+            })
+            .catch(function () {})
+            .finally(function () {
+              gitInflight = false;
+            });
+        }
+      }
     }
 
     function onDocClick(ev) {
@@ -1039,7 +1200,8 @@
       var strip = doc.getElementById(STRIP_ID);
       var ctxPop = getPopEl("ctx", strip);
       var alertPop = getPopEl("alert", strip);
-      if (target && (nodeContains(strip, target) || nodeContains(ctxPop, target) || nodeContains(alertPop, target))) {
+      var gitPop = getPopEl("git", strip);
+      if (target && (nodeContains(strip, target) || nodeContains(ctxPop, target) || nodeContains(alertPop, target) || nodeContains(gitPop, target))) {
         return;
       }
       cancelHoverClose();
@@ -1551,6 +1713,7 @@
           cfg: currentCfg,
           conversationId: lastConvId,
           snapshot: lastSnap,
+          gitBranch: lastGitBranch,
           view: lastView,
         };
       },
@@ -1587,6 +1750,7 @@
     POP_ID: POP_ID,
     POP_CTX_ID: POP_CTX_ID,
     POP_ALERT_ID: POP_ALERT_ID,
+    POP_GIT_ID: POP_GIT_ID,
     STYLE_ID: STYLE_ID,
     POP_Z_INDEX: POP_Z_INDEX,
     computeCapsuleViewModel: computeCapsuleViewModel,

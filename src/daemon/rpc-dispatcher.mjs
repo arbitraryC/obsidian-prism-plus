@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFile } from 'node:child_process';
 import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
+import { readGitBranch } from '../capsule/git-branch.mjs';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import {
   METRICS_BINDING, REPO_BINDING, THOUGHT_BINDING, USAGE_BINDING, INLINE_DIFF_BINDING,
@@ -578,6 +579,8 @@ async function handlePrismPlusBinding(rpc, entry, payload, executionContextId) {
       const cap = svcs?.ensureCapsuleService?.();
       if (!cap) result = { ok: false, error: 'capsule_service_unavailable' };
       else result = cap.getSnapshot(parsed.conversationId, parsed.prefs || null);
+    } else if (action === 'get-git-branch') {
+      result = readGitBranch(parsed.workspaceUri || parsed.path || '');
     } else if (action === 'neko-get-boot') {
       const neko = svcs?.ensureNekoService?.();
       if (!neko) result = { ok: false, error: 'neko_service_unavailable' };

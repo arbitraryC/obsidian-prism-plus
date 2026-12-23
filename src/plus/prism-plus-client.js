@@ -1053,7 +1053,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       titleSpan.textContent = 'Obsidian Prism Plus 设置';
       const verBadge = doc.createElement('span');
       verBadge.className = 'opp-modal-ver';
-      verBadge.textContent = 'v2.1.0';
+      verBadge.textContent = 'v2.2.0';
       const badge = doc.createElement('span');
       badge.className = 'opp-modal-badge';
       badge.textContent = 'Alt+Shift+T';
@@ -1239,9 +1239,13 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         capFold.className = 'opp-fold';
         const capSum = doc.createElement('summary');
         capSum.className = 'opp-fold-sum';
-        capSum.textContent = '底栏显示明细与告警阈值（10 项）';
+        capSum.textContent = '底栏显示明细与告警阈值（11 项）';
         const capBody = doc.createElement('div');
         capBody.className = 'opp-fold-body';
+        buildSegRow(capBody, '底栏 Git 分支', '显示当前会话所在 Git 分支，点击可复制分支或路径（非 Git 目录自动隐藏）', 'capsuleShowGitBranch', [
+          [true, '显示'],
+          [false, '隐藏'],
+        ]);
         buildSegRow(capBody, '缓存命中率', '在上下文胶囊内并排显示缓存命中率', 'capsuleShowCacheHit', [
           [false, '精简'],
           [true, '显示'],
