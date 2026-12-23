@@ -9,6 +9,7 @@ PyMuPDF>=1.24.0
 # Office 文档内联预览 / Office document inline preview (office_preview.py)
 python-docx>=1.1.0
 openpyxl>=3.1.0
+xlrd>=2.0.1
 python-pptx>=1.0.0
 
 # 科研/高位深图像转码（TIFF/HEIC/PSD/EXR/RAW 等）/ Scientific & HDR image transcoding (image_preview.py)

@@ -1,6 +1,6 @@
 {
   "name": "workspace_sidebar",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "Better Sidebar UI extension for Antigravity",
   "scripts": {
@@ -9,6 +9,7 @@
   "dependencies": {
     "dompurify": "^3.4.18",
     "katex": "^0.19.1",
-    "marked": "^15.0.12"
+    "marked": "^15.0.12",
+    "mermaid": "^13.0.0"
   }
 }

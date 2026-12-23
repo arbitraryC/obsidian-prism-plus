@@ -1,6 +1,6 @@
 # Obsidian Prism Plus (`obsidian-prism-plus`) 技术手册与维护指南
 
-> **版本**：`v1.0.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
+> **版本**：`v2.1.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
 > **源码工作区**：`<repo-root>`  
 > **实际安装目录**：`%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`
 
@@ -104,7 +104,7 @@ obsidian-prism-plus/
 │   ├── capsule-deck/                 # Ch13 agy-capsule 底栏上下文与报错/等待双胶囊（capsule-deck-client.js）
 │   ├── host-i18n/                    # Ch4 / Ch4.5 zh-CN 与 tr 词典及 DOM 本地化引擎
 │   ├── thought-translator/           # Ch5 思维链翻译客户端与设置面板 UI
-│   ├── omni-viewer/                  # Ch2 Omni 文件检视台服务端与前端
+│   ├── omni-viewer/                  # Ch2 Omni 轻量主窗口桥接层（转跳 Better Sidebar + 原位 Mermaid 放大）
 │   ├── inline-diff/                  # Ch6 行内 Diff 预览
 │   ├── pulse-dashboard/              # Ch13 兼容遥测面板辅助模块
 │   ├── effort-slider/                # Ch14 星芒散落渲染器（spark-effort-renderer.js）、upstream-client.js 与 i18n
@@ -143,7 +143,7 @@ obsidian-prism-plus/
 | 编号 | 通道 ID | 挂载全局对象 | 反向绑定常量 | 当前体积 / 默认预算 | 核心职责 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Ch1** | *(base)* | `__agPrism` | — | — | 深空黑曜基础主题、背景光场（`conv-aura.js` / `home-ripple-host.js`）、棱镜边缘高光与输入框重塑 |
-| **Ch2** | `omni` | `__agPrismOmni` | `OMNI_BINDING` | `77,777 / 81,920 B` (`80 KB`) | Omni 文件检视台弹窗与代码跳转 |
+| **Ch2** | `omni` | `__agPrismOmni` | `OMNI_BINDING` | `29,161 / 81,920 B` (`80 KB`) | 轻量主窗口桥接：聊天 `file://`/`button[title]`/裸路径点击、React Fiber 不支持预览面板与右键菜单路由至 Better Sidebar「文件工作台」、原位 Mermaid `⤢` 放大（已删除重复 `workbench-page.mjs` / `workbench-i18n-tr.mjs`） |
 | **Ch4** | `hostI18n` | `__agPrismHostI18n` | — | `314,885 / 573,440 B` (`560 KB`) | 宿主主界面（含左右侧边栏与弹窗）`zh-CN` 增量/动态 DOM 汉化 |
 | **Ch4.5** | `swarmI18n` | `__agPrismSwarmI18n` | — | `34,803 / 49,152 B` (`48 KB`) | Swarm 协作面板独立 iframe（`oopif-swarm`）中文汉化 |
 | **Ch5** | `thought` | `__agPrismThought` | `THOUGHT_BINDING` | `~103.0 KB / 163,840 B` (`160 KB`，默认关闭，已去重 `thought-settings-ui.js`；内置指数退避 + 连续 3 次网络失败 120s 熔断) | 思维链、对话标题与工具调用摘要自动翻译 |
@@ -153,7 +153,7 @@ obsidian-prism-plus/
 | **Ch15** | `workbenchEnhancer` | `__agPrismHostEnhancer` | — | `57,054 / 131,072 B` (`128 KB`) | 工作台与左侧栏增强（紧凑密度、顶部多余导航折叠收纳、滚动平滑与滚动条优化） |
 | **Ch17** | `projectPartitions` | `__agPrismProjectPartitions` | `PARTITIONS_BINDING` | `70,887 / 106,496 B` (`104 KB`) | 左侧栏 3 级自动分组（`已置顶 → 项目文件夹名称 → 非项目对话`）与自定义「分区 → 项目 → 会话」目录树 |
 | **Ch18** | `sidePanelVtabs` | `__agPrismSidePanelVtabs` | — | `92,510 / 131,072 B` (`128 KB`) | 右侧辅助面板垂直标签条、可拖拽分隔 Sash 与动效 |
-| **Ch25** | `prismPlus` | `__agPrismPlus` | `PRISM_PLUS_BINDING` | `~240 KB / 270,336 B` (`264 KB`) | **整合总控通道**：12 区域液态玻璃、`Obsidian+` 控制台与五页签设置弹窗（含独立「猫娘挂件」子页与 `thought-settings-ui.js` 唯一承载）、天气胶囊、双标签模型选择器、嵌入式哈基米、原生右键菜单 React Fiber 汉化、界面精修层（`#opp-refine-css`） |
+| **Ch25** | `prismPlus` | `__agPrismPlus` | `PRISM_PLUS_BINDING` | `~245 KB / 270,336 B` (`264 KB`) | **整合总控通道**：12 区域液态玻璃、`Obsidian+` 控制台与精简五页签设置弹窗（「外观与动效 / 工作区增强 / 液态玻璃 / 翻译与天气 / 伴侣桌宠」，零 `Chxx` 面向用户文案、含折叠抽屉与三宠总览）、天气胶囊、双标签模型选择器、嵌入式哈基米、原生右键菜单 React Fiber 汉化、界面精修层（`#opp-refine-css`） |
 | **Ch26** | `nekoPet` | `__agPrismNekoPet` | *(复用 `PRISM_PLUS_BINDING`)* | `55,418 / 131,072 B` (`128 KB`) | **悬浮猫娘挂件与气泡通道**：右下角贴边 5 帧猫娘（双内置皮肤 + 自定义帧/音效 + 拖拽吸附）、左键三段气泡（额度/上下文 → 语录 → 关闭）、轮次结束 10 秒增量播报、DOM+RPC 双通道 4 秒审查/权限确认提醒、右键直达设置弹窗「猫娘挂件」子页 |
 | **Ch27** | `bookmarks` | `__agPrismBookmarks` | *(复用 `PRISM_PLUS_BINDING`)* | `66,237 / 98,304 B` (`96 KB`) | **对话书签与悬浮抽屉通道**（`Alt+B`）：消息/产物卡片/侧栏文档/划词 4 入口收藏、5 色标签备注、2.8s 抗长历史滚动漂移锁、一键引用到输入框与 Markdown/JSON 导出 |
 | **Ch28** | `geminiPet` | `__agyGeminiPet` | *(守护进程动态回环 HTTP `127.0.0.1:0`)* | `<= 245,760 B` (`240 KB`) | **Gemini 娘 720p 桌宠通道**：适配自 `Chenxuan-Xie/antigravity-gemini-pet`（MIT），106 款 720p 24fps VP9-Alpha 透明动画、6 态 AI 工作联动、节日装扮与动态回环 Range 素材服务；默认开启并与哈基米/悬浮猫娘独立共存 |
@@ -246,8 +246,13 @@ obsidian-prism-plus/
 
 ### 4.10 Better Sidebar 文件工作台 Sidecar（`sidecars/workspace_sidebar/`）
 - **运行形态**：作为本插件的第二个原生 Antigravity Sidecar（id 为 `obsidian-prism-plus/workspace_sidebar`，入口为 `SIDECAR_UI_ENTRYPOINT_AUX_PANE`）独立运行在右侧辅助面板「文件工作台」标签页，不占用 CDP 通道字节预算，也不与主窗口 DOM 或 `Ch18` 冲突。
-- **离线依赖与部署**：前端离线渲染依赖 `marked`、`dompurify`、`katex` 位于 `sidecars/workspace_sidebar/node_modules/`（不入 Git，由 `tools/install-plugin.cjs` 的 `syncSidecarNodeModules()` 在安装时自动同步）；PDF / Office / 科研图像预览依赖 `requirements.txt` 中的可选 Python 包（`PyMuPDF`、`python-docx`、`openpyxl`、`python-pptx`、`Pillow`、`numpy`、`tifffile`），解释器可通过 `BETTER_SIDEBAR_PYTHON` 覆盖。
-- **独立单测**：`node --test sidecars/workspace_sidebar/core.test.mjs`。
+- **统一检视能力（方案 B 已并入 Omni 优势）**：
+  - 工作区文件树、`git status` 中文路径监控、带行号在线代码编辑及外部跳转行号范围高亮（`#L10-L20` 定位条与选中滚动）；
+  - 离线 Markdown（含 SVG、**Mermaid** 图表代码块及 Lightbox 缩放）、独立 `.mmd/.mermaid` 预览、HTML 沙箱、CSV/TSV 表格、字体样本预览（`.ttf/.otf/.woff/.woff2`）；
+  - 可选 Python 依赖支持 PDF、Office（`.docx`/`.xlsx`/`.xlsm`/`.xls`/`.pptx`）与科研图像预览；已统一强制 `PYTHONUTF8=1` 与 UTF-8 `stdout/stderr` 防止 Windows `cp936/gbk` 崩溃与乱码，并修复 `/api/file` 吞掉 Office JSON 错误的问题。
+- **主窗口联动队列**：通过原子队列文件 `%USERPROFILE%\.gemini\antigravity\sidecar_data\obsidian-prism-plus\workspace_sidebar\open-queue.json` 与 Ch2 `OmniServer`（`openInWorkspaceSidebar`）通信，不依赖 `sidecar_sdk` 内部会话 token，并自动 `registerRoot()` 支持跳转工作区外文件。
+- **离线依赖与部署**：前端离线渲染依赖 `marked`、`dompurify`、`katex`、`mermaid` 位于 `sidecars/workspace_sidebar/node_modules/`（不入 Git，由 `tools/install-plugin.cjs` 的 `syncSidecarNodeModules()` 在安装时自动同步）；PDF / Office / 科研图像预览依赖 `requirements.txt` 中的可选 Python 包（`PyMuPDF`、`python-docx`、`openpyxl`、`xlrd`、`python-pptx`、`Pillow`、`numpy`、`tifffile`），解释器可通过 `BETTER_SIDEBAR_PYTHON` 覆盖。
+- **独立单测**：`node --test sidecars/workspace_sidebar/core.test.mjs`（Windows 非管理员/无开发者模式环境下自动跳过 symlink 与 POSIX mode 断言，保留全部路径与原子写入校验）。
 
 ---
 

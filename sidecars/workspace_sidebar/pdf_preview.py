@@ -149,7 +149,19 @@ def cmd_text(pdf_path: str, page_num: int) -> dict:
         return {"page": page_num, "text": text}
 
 
+def _configure_utf8_stdio(configure_stdout: bool) -> None:
+    streams = (sys.stdout, sys.stderr) if configure_stdout else (sys.stderr,)
+    for stream in streams:
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main() -> None:
+    action_hint = sys.argv[1].strip().lower() if len(sys.argv) >= 2 else ""
+    _configure_utf8_stdio(configure_stdout=(action_hint != "page"))
     if len(sys.argv) < 3:
         print(json.dumps({"error": "用法: pdf_preview.py <info|page|text> <pdf_path> [page] [dpi]"}, ensure_ascii=False))
         sys.exit(1)

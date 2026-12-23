@@ -80,7 +80,7 @@
             <line x1="8" y1="17" x2="13" y2="17"/>
           </svg>
           <p class="empty-title">在目录树点击任意文件即可实时预览</p>
-          <p class="empty-sub">支持代码在线编辑、Markdown（含 SVG 图表与 LaTeX 公式）渲染、HTML 沙箱预览、CSV 表格、多格式图片（PNG/JPG/TIFF/HEIC/PSD 等）/PDF 及 Word/Excel/PPT 内容查看</p>
+          <p class="empty-sub">支持代码在线编辑与行号跳转高亮、Markdown（含 SVG / Mermaid 图表与 LaTeX 公式）渲染、HTML 沙箱预览、CSV 表格、字体样本预览、多格式图片（PNG/JPG/TIFF/HEIC/PSD 等）/PDF 及 Word/Excel（含 .xls）/PPT 内容查看</p>
         </div>
 
         <div id="preview-container" class="preview-container hidden">
@@ -99,12 +99,12 @@
             <div class="preview-toolbar">
               <button id="btn-diff-toggle" type="button" class="sm-btn hidden" title="查看该文件的 Git 未提交 Diff">Diff</button>
               <button id="btn-mode-toggle" type="button" class="sm-btn hidden">源码</button>
-              <button id="btn-save" type="button" class="sm-btn primary hidden" title="保存 (Cmd/Ctrl + S)">保存</button>
-              <button id="btn-copy-ref" type="button" class="icon-btn" title="复制 @相对路径（在主对话框 Cmd+V 粘贴引用）" aria-label="复制 @引用">@</button>
+              <button id="btn-save" type="button" class="sm-btn primary hidden" title="保存 (Ctrl/Cmd + S)">保存</button>
+              <button id="btn-copy-ref" type="button" class="icon-btn" title="复制 @相对路径（在主对话框 Ctrl/Cmd+V 粘贴引用）" aria-label="复制 @引用">@</button>
               <button id="btn-open-native" type="button" class="icon-btn" title="在 Antigravity 原生标签页打开" aria-label="原生预览">
                 <svg class="icon" width="14" height="14" viewBox="0 0 16 16"><path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v8A1.5 1.5 0 0 0 3.5 14h8a1.5 1.5 0 0 0 1.5-1.5V10M9.5 2H14v4.5M14 2 7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <button id="btn-reveal" type="button" class="icon-btn" title="在 Finder 中显示" aria-label="在 Finder 中显示">
+              <button id="btn-reveal" type="button" class="icon-btn" title="在文件管理器中显示" aria-label="在文件管理器中显示">
                 <svg class="icon" width="14" height="14" viewBox="0 0 16 16"><path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3.2l1.2 1.3H13A1.5 1.5 0 0 1 14.5 5.3v7.2A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5V4z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
               </button>
               <button id="btn-open-ext" type="button" class="icon-btn" title="用系统默认应用打开" aria-label="系统打开">
@@ -141,6 +141,7 @@
   <script src="/vendor/katex/mhchem.min.js"></script>
   <script src="/vendor/marked/marked.min.js"></script>
   <script src="/vendor/dompurify/purify.min.js"></script>
-  <script src="/app.js?v=20261209a"></script>
+  <script src="/vendor/mermaid/mermaid.min.js"></script>
+  <script src="/app.js?v=20261223b"></script>
 </body>
 </html>

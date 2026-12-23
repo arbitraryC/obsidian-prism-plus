@@ -1346,12 +1346,12 @@ test('Model selector v2.38.0 effort-group-row filters cleanly with zero cross-ta
   const labels = backdrop.querySelectorAll('.opp-row-lbl').map((el) => el.textContent);
   assert.ok(!labels.includes('深色星芒风格'), 'neon/darkAuraStyle selector should be removed');
   assert.ok(labels.includes('星芒亮度'));
-  assert.ok(labels.includes('对话与页面星芒场'));
+  assert.ok(labels.includes('页面星芒波纹'));
   assert.ok(labels.includes('主页星芒光晕'));
   assert.ok(labels.includes('左侧栏主题美化'));
   assert.ok(labels.includes('左侧栏紧凑密度'));
-  assert.ok(labels.includes('左侧导航折叠收纳'));
-  assert.ok(labels.includes('左侧项目分区目录'));
+  assert.ok(labels.includes('顶部导航折叠收纳'));
+  assert.ok(labels.includes('项目分区目录'));
   assert.ok(labels.includes('右侧栏垂直标签页'));
 
   const findSegBtn = (val, text) =>
@@ -1817,7 +1817,8 @@ test('prism-plus-client mounts 液态玻璃 tab to the right of 翻译与天气 
   sandbox.__agPrismPlus.openModal('components');
   const backdrop = doc.getElementById('opp-settings-backdrop');
   const tabBtns = backdrop.querySelectorAll('.opp-tab-btn');
-  assert.deepEqual(tabBtns.map((b) => b.textContent), ['外观与光学', '核心组件', '翻译与天气', '液态玻璃', '猫娘挂件']);
+  assert.deepEqual(tabBtns.map((b) => b.textContent), ['外观与动效', '工作区增强', '液态玻璃', '翻译与天气', '伴侣桌宠']);
+  assert.doesNotMatch(backdrop.textContent || '', /\bCh\d+\b/, 'Settings modal must not expose internal Chxx labels');
 
   // Shortcut button in Core Components switches to glass12 tab
   const gotoBtn = backdrop.querySelector('[data-opp-goto-glass12="1"]');
@@ -1996,13 +1997,14 @@ test('prism-plus-client anchors #opp-topbar-group inside left of pane-titlebar-t
   assert.equal(doc.getElementById('opp-weather-btn').parentElement, group);
 
   doc.getElementById('opp-launcher-btn').click();
-  const compTab = doc.querySelectorAll('.opp-tab-btn').find((b) => b.textContent === '核心组件');
-  assert.ok(compTab, '核心组件 tab button should exist');
+  const compTab = doc.querySelectorAll('.opp-tab-btn').find((b) => b.textContent === '工作区增强');
+  assert.ok(compTab, '工作区增强 tab button should exist');
   compTab.click();
   const modalHtml = doc.getElementById('opp-settings-backdrop')?.textContent || '';
-  assert.match(modalHtml, /底栏上下文与提醒胶囊/);
+  assert.match(modalHtml, /底栏状态与提醒胶囊/);
   assert.match(modalHtml, /左侧会话自动分组/);
   assert.match(modalHtml, /星芒散落滑条/);
+  assert.doesNotMatch(modalHtml, /\bCh\d+\b/, 'Settings modal must not contain Chxx labels');
 
   await new Promise((r) => setTimeout(r, 20));
   sandbox.__agPrismPlus.destroy();

@@ -154,34 +154,59 @@
       });
     }
 
-    // @host-compat: discover paired [data-side-panel-strip] & [data-side-panel-body]
+    // @host-compat: discover paired [data-side-panel-strip] & [data-side-panel-body],
+    // with fallback for Antigravity v2.43.0 [data-testid="side-panel-tab-strip-scroller"]
     function discoverSidePanel(doc) {
       if (!doc || isMobileOrDrawerActive(doc, null, null)) return null;
       const strips = qa(doc, '[data-side-panel-strip]');
       const bodies = qa(doc, '[data-side-panel-body]');
-      if (!strips.length || !bodies.length) return null;
-      const visibleBodies = bodies.filter((b) => isTreeVisible(b, doc) && !isOwnNode(b));
-      if (!visibleBodies.length) return null;
-
-      for (let s = 0; s < strips.length; s++) {
-        const strip = strips[s];
-        if (!isTreeVisible(strip, doc) || isOwnNode(strip) || isMobileOrDrawerActive(doc, strip, null)) continue;
-        const tabs = findNativeTabs(strip);
-        if (tabs.length < 1) continue;
-        let cand = strip.parentElement;
-        for (let steps = 1; cand && steps <= MAX_ANCESTOR_STEPS; steps++, cand = cand.parentElement) {
-          if (isForbiddenHost(cand, doc)) break;
-          const stripBranch = resolveBranchSlot(cand, strip, MAX_ANCESTOR_STEPS);
-          if (!stripBranch) continue;
-          for (let b = 0; b < visibleBodies.length; b++) {
-            const body = visibleBodies[b];
-            if (body === strip || strip.contains?.(body) || body.contains?.(strip)) continue;
-            if (isMobileOrDrawerActive(doc, strip, body)) continue;
-            const bodyBranch = resolveBranchSlot(cand, body, MAX_ANCESTOR_STEPS);
-            if (bodyBranch && stripBranch.slot !== bodyBranch.slot) {
-              return { host: cand, strip, body, tabs, stripSlot: stripBranch.slot, stripWraps: stripBranch.wraps, bodySlot: bodyBranch.slot };
+      if (strips.length && bodies.length) {
+        const visibleBodies = bodies.filter((b) => isTreeVisible(b, doc) && !isOwnNode(b));
+        if (visibleBodies.length) {
+          for (let s = 0; s < strips.length; s++) {
+            const strip = strips[s];
+            if (!isTreeVisible(strip, doc) || isOwnNode(strip) || isMobileOrDrawerActive(doc, strip, null)) continue;
+            const tabs = findNativeTabs(strip);
+            if (tabs.length < 1) continue;
+            let cand = strip.parentElement;
+            for (let steps = 1; cand && steps <= MAX_ANCESTOR_STEPS; steps++, cand = cand.parentElement) {
+              if (isForbiddenHost(cand, doc)) break;
+              const stripBranch = resolveBranchSlot(cand, strip, MAX_ANCESTOR_STEPS);
+              if (!stripBranch) continue;
+              for (let b = 0; b < visibleBodies.length; b++) {
+                const body = visibleBodies[b];
+                if (body === strip || strip.contains?.(body) || body.contains?.(strip)) continue;
+                if (isMobileOrDrawerActive(doc, strip, body)) continue;
+                const bodyBranch = resolveBranchSlot(cand, body, MAX_ANCESTOR_STEPS);
+                if (bodyBranch && stripBranch.slot !== bodyBranch.slot) {
+                  return { host: cand, strip, body, tabs, stripSlot: stripBranch.slot, stripWraps: stripBranch.wraps, bodySlot: bodyBranch.slot };
+                }
+              }
             }
           }
+        }
+      }
+
+      // Antigravity v2.43.0 fallback: [data-testid="side-panel-tab-strip-scroller"] inside bar(.agy-layout-vars) + sibling body inside host
+      const scrollers = qa(doc, '[data-testid="side-panel-tab-strip-scroller"]');
+      for (let i = 0; i < scrollers.length; i++) {
+        const scroller = scrollers[i];
+        const strip = scroller.parentElement;
+        const host = strip?.parentElement;
+        if (!strip || !host || !isTreeVisible(strip, doc) || isOwnNode(strip) || isForbiddenHost(host, doc)) continue;
+        if (isMobileOrDrawerActive(doc, strip, null)) continue;
+        const tabs = findNativeTabs(strip);
+        if (tabs.length < 1) continue;
+        const kids = host.children || [];
+        let body = null;
+        for (let k = 0; k < kids.length; k++) {
+          const ch = kids[k];
+          if (ch === strip || isOwnNode(ch) || !isTreeVisible(ch, doc)) continue;
+          body = ch;
+          break;
+        }
+        if (body && !isMobileOrDrawerActive(doc, strip, body)) {
+          return { host, strip, body, tabs, stripSlot: strip, stripWraps: [], bodySlot: body };
         }
       }
       return null;

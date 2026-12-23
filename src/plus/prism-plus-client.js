@@ -155,46 +155,72 @@ html[data-ag-cs-theme="light"] #${WEATHER_ID}[data-day="tomorrow"] .opp-w-day{ba
 @keyframes opp-fade{from{opacity:0}to{opacity:1}}
 @keyframes opp-pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){#${MODAL_ID}:not([hidden]){animation:opp-fade .2s ease-out}#${MODAL_ID}:not([hidden]) .opp-modal{animation:opp-pop .26s cubic-bezier(.16,1,.3,1)}}
-.opp-modal{position:relative;width:760px;max-width:min(760px,calc(100vw - 32px));max-height:86vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(186,214,255,.13);background:linear-gradient(180deg,rgba(17,24,38,.95),rgba(9,13,22,.97));color:#e2e8f0;box-shadow:0 32px 80px -20px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;font-family:var(--ag-cs-ui-font,system-ui,-apple-system,"Segoe UI",sans-serif)}
-.opp-modal::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,rgba(92,198,252,.75) 22%,rgba(155,114,203,.65) 52%,rgba(234,67,53,.5) 78%,rgba(251,188,4,.45) 90%,transparent);pointer-events:none;z-index:1}
+.opp-modal{position:relative;width:780px;max-width:min(780px,calc(100vw - 32px));max-height:86vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(186,214,255,.14);background:linear-gradient(180deg,rgba(16,22,36,.96),rgba(9,13,22,.98));color:#e2e8f0;box-shadow:0 32px 84px -20px rgba(0,0,0,.76),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;font-family:var(--ag-cs-ui-font,system-ui,-apple-system,"Segoe UI",sans-serif)}
+.opp-modal::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,rgba(92,198,252,.78) 22%,rgba(155,114,203,.65) 52%,rgba(234,67,53,.48) 78%,rgba(251,188,4,.42) 90%,transparent);pointer-events:none;z-index:1}
 html[data-ag-cs-theme="light"] .opp-modal{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,249,252,.98));color:#0f172a;border-color:rgba(15,23,42,.12);box-shadow:0 24px 60px -18px rgba(15,23,42,.28)}
-.opp-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(186,214,255,.09)}
+.opp-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid rgba(186,214,255,.09);background:rgba(255,255,255,.015)}
+html[data-ag-cs-theme="light"] .opp-modal-hdr{border-bottom-color:rgba(15,23,42,.08);background:rgba(15,23,42,.015)}
 .opp-modal-title-wrap{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14.5px;letter-spacing:.01em;white-space:nowrap}
 .opp-modal-title-wrap svg{width:18px;height:18px;flex-shrink:0;color:#7dd3fc;filter:drop-shadow(0 0 4px rgba(92,198,252,.45))}
 html[data-ag-cs-theme="light"] .opp-modal-title-wrap svg{color:#0284c7;filter:none}
+.opp-modal-ver{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.2);color:rgba(226,232,240,.86);font-variant-numeric:tabular-nums}
+html[data-ag-cs-theme="light"] .opp-modal-ver{background:rgba(15,23,42,.06);border-color:rgba(15,23,42,.12);color:#334155}
 .opp-modal-badge{font-size:10.5px;font-weight:500;padding:2px 7px;border-radius:99px;background:linear-gradient(90deg,rgba(92,198,252,.18),rgba(155,114,203,.18));border:1px solid rgba(92,198,252,.28);color:#bfe9ff}
 html[data-ag-cs-theme="light"] .opp-modal-badge{color:#0369a1;background:rgba(14,165,233,.14);border-color:rgba(14,165,233,.25)}
 .opp-modal-close{border:none;background:transparent;color:inherit;opacity:.72;cursor:pointer;width:28px;height:28px;border-radius:8px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s,opacity .15s}
 .opp-modal-close:hover{opacity:1;background:rgba(234,67,53,.16);color:#fca5a5}
 
-.opp-tabs{display:flex;gap:4px;margin:12px 18px 0;padding:3px;border-radius:11px;background:rgba(8,12,20,.5);border:1px solid rgba(186,214,255,.08)}
+.opp-tabs{display:flex;gap:4px;margin:12px 18px 0;padding:3px;border-radius:12px;background:rgba(8,12,20,.56);border:1px solid rgba(186,214,255,.09)}
 html[data-ag-cs-theme="light"] .opp-tabs{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.08)}
-.opp-tab-btn{flex:1;border:0;background:transparent;color:inherit;opacity:.72;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer;transition:background .18s,box-shadow .18s,opacity .15s,color .15s}
-.opp-tab-btn:hover{opacity:.95;background:rgba(160,190,255,.06)}
-.opp-tab-btn[data-active="1"]{opacity:1;color:#e0f2fe;background:linear-gradient(180deg,rgba(92,198,252,.20),rgba(49,134,255,.12));box-shadow:inset 0 0 0 1px rgba(92,198,252,.32),0 2px 8px -2px rgba(0,0,0,.5)}
-html[data-ag-cs-theme="light"] .opp-tab-btn[data-active="1"]{background:#0284c7;color:#fff;box-shadow:none}
+.opp-tab-btn{flex:1;border:0;background:transparent;color:inherit;opacity:.72;padding:7px 10px;border-radius:9px;font-size:12.5px;font-weight:500;cursor:pointer;transition:background .18s,box-shadow .18s,opacity .15s,color .15s;white-space:nowrap}
+.opp-tab-btn:hover{opacity:.95;background:rgba(160,190,255,.07)}
+.opp-tab-btn[data-active="1"]{opacity:1;color:#e0f2fe;background:linear-gradient(180deg,rgba(92,198,252,.22),rgba(49,134,255,.13));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(92,198,252,.34),0 2px 10px -3px rgba(0,0,0,.55);font-weight:600}
+html[data-ag-cs-theme="light"] .opp-tab-btn[data-active="1"]{background:#0284c7;color:#fff;box-shadow:0 2px 8px -2px rgba(2,132,199,.38)}
 
-.opp-modal-body{padding:16px 18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
-.opp-sec{border:1px solid rgba(186,214,255,.08);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(160,190,255,.045),rgba(160,190,255,.02))}
-html[data-ag-cs-theme="light"] .opp-sec{background:rgba(15,23,42,.025);border-color:rgba(15,23,42,.08)}
-.opp-sec-title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;opacity:.92;letter-spacing:.03em}
+.opp-modal-body{padding:14px 18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.28) transparent}
+.opp-modal-body::-webkit-scrollbar{width:6px}
+.opp-modal-body::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);border-radius:99px}
+.opp-sec{border:1px solid rgba(186,214,255,.09);border-radius:13px;padding:13px 15px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,rgba(160,190,255,.048),rgba(160,190,255,.018))}
+html[data-ag-cs-theme="light"] .opp-sec{background:rgba(15,23,42,.024);border-color:rgba(15,23,42,.08)}
+.opp-sec-title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;opacity:.92;letter-spacing:.03em;margin-bottom:2px}
 .opp-sec-title::before{content:"";width:3px;height:12px;border-radius:2px;flex-shrink:0;background:linear-gradient(180deg,#5CC6FC,#3186FF);box-shadow:0 0 6px rgba(92,198,252,.5)}
-.opp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.opp-row-lbl{font-size:12.5px;font-weight:500}
-.opp-row-desc{font-size:11px;opacity:.68;margin-top:2px}
-.opp-seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:rgba(15,23,42,.38);padding:3px;border-radius:9px;border:1px solid rgba(148,163,184,.14)}
-html[data-ag-cs-theme="light"] .opp-seg{background:rgba(15,23,42,.06)}
-.opp-seg-btn{border:none;background:transparent;color:inherit;opacity:.76;padding:4px 9px;border-radius:7px;font-size:11.5px;cursor:pointer;transition:background .14s,box-shadow .14s,opacity .14s}
-.opp-seg-btn:hover{opacity:1}
-.opp-seg-btn[data-active="1"]{background:linear-gradient(180deg,rgba(92,198,252,.20),rgba(49,134,255,.12));box-shadow:inset 0 0 0 1px rgba(92,198,252,.32),0 2px 8px -2px rgba(0,0,0,.5);color:#e0f2fe;opacity:1;font-weight:600}
+.opp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 0}
+.opp-row + .opp-row{padding-top:9px;border-top:1px solid rgba(186,214,255,.06)}
+html[data-ag-cs-theme="light"] .opp-row + .opp-row{border-top-color:rgba(15,23,42,.06)}
+.opp-row>div:first-child{flex:1;min-width:190px}
+.opp-row-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.opp-row-lbl{font-size:12.5px;font-weight:520;line-height:1.35}
+.opp-row-desc{font-size:11px;opacity:.66;margin-top:2px;line-height:1.4}
+.opp-seg{display:inline-flex;flex-wrap:wrap;gap:3px;background:rgba(15,23,42,.42);padding:3px;border-radius:9px;border:1px solid rgba(148,163,184,.14);flex-shrink:0}
+html[data-ag-cs-theme="light"] .opp-seg{background:rgba(15,23,42,.06);border-color:rgba(15,23,42,.08)}
+.opp-seg-btn{border:none;background:transparent;color:inherit;opacity:.76;padding:4px 9px;border-radius:7px;font-size:11.5px;cursor:pointer;transition:background .14s,box-shadow .14s,opacity .14s,color .14s;white-space:nowrap}
+.opp-seg-btn:hover{opacity:1;background:rgba(186,214,255,.06)}
+.opp-seg-btn[data-active="1"]{background:linear-gradient(180deg,rgba(92,198,252,.22),rgba(49,134,255,.13));box-shadow:inset 0 0 0 1px rgba(92,198,252,.34),0 2px 8px -2px rgba(0,0,0,.45);color:#e0f2fe;opacity:1;font-weight:600}
 html[data-ag-cs-theme="light"] .opp-seg-btn[data-active="1"]{background:#0284c7;color:#fff;box-shadow:none}
+
+.opp-fold{margin-top:2px;border:1px solid rgba(186,214,255,.09);border-radius:10px;background:rgba(8,12,20,.26);overflow:hidden}
+html[data-ag-cs-theme="light"] .opp-fold{background:rgba(15,23,42,.025);border-color:rgba(15,23,42,.08)}
+.opp-fold-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;font-size:11.5px;font-weight:550;cursor:pointer;user-select:none;opacity:.86;transition:background .14s,opacity .14s}
+.opp-fold-sum::-webkit-details-marker{display:none}
+.opp-fold-sum:hover{opacity:1;background:rgba(160,190,255,.06)}
+.opp-fold-sum::after{content:"▸";font-size:10px;opacity:.65;transition:transform .16s ease}
+.opp-fold[open]>.opp-fold-sum::after{transform:rotate(90deg)}
+.opp-fold-body{padding:8px 11px 11px;border-top:1px solid rgba(186,214,255,.07);display:flex;flex-direction:column;gap:8px}
+html[data-ag-cs-theme="light"] .opp-fold-body{border-top-color:rgba(15,23,42,.07)}
+.opp-link-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;margin-top:2px;border-radius:10px;border:1px dashed rgba(92,198,252,.26);background:rgba(92,198,252,.05);font-size:11.5px}
+html[data-ag-cs-theme="light"] .opp-link-bar{background:rgba(2,132,199,.05);border-color:rgba(2,132,199,.25)}
 
 .opp-weather-city-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .opp-input{height:28px;padding:0 9px;border-radius:8px;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.55);color:inherit;font-size:12px;outline:none;min-width:150px;transition:border-color .15s,box-shadow .15s}
 html[data-ag-cs-theme="light"] .opp-input{background:#fff;border-color:rgba(15,23,42,.2)}
 .opp-input:focus{border-color:rgba(92,198,252,.6);box-shadow:0 0 0 3px rgba(92,198,252,.16)}
-.opp-btn{height:28px;padding:0 11px;border-radius:8px;border:1px solid rgba(148,163,184,.25);background:linear-gradient(180deg,rgba(92,198,252,.18),rgba(49,134,255,.12));color:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
-.opp-btn:hover{background:linear-gradient(180deg,rgba(92,198,252,.28),rgba(49,134,255,.20))}
+.opp-btn{height:28px;padding:0 11px;border-radius:8px;border:1px solid rgba(186,214,255,.18);background:rgba(148,163,184,.1);color:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,color .15s;white-space:nowrap}
+.opp-btn:hover{background:rgba(160,190,255,.18);border-color:rgba(186,214,255,.3)}
+.opp-btn-primary{border-color:rgba(92,198,252,.42);background:linear-gradient(180deg,rgba(92,198,252,.28),rgba(49,134,255,.2));color:#e0f2fe}
+.opp-btn-primary:hover{background:linear-gradient(180deg,rgba(92,198,252,.38),rgba(49,134,255,.3));border-color:rgba(92,198,252,.6)}
+html[data-ag-cs-theme="light"] .opp-btn-primary{background:#0284c7;border-color:#0284c7;color:#fff}
+.opp-btn-danger:hover{background:rgba(239,68,68,.18);border-color:rgba(248,113,113,.48);color:#fecaca}
+html[data-ag-cs-theme="light"] .opp-btn-danger:hover{background:rgba(239,68,68,.12);color:#b91c1c}
 .opp-chips{display:flex;flex-wrap:wrap;gap:5px}
 .opp-chip{border:1px solid rgba(148,163,184,.2);background:rgba(148,163,184,.08);color:inherit;border-radius:99px;padding:2px 8px;font-size:11px;cursor:pointer}
 .opp-chip:hover,.opp-chip[data-active="1"]{border-color:#38bdf8;background:rgba(56,189,248,.18)}
@@ -1024,11 +1050,15 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       titleWrap.className = 'opp-modal-title-wrap';
       titleWrap.appendChild(createCrystalSvg(doc));
       const titleSpan = doc.createElement('span');
-      titleSpan.textContent = 'Obsidian Prism Plus 控制台';
+      titleSpan.textContent = 'Obsidian Prism Plus 设置';
+      const verBadge = doc.createElement('span');
+      verBadge.className = 'opp-modal-ver';
+      verBadge.textContent = 'v2.1.0';
       const badge = doc.createElement('span');
       badge.className = 'opp-modal-badge';
       badge.textContent = 'Alt+Shift+T';
       titleWrap.appendChild(titleSpan);
+      titleWrap.appendChild(verBadge);
       titleWrap.appendChild(badge);
       const closeBtn = doc.createElement('button');
       closeBtn.type = 'button';
@@ -1043,24 +1073,25 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       const tabsBar = doc.createElement('div');
       tabsBar.className = 'opp-tabs';
       const tabDefs = [
-        ['appearance', '外观与光学'],
-        ['components', '核心组件'],
-        ['translateWeather', '翻译与天气'],
+        ['appearance', '外观与动效'],
+        ['components', '工作区增强'],
         ['glass12', '液态玻璃'],
-        ['nekoPet', '猫娘挂件'],
+        ['translateWeather', '翻译与天气'],
+        ['nekoPet', '伴侣桌宠'],
       ];
       const body = doc.createElement('div');
       body.className = 'opp-modal-body';
 
       const panes = {};
       const tabBtns = [];
+      let nekoSlotEl = null;
 
       const ensureNekoSettingsRendered = () => {
-        if (!panes.nekoPet) return;
+        if (!nekoSlotEl) return;
         const nekoMod = G.__agPrismNekoSettingsUi || (typeof window !== 'undefined' ? window.__agPrismNekoSettingsUi : null);
         if (!nekoMod || typeof nekoMod.render !== 'function') return;
         if (!nekoSettingsCtrl) {
-          nekoSettingsCtrl = nekoMod.render(panes.nekoPet, {
+          nekoSettingsCtrl = nekoMod.render(nekoSlotEl, {
             doc,
             win: G,
             cfg,
@@ -1113,35 +1144,35 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         body.appendChild(pane);
       }
 
-      // Tab 1: Appearance & Optics
+      // Tab 1: Appearance & Motion
       {
         const p = panes.appearance;
         const secTheme = doc.createElement('div');
         secTheme.className = 'opp-sec';
         const st = doc.createElement('div');
         st.className = 'opp-sec-title';
-        st.textContent = '深空黑曜主题与亮暗配对';
+        st.textContent = '主题与语言';
         secTheme.appendChild(st);
-        buildSegRow(secTheme, '主色板', 'Obsidian 深空黑曜 / Warm 暖白 / 跟随宿主', 'palette', [
+        buildSegRow(secTheme, '主色板', '深空黑曜、暖雪花石或跟随宿主配色', 'palette', [
           ['obsidian', '深空黑曜'],
           ['warm', '暖雪花石'],
           ['host', '跟随宿主'],
         ]);
-        buildSegRow(secTheme, '亮暗覆盖', '配合 titlebar overlay 同步调整顶部与表面', 'themeOverride', [
+        buildSegRow(secTheme, '亮暗模式', '同步切换顶栏与主界面表面明暗', 'themeOverride', [
           ['auto', '自动'],
           ['dark', '深色'],
           ['light', '浅色'],
         ]);
-        buildSegRow(secTheme, '浅色模式预设', '浅色外观下的光学材质', 'lightPreset', [
+        buildSegRow(secTheme, '浅色材质', '浅色外观下的光学材质预设', 'lightPreset', [
           ['crystal', '日间水晶'],
           ['alabaster', '暖白雪花石'],
         ]);
-        buildSegRow(secTheme, '界面语言 / 宿主汉化', 'Ch4 zh-CN 本地化（含 Swarm 协作面板）', 'hostLocalization', [
+        buildSegRow(secTheme, '界面汉化', '简体中文界面本地化（含多智能体协作面板）', 'hostLocalization', [
           ['auto', '自动'],
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secTheme, '目标语言', '用于宿主本地化与思考链翻译目标语种', 'language', [
+        buildSegRow(secTheme, '目标语言', '用于界面本地化与思考链翻译目标语种', 'language', [
           ['zh-CN', '简体中文'],
           ['zh-TW', '繁體中文'],
           ['en', 'English'],
@@ -1153,14 +1184,14 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secOpt.className = 'opp-sec';
         const so = doc.createElement('div');
         so.className = 'opp-sec-title';
-        so.textContent = 'Ch1 核心光学动效';
+        so.textContent = '光学与动效';
         secOpt.appendChild(so);
         buildSegRow(secOpt, '星芒亮度', '调整深色模式下棱镜光晕与星芒亮度', 'darkAura', [
           ['subtle', '柔和'],
           ['balanced', '均衡'],
           ['vivid', '璀璨'],
         ]);
-        buildSegRow(secOpt, '对话与页面星芒场', '在现有对话与设置等页面启用交互星芒波纹', 'convRipple', [
+        buildSegRow(secOpt, '页面星芒波纹', '在对话与设置等页面启用交互星芒波纹', 'convRipple', [
           ['off', '关闭'],
           ['subtle', '柔和'],
           ['medium', '标准'],
@@ -1172,7 +1203,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           ['subtle', '柔和'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secOpt, '环境光强度', '0% 可随时静默光晕层', 'ambientIntensity', [
+        buildSegRow(secOpt, '环境光强度', '设为 0% 可随时静默光晕层', 'ambientIntensity', [
           ['100', '100%'],
           ['70', '70%'],
           ['35', '35%'],
@@ -1189,84 +1220,92 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         p.appendChild(secOpt);
       }
 
-      // Tab 2: Core Components
+      // Tab 2: Workspace Enhancements
       {
         const p = panes.components;
         const secCore = doc.createElement('div');
         secCore.className = 'opp-sec';
         const sc = doc.createElement('div');
         sc.className = 'opp-sec-title';
-        sc.textContent = '工作区与模型增强组件';
+        sc.textContent = '对话与效率';
         secCore.appendChild(sc);
 
-        buildSegRow(secCore, '底栏上下文与提醒胶囊', 'Ch13 Context 上下文占比 + 报错/首字等待提醒', 'capsuleDeckEnabled', [
+        buildSegRow(secCore, '底栏状态与提醒胶囊', '输入框底部显示上下文占比、生成速度、报错等待与一键压缩', 'capsuleDeckEnabled', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        buildSegRow(secCore, '底栏缓存命中率', '在上下文胶囊内并排显示缓存命中率', 'capsuleShowCacheHit', [
+
+        const capFold = doc.createElement('details');
+        capFold.className = 'opp-fold';
+        const capSum = doc.createElement('summary');
+        capSum.className = 'opp-fold-sum';
+        capSum.textContent = '底栏显示明细与告警阈值（10 项）';
+        const capBody = doc.createElement('div');
+        capBody.className = 'opp-fold-body';
+        buildSegRow(capBody, '缓存命中率', '在上下文胶囊内并排显示缓存命中率', 'capsuleShowCacheHit', [
           [false, '精简'],
           [true, '显示'],
         ]);
-        buildSegRow(secCore, '底栏生成速度', '显示最近完成请求的 tok/s 与状态圆点', 'capsuleShowSpeed', [
+        buildSegRow(capBody, '生成速度', '显示最近完成请求的 tok/s 与状态圆点', 'capsuleShowSpeed', [
           [true, '显示'],
           [false, '隐藏'],
         ]);
-        buildSegRow(secCore, '速度状态圆点呼吸动效', '模型生成期间呼吸闪烁，完成后保持色标 15 秒', 'capsuleSpeedAnim', [
+        buildSegRow(capBody, '速度呼吸动效', '生成期间圆点呼吸闪烁，完成后保持色标 15 秒', 'capsuleSpeedAnim', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        buildSegRow(secCore, '上下文明细拆解', '浮窗显示首轮 / 读取 / 思考 / 写入四段占比', 'capsuleShowBreakdown', [
+        buildSegRow(capBody, '上下文明细拆解', '浮窗显示首轮 / 读取 / 思考 / 写入四段占比', 'capsuleShowBreakdown', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        buildSegRow(secCore, '本轮累计请求统计', '在上下文明细底部展示当前轮次累计请求与耗时', 'capsuleShowTurnMetrics', [
+        buildSegRow(capBody, '本轮累计统计', '明细底部展示当前轮次累计请求与耗时', 'capsuleShowTurnMetrics', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        buildSegRow(secCore, '缓存变黄 / 转冷阈值', '控制缓存过期提示变黄时间', 'capsuleCacheWarnMin', [
+        buildSegRow(capBody, '缓存预警阈值', '超过后提示缓存可能即将过期', 'capsuleCacheWarnMin', [
           [2, '2 分钟'],
           [3, '3 分钟'],
           [5, '5 分钟'],
         ]);
-        buildSegRow(secCore, '缓存变红提醒阈值', '超过阈值后图标标红提示缓存可能已冷', 'capsuleCacheColdMin', [
+        buildSegRow(capBody, '缓存转冷阈值', '超过后标红提示缓存可能已冷', 'capsuleCacheColdMin', [
           [4, '4 分钟'],
           [5, '5 分钟'],
           [8, '8 分钟'],
         ]);
-        buildSegRow(secCore, '上下文提醒阈值', '达到该占用率后上下文胶囊变黄提醒', 'capsuleContextWarnPct', [
+        buildSegRow(capBody, '上下文提醒阈值', '达到该占用率后胶囊变黄提醒', 'capsuleContextWarnPct', [
           [65, '65%'],
           [75, '75%'],
           [85, '85%'],
         ]);
-        buildSegRow(secCore, '上下文过载阈值', '达到该占用率后上下文胶囊标红告警', 'capsuleContextCriticalPct', [
+        buildSegRow(capBody, '上下文过载阈值', '达到该占用率后胶囊标红告警', 'capsuleContextCriticalPct', [
           [85, '85%'],
           [90, '90%'],
           [95, '95%'],
         ]);
-        buildSegRow(secCore, '首字等待提醒阈值', '首字等待超过设定秒数时显示黄色等待胶囊', 'capsuleQueueWarnSec', [
+        buildSegRow(capBody, '首字等待阈值', '超过设定秒数时显示黄色等待提醒', 'capsuleQueueWarnSec', [
           [15, '15 秒'],
           [30, '30 秒'],
           [45, '45 秒'],
           [60, '60 秒'],
         ]);
-        buildSegRow(secCore, '推理强度滑块 & Orchestrator', 'Ch14 星芒散落滑条 + 星花轨棱镜 Orchestrator（兼容 Gemini | 其他模型 标签）', 'effortSliderModule', [
+        capFold.appendChild(capSum);
+        capFold.appendChild(capBody);
+        secCore.appendChild(capFold);
+
+        buildSegRow(secCore, '推理强度滑块', '星芒散落滑条与 Orchestrator 交互开关', 'effortSliderModule', [
           ['auto', '自动'],
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secCore, '模型选择器分类标签', '在原生面板顶部嵌入「Gemini / 其他模型」分段标签', 'modelCategoryTabs', [
+        buildSegRow(secCore, '模型分类标签', '在模型面板顶部提供「Gemini / 其他模型」分段筛选', 'modelCategoryTabs', [
           [true, '开启'],
           [false, '关闭'],
         ], () => syncModelPanels());
-        buildSegRow(secCore, 'Omni 文件检视台', 'Ch2 侧边/浮窗文件直览', 'omniModule', [
+        buildSegRow(secCore, '文件跳转与工作台联动', '聊天路径点击、右键菜单与原位图表放大，统一跳转右侧「文件工作台」', 'omniModule', [
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secCore, '行内 Diff 预览', 'Ch6 对话内代码修改对比预览', 'inlineDiffEnabled', [
-          [true, '开启'],
-          [false, '关闭'],
-        ]);
-        buildSegRow(secCore, 'Ch27 对话书签 (Alt+B)', '消息/产物/侧栏文档/划词收藏、5 色标签备注与抗漂移定位', 'bookmarksEnabled', [
+        buildSegRow(secCore, '行内代码对比', '对话中文件修改以行内 Diff 卡片直观预览', 'inlineDiffEnabled', [
           [true, '开启'],
           [false, '关闭'],
         ]);
@@ -1276,17 +1315,35 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           const left = doc.createElement('div');
           const lbl = doc.createElement('div');
           lbl.className = 'opp-row-lbl';
-          lbl.textContent = '书签抽屉快捷入口';
+          lbl.textContent = '对话书签 (Alt+B)';
           const d = doc.createElement('div');
           d.className = 'opp-row-desc';
-          d.textContent = '按 Alt+B 或点击右侧按钮立即打开悬浮书签抽屉';
+          d.textContent = '消息、产物、文档与划词收藏，支持 5 色标签备注与抗漂移定位';
           left.appendChild(lbl);
           left.appendChild(d);
+          const actions = doc.createElement('div');
+          actions.className = 'opp-row-actions';
+          const seg = doc.createElement('div');
+          seg.className = 'opp-seg';
+          const bmBtns = [[true, '开启'], [false, '关闭']].map(([val, label]) => {
+            const b = doc.createElement('button');
+            b.type = 'button';
+            b.className = 'opp-seg-btn';
+            b.textContent = label;
+            b.setAttribute('data-val', String(val));
+            b.addEventListener('click', () => { saveSetting('bookmarksEnabled', val); syncAllSegs(); });
+            seg.appendChild(b);
+            return { btn: b, val };
+          });
+          segControllers.push(() => {
+            const cur = cfg.bookmarksEnabled;
+            for (const it of bmBtns) it.btn.setAttribute('data-active', it.val === cur ? '1' : '0');
+          });
           const openBmBtn = doc.createElement('button');
           openBmBtn.type = 'button';
           openBmBtn.className = 'opp-btn';
           openBmBtn.setAttribute('data-opp-open-bookmarks', '1');
-          openBmBtn.textContent = '打开书签抽屉';
+          openBmBtn.textContent = '打开抽屉';
           openBmBtn.addEventListener('click', () => {
             closeModal();
             try {
@@ -1294,8 +1351,10 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
               bm?.openDrawer?.();
             } catch {}
           });
+          actions.appendChild(seg);
+          actions.appendChild(openBmBtn);
           bmRow.appendChild(left);
-          bmRow.appendChild(openBmBtn);
+          bmRow.appendChild(actions);
           secCore.appendChild(bmRow);
         }
         p.appendChild(secCore);
@@ -1304,109 +1363,63 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secSidebar.className = 'opp-sec';
         const ss = doc.createElement('div');
         ss.className = 'opp-sec-title';
-        ss.textContent = '左右侧边栏优化（Ch15 / Ch17 / Ch18）';
+        ss.textContent = '侧边栏布局';
         secSidebar.appendChild(ss);
-        buildSegRow(secSidebar, '左侧栏主题美化', 'Obsidian 侧栏表面、滚动条与选中指示优化', 'sidebarRestyle', [
+        buildSegRow(secSidebar, '左侧栏主题美化', '侧栏表面、滚动条与选中指示统一重塑', 'sidebarRestyle', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        {
-          const glassRow = doc.createElement('div');
-          glassRow.className = 'opp-row';
-          const left = doc.createElement('div');
-          const lbl = doc.createElement('div');
-          lbl.className = 'opp-row-lbl';
-          lbl.textContent = '12 区域液态玻璃体系';
-          const d = doc.createElement('div');
-          d.className = 'opp-row-desc';
-          d.textContent = '已升级为 agy-wallpaper-prism 12 区域玻璃化引擎与透明化容器';
-          left.appendChild(lbl);
-          left.appendChild(d);
-          const goBtn = doc.createElement('button');
-          goBtn.type = 'button';
-          goBtn.className = 'opp-btn';
-          goBtn.setAttribute('data-opp-goto-glass12', '1');
-          goBtn.textContent = '前往「液态玻璃」精调 →';
-          goBtn.addEventListener('click', () => switchTab('glass12'));
-          glassRow.appendChild(left);
-          glassRow.appendChild(goBtn);
-          secSidebar.appendChild(glassRow);
-        }
         buildSegRow(secSidebar, '左侧栏紧凑密度', '高密度紧凑显示更多项目与会话行', 'sidebarCompact', [
           [true, '紧凑'],
           [false, '标准'],
         ]);
-        buildSegRow(secSidebar, '左侧导航折叠收纳', 'Ch15 自动折叠多余顶栏导航按钮', 'sidebarNavFold', [
+        buildSegRow(secSidebar, '顶部导航折叠收纳', '自动收纳多余顶栏导航按钮', 'sidebarNavFold', [
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secSidebar, '左侧会话自动分组', 'Ch17 按「已置顶 → 项目文件夹名称 → 非项目对话」分区排列', 'sidebarFolderGroups', [
+        buildSegRow(secSidebar, '左侧会话自动分组', '按「已置顶 → 项目文件夹名称 → 非项目对话」分区排列', 'sidebarFolderGroups', [
           [true, '开启'],
           [false, '关闭'],
         ]);
-        buildSegRow(secSidebar, '左侧项目分区目录', 'Ch17 自定义分区 → 项目 → 会话目录树（开启并建分区后覆盖自动分组）', 'projectPartitions', [
+        buildSegRow(secSidebar, '项目分区目录', '自定义分区 → 项目 → 会话目录树（建分区后覆盖自动分组）', 'projectPartitions', [
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secSidebar, '右侧栏垂直标签页', 'Ch18 右侧辅助面板竖排标签栏与拖拽调节', 'sidePanelVerticalTabs', [
+        buildSegRow(secSidebar, '右侧栏垂直标签页', '右侧辅助面板竖排标签栏与拖拽调节', 'sidePanelVerticalTabs', [
           ['on', '开启'],
           ['off', '关闭'],
         ]);
+        {
+          const linkBar = doc.createElement('div');
+          linkBar.className = 'opp-link-bar';
+          const txt = doc.createElement('span');
+          txt.textContent = '想单独调节各区域的通透度、模糊与圆角？';
+          const goBtn = doc.createElement('button');
+          goBtn.type = 'button';
+          goBtn.className = 'opp-btn opp-btn-primary';
+          goBtn.setAttribute('data-opp-goto-glass12', '1');
+          goBtn.textContent = '前往「液态玻璃」精调 →';
+          goBtn.addEventListener('click', () => switchTab('glass12'));
+          linkBar.appendChild(txt);
+          linkBar.appendChild(goBtn);
+          secSidebar.appendChild(linkBar);
+        }
         p.appendChild(secSidebar);
-
-        const secPet = doc.createElement('div');
-        secPet.className = 'opp-sec';
-        const sp = doc.createElement('div');
-        sp.className = 'opp-sec-title';
-        sp.textContent = '停靠版哈基米桌宠（与 hagemi / neko 共存）';
-        secPet.appendChild(sp);
-
-        buildSegRow(secPet, '停靠装扮模式', '始终停靠在输入框上方，不修改 app.asar', 'hakimiPetMode', [
-          ['dynamic', '动态哈基米'],
-          ['kanagawa', '神奈川'],
-          ['claude', '暖金'],
-          ['everforest', '森绿'],
-          ['off', '关闭'],
-        ], () => {
-          hakimiCollapsed = false;
-          void syncHakimiStage();
-        });
-
-        const restoreRow = doc.createElement('div');
-        restoreRow.className = 'opp-row';
-        const rLbl = doc.createElement('div');
-        rLbl.className = 'opp-row-desc';
-        rLbl.textContent = '提示：左键点击哈基米可互动说话，双击打盹，右键收起为角落小胶囊。';
-        const rBtn = doc.createElement('button');
-        rBtn.type = 'button';
-        rBtn.className = 'opp-btn';
-        rBtn.textContent = '重置显示位置';
-        rBtn.addEventListener('click', () => {
-          hakimiCollapsed = false;
-          hakimiSleepy = false;
-          void syncHakimiStage();
-        });
-        restoreRow.appendChild(rLbl);
-        restoreRow.appendChild(rBtn);
-        secPet.appendChild(restoreRow);
-
-        buildSegRow(secPet, 'Ch28 Gemini 娘 720p 桌宠', '106 款 720p 透明动画、6 态 AI 工作联动与节日装扮（右键宠物切动作/偏好，可与哈基米/猫娘独立共存）', 'geminiPetEnabled', [
-          [true, '开启'],
-          [false, '关闭'],
-        ]);
-        p.appendChild(secPet);
 
         const secSplash = doc.createElement('div');
         secSplash.className = 'opp-sec';
-        const ssp = doc.createElement('div');
-        ssp.className = 'opp-sec-title';
-        ssp.textContent = '破界启动器（无音乐版）';
-        secSplash.appendChild(ssp);
+        const splashFold = doc.createElement('details');
+        splashFold.className = 'opp-fold';
+        const splashSum = doc.createElement('summary');
+        splashSum.className = 'opp-fold-sum';
+        splashSum.textContent = '破界启动器（静音预览与桌面快捷方式）';
+        const splashBody = doc.createElement('div');
+        splashBody.className = 'opp-fold-body';
 
         splashInfoEl = doc.createElement('div');
         splashInfoEl.className = 'opp-row-desc';
         splashInfoEl.textContent = '正在读取本地启动器路径与状态…';
-        secSplash.appendChild(splashInfoEl);
+        splashBody.appendChild(splashInfoEl);
 
         const splashBtnsRow = doc.createElement('div');
         splashBtnsRow.className = 'opp-weather-city-row';
@@ -1420,15 +1433,15 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           void refreshSplashStatusInModal();
         };
         const splashActions = [
-          ['preview', '预览破界动画', '正在启动静音破界动画预览…', '已启动破界动画预览（无音乐，按 ESC 或双击跳过）', 8000],
-          ['install-shortcut', '安装桌面快捷方式', '正在安装桌面快捷方式…', '已安装桌面快捷方式「Antigravity 炫酷启动」', 22000],
-          ['uninstall-shortcut', '卸载快捷方式', '正在移除桌面快捷方式…', '已移除桌面快捷方式', 22000],
-          ['open-folder', '打开启动器目录', '正在打开启动器目录…', '已打开启动器目录', 8000],
+          ['preview', '预览破界动画', '正在启动静音破界动画预览…', '已启动破界动画预览（无音乐，按 ESC 或双击跳过）', 8000, 'opp-btn opp-btn-primary'],
+          ['install-shortcut', '安装桌面快捷方式', '正在安装桌面快捷方式…', '已安装桌面快捷方式「Antigravity 炫酷启动」', 22000, 'opp-btn'],
+          ['uninstall-shortcut', '卸载快捷方式', '正在移除桌面快捷方式…', '已移除桌面快捷方式', 22000, 'opp-btn opp-btn-danger'],
+          ['open-folder', '打开目录', '正在打开启动器目录…', '已打开启动器目录', 8000, 'opp-btn'],
         ];
-        for (const [subAct, btnTxt, pendTxt, doneTxt, tMs] of splashActions) {
+        for (const [subAct, btnTxt, pendTxt, doneTxt, tMs, cls] of splashActions) {
           const b = doc.createElement('button');
           b.type = 'button';
-          b.className = 'opp-btn';
+          b.className = cls;
           b.setAttribute('data-opp-splash-act', subAct);
           b.textContent = btnTxt;
           b.addEventListener('click', () => {
@@ -1436,12 +1449,15 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           });
           splashBtnsRow.appendChild(b);
         }
-        secSplash.appendChild(splashBtnsRow);
+        splashBody.appendChild(splashBtnsRow);
 
         splashFeedbackEl = doc.createElement('div');
         splashFeedbackEl.className = 'opp-row-desc';
-        splashFeedbackEl.textContent = '保留 --remote-debugging-port=0 调试参数，不自动写入桌面，可按需手动安装/卸载快捷方式。';
-        secSplash.appendChild(splashFeedbackEl);
+        splashFeedbackEl.textContent = '保留 --remote-debugging-port=0 调试参数，不自动写入桌面，可按需手动管理。';
+        splashBody.appendChild(splashFeedbackEl);
+        splashFold.appendChild(splashSum);
+        splashFold.appendChild(splashBody);
+        secSplash.appendChild(splashFold);
         p.appendChild(secSplash);
       }
 
@@ -1452,14 +1468,14 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secW.className = 'opp-sec';
         const sw = doc.createElement('div');
         sw.className = 'opp-sec-title';
-        sw.textContent = '顶部天气胶囊（支持自定义城市与今/明预报）';
+        sw.textContent = '顶部天气胶囊';
         secW.appendChild(sw);
 
         buildSegRow(secW, '顶部天气显示', '在顶部菜单栏显示天气胶囊', 'showWeather', [
           [true, '开启'],
           [false, '关闭'],
         ], () => formatWeatherButton());
-        buildSegRow(secW, '预报日期视图', '也可直接左键点击顶部天气胶囊切换', 'weatherDay', [
+        buildSegRow(secW, '预报日期视图', '也可直接点击顶部天气胶囊切换今/明', 'weatherDay', [
           ['today', '今天'],
           ['tomorrow', '明天'],
         ], (val) => {
@@ -1477,7 +1493,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         cityInputEl.value = String(cfg.weatherCity || weatherState.city || '西安');
         const applyCityBtn = doc.createElement('button');
         applyCityBtn.type = 'button';
-        applyCityBtn.className = 'opp-btn';
+        applyCityBtn.className = 'opp-btn opp-btn-primary';
         applyCityBtn.textContent = '应用并刷新';
         const applyCity = () => {
           const val = String(cityInputEl.value || '').trim() || '西安';
@@ -1518,10 +1534,10 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secT.className = 'opp-sec';
         const st = doc.createElement('div');
         st.className = 'opp-sec-title';
-        st.textContent = '思考链、会话标题与「正在探索」工具摘要翻译';
+        st.textContent = '思考链与标题翻译';
         secT.appendChild(st);
 
-        buildSegRow(secT, '思考链转译模式', '上游最新版转译引擎（免费机翻 / OpenAI 兼容 AI 润色）', 'thoughtTranslate', [
+        buildSegRow(secT, '转译模式', '支持免费机翻或 OpenAI 兼容 AI 润色', 'thoughtTranslate', [
           ['ai', 'AI 润色'],
           ['machine', '免费机翻'],
           ['off', '关闭'],
@@ -1600,7 +1616,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secGlobal.className = 'opp-sec';
         const sgTitle = doc.createElement('div');
         sgTitle.className = 'opp-sec-title';
-        sgTitle.textContent = '12 区域液态玻璃总控与场景预设（agy-wallpaper-prism）';
+        sgTitle.textContent = '场景预设与全局材质';
         secGlobal.appendChild(sgTitle);
 
         const uiUpdaters = [];
@@ -1744,9 +1760,9 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         );
         mkSegRowCustom(
           secGlobal,
-          '高光边框与投影',
-          '控制玻璃边缘高光与景深阴影',
-          [['on', '边框开启'], ['subtle', '柔和边框'], ['off', '无边框']],
+          '高光边框',
+          '控制玻璃边缘高光细线风格',
+          [['on', '开启'], ['subtle', '柔和'], ['off', '无边框']],
           () => glassCfg.borders || 'on',
           (val) => applyGlass12Now({ ...glassCfg, borders: val }, { persist: true })
         );
@@ -1811,7 +1827,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         secRegions.className = 'opp-sec';
         const srTitle = doc.createElement('div');
         srTitle.className = 'opp-sec-title';
-        srTitle.textContent = '12 区域独立精调面板';
+        srTitle.textContent = '12 区域独立精调';
         secRegions.appendChild(srTitle);
 
         const groupsWrap = doc.createElement('div');
@@ -1901,7 +1917,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         const getReg = () => glassCfg.regions?.[selectedGlassRegion] || {};
         const getRegMeta = () => REGION_META[selectedGlassRegion] || { label: selectedGlassRegion, minOpacity: 0, maxOpacity: 0.98 };
         uiUpdaters.push(() => {
-          inspTitle.textContent = `当前精调：${getRegMeta().label} (${selectedGlassRegion})`;
+          inspTitle.textContent = `当前精调：${getRegMeta().label}`;
         });
 
         mkSegRowCustom(
@@ -2040,6 +2056,57 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           }
         };
         syncGlass12Ui();
+      }
+
+      // Tab 5: Companion Pets (Unified: Hakimi + Gemini-chan + Floating Neko)
+      {
+        const p = panes.nekoPet;
+        const secPet = doc.createElement('div');
+        secPet.className = 'opp-sec';
+        const sp = doc.createElement('div');
+        sp.className = 'opp-sec-title';
+        sp.textContent = '桌宠总览';
+        secPet.appendChild(sp);
+
+        buildSegRow(secPet, '停靠哈基米', '停靠在输入框上方，左键互动、双击打盹、右键收起为角落胶囊', 'hakimiPetMode', [
+          ['dynamic', '动态'],
+          ['kanagawa', '神奈川'],
+          ['claude', '暖金'],
+          ['everforest', '森绿'],
+          ['off', '关闭'],
+        ], () => {
+          hakimiCollapsed = false;
+          void syncHakimiStage();
+        });
+
+        const restoreRow = doc.createElement('div');
+        restoreRow.className = 'opp-row';
+        const rLbl = doc.createElement('div');
+        rLbl.className = 'opp-row-desc';
+        rLbl.textContent = '三只桌宠彼此独立共存；若哈基米被收起或遮挡，可一键复位。';
+        const rBtn = doc.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'opp-btn';
+        rBtn.textContent = '重置哈基米位置';
+        rBtn.addEventListener('click', () => {
+          hakimiCollapsed = false;
+          hakimiSleepy = false;
+          void syncHakimiStage();
+        });
+        restoreRow.appendChild(rLbl);
+        restoreRow.appendChild(rBtn);
+        secPet.appendChild(restoreRow);
+
+        buildSegRow(secPet, 'Gemini 娘 720p 桌宠', '106 款透明动画与 6 态工作联动，右键宠物切换动作与装扮', 'geminiPetEnabled', [
+          [true, '开启'],
+          [false, '关闭'],
+        ]);
+        p.appendChild(secPet);
+
+        nekoSlotEl = doc.createElement('div');
+        nekoSlotEl.id = 'opp-neko-slot';
+        nekoSlotEl.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+        p.appendChild(nekoSlotEl);
       }
 
       nekoToastEl = doc.createElement('div');

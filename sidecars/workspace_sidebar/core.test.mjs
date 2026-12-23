@@ -36,6 +36,33 @@ import {
   searchWorkspace,
 } from './core.mjs';
 
+const IS_WIN = process.platform === 'win32';
+const SYMLINK_SKIP_REASON = 'Windows 非管理员环境不支持创建符号链接';
+
+/** 探测当前进程是否具备创建符号链接的权限。 */
+function canCreateSymlink() {
+  let probeDir = '';
+  try {
+    probeDir = mkdtempSync(join(tmpdir(), 'agy-sidebar-symlink-probe-'));
+    const target = join(probeDir, 'target.txt');
+    const link = join(probeDir, 'link.txt');
+    writeFileSync(target, 'ok', 'utf-8');
+    symlinkSync(target, link);
+    return true;
+  } catch (err) {
+    if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+      return false;
+    }
+    return false;
+  } finally {
+    if (probeDir) {
+      rmSync(probeDir, { recursive: true, force: true });
+    }
+  }
+}
+
+const CAN_SYMLINK = canCreateSymlink();
+
 /** 创建隔离临时目录并在回调结束后彻底清理。 */
 function withTempDir(fn) {
   const dir = mkdtempSync(join(tmpdir(), 'agy-sidebar-test-'));
@@ -46,15 +73,19 @@ function withTempDir(fn) {
   }
 }
 
-/** 临时替换 HOME 环境变量以安全测试敏感目录规则（绝不触碰真实主目录）。 */
+/** 临时替换 HOME / USERPROFILE 环境变量以安全测试敏感目录规则（绝不触碰真实主目录）。 */
 function withFakeHome(fakeHome, fn) {
   const prevHome = process.env.HOME;
+  const prevUserProfile = process.env.USERPROFILE;
   process.env.HOME = fakeHome;
+  process.env.USERPROFILE = fakeHome;
   try {
     return fn();
   } finally {
     if (prevHome === undefined) delete process.env.HOME;
     else process.env.HOME = prevHome;
+    if (prevUserProfile === undefined) delete process.env.USERPROFILE;
+    else process.env.USERPROFILE = prevUserProfile;
   }
 }
 
@@ -89,7 +120,7 @@ describe('resolveInsideRoot 与路径安全校验', () => {
     });
   });
 
-  it('3. 拦截软链接父目录写入逃逸与悬空软链接逃逸', () => {
+  it('3. 拦截软链接父目录写入逃逸与悬空软链接逃逸', { skip: !CAN_SYMLINK ? SYMLINK_SKIP_REASON : false }, () => {
     withTempDir((tmp) => {
       const root = join(tmp, 'workspace');
       const outsideDir = join(tmp, 'outside');
@@ -136,7 +167,9 @@ describe('resolveInsideRoot 与路径安全校验', () => {
       }
 
       const aliasToSsh = join(tmp, 'alias-ssh');
-      symlinkSync(join(fakeHome, '.ssh'), aliasToSsh);
+      if (CAN_SYMLINK) {
+        symlinkSync(join(fakeHome, '.ssh'), aliasToSsh);
+      }
 
       withFakeHome(fakeHome, () => {
         for (const rel of sensitiveEntries) {
@@ -146,7 +179,9 @@ describe('resolveInsideRoot 与路径安全校验', () => {
             assert.equal(isSensitiveRoot(join(full, 'child.txt')), true, `应拦截敏感子路径: ${rel}/child.txt`);
           }
         }
-        assert.equal(isSensitiveRoot(aliasToSsh), true, '应拦截指向敏感目录的软链接');
+        if (CAN_SYMLINK) {
+          assert.equal(isSensitiveRoot(aliasToSsh), true, '应拦截指向敏感目录的软链接');
+        }
         assert.equal(isSensitiveRoot(join(fakeHome, 'projects', 'demo')), false);
       });
     });
@@ -203,25 +238,31 @@ describe('atomicWriteTextFile 原子写入与软链接防护', () => {
     withTempDir((tmp) => {
       const filePath = join(tmp, 'script.sh');
       writeFileSync(filePath, '#!/bin/sh\necho old\n', 'utf-8');
-      chmodSync(filePath, 0o755);
+      if (!IS_WIN) {
+        chmodSync(filePath, 0o755);
+      }
 
       atomicWriteTextFile(filePath, '#!/bin/sh\necho new\n', { allowedRoot: tmp });
 
       assert.equal(readFileSync(filePath, 'utf-8'), '#!/bin/sh\necho new\n');
-      assert.equal(statSync(filePath).mode & 0o777, 0o755);
+      if (!IS_WIN) {
+        assert.equal(statSync(filePath).mode & 0o777, 0o755);
+      }
       const entries = readdirSync(tmp);
       assert.deepEqual(entries, ['script.sh']);
 
-      // 校验组写权限 0o664 在常见 umask 0o022 下同样被完整保留
-      const configPath = join(tmp, 'shared.cfg');
-      writeFileSync(configPath, 'a=1\n', 'utf-8');
-      chmodSync(configPath, 0o664);
-      atomicWriteTextFile(configPath, 'a=2\n', { allowedRoot: tmp });
-      assert.equal(statSync(configPath).mode & 0o777, 0o664);
+      // 校验组写权限 0o664 在常见 umask 0o022 下同样被完整保留（仅限 POSIX 文件系统）
+      if (!IS_WIN) {
+        const configPath = join(tmp, 'shared.cfg');
+        writeFileSync(configPath, 'a=1\n', 'utf-8');
+        chmodSync(configPath, 0o664);
+        atomicWriteTextFile(configPath, 'a=2\n', { allowedRoot: tmp });
+        assert.equal(statSync(configPath).mode & 0o777, 0o664);
+      }
     });
   });
 
-  it('8. 拦截指向工作区外的软链接写入逃逸，并放行工作区内合法软链接', () => {
+  it('8. 拦截指向工作区外的软链接写入逃逸，并放行工作区内合法软链接', { skip: !CAN_SYMLINK ? SYMLINK_SKIP_REASON : false }, () => {
     withTempDir((tmp) => {
       const root = join(tmp, 'workspace');
       const outside = join(tmp, 'outside');

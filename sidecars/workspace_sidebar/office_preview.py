@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""解析 Office 文档（.docx / .xlsx / .pptx）为结构化 JSON，供 Better Sidebar 预览使用。"""
+"""解析 Office 文档（.docx / .xlsx / .xlsm / .xls / .pptx）为结构化 JSON，供 Better Sidebar 预览使用。"""
 
 import json
 import os
 import sys
+
+
+def _configure_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
 
 
 def parse_docx(file_path: str) -> dict:
@@ -89,6 +98,72 @@ def parse_xlsx(file_path: str) -> dict:
     return {"format": "xlsx", "sheets": sheets, "totalSheets": len(wb.sheetnames)}
 
 
+def _format_xls_cell(xlrd_mod, wb, cell) -> str:
+    ctype = cell.ctype
+    val = cell.value
+    if ctype in (xlrd_mod.XL_CELL_EMPTY, xlrd_mod.XL_CELL_BLANK):
+        return ""
+    if ctype == xlrd_mod.XL_CELL_DATE:
+        try:
+            dt = xlrd_mod.xldate_as_datetime(val, wb.datemode)
+            if dt.hour == 0 and dt.minute == 0 and dt.second == 0 and dt.microsecond == 0:
+                return dt.strftime("%Y-%m-%d")
+            return dt.strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            return str(val)
+    if ctype == xlrd_mod.XL_CELL_BOOLEAN:
+        return "TRUE" if val else "FALSE"
+    if ctype == xlrd_mod.XL_CELL_ERROR:
+        return xlrd_mod.error_text_from_code.get(val, "#ERR")
+    if isinstance(val, float) and val.is_integer():
+        return str(int(val))
+    return "" if val is None else str(val)
+
+
+def parse_xls(file_path: str) -> dict:
+    """读取老版 Excel (.xls) 工作簿的工作表名称与前 150 行数据。"""
+    try:
+        import xlrd
+    except ImportError:
+        return {"error": "缺少 xlrd 依赖，请安装 xlrd>=2.0.1 以预览 .xls 文件"}
+
+    try:
+        wb = xlrd.open_workbook(file_path, on_demand=True)
+    except Exception:
+        wb = xlrd.open_workbook(file_path)
+
+    sheets = []
+    max_sheets = 12
+    max_rows = 150
+    max_cols = 40
+
+    try:
+        for idx in range(min(wb.nsheets, max_sheets)):
+            ws = wb.sheet_by_index(idx)
+            row_limit = min(ws.nrows, max_rows)
+            col_limit = min(ws.ncols, max_cols)
+            rows = []
+            for r_idx in range(row_limit):
+                formatted = [_format_xls_cell(xlrd, wb, ws.cell(r_idx, c_idx)) for c_idx in range(col_limit)]
+                rows.append(formatted)
+            while rows and all(cell == "" for cell in rows[-1]):
+                rows.pop()
+            sheets.append({
+                "name": ws.name,
+                "rows": rows,
+                "maxRow": ws.nrows,
+                "maxCol": ws.ncols,
+                "truncated": ws.nrows > max_rows,
+            })
+        return {"format": "xlsx", "sheets": sheets, "totalSheets": wb.nsheets}
+    finally:
+        if hasattr(wb, "release_resources"):
+            try:
+                wb.release_resources()
+            except Exception:
+                pass
+
+
 def parse_pptx(file_path: str) -> dict:
     """提取 PowerPoint 每页幻灯片的标题、文本、表格与备注。"""
     from pptx import Presentation
@@ -143,6 +218,7 @@ def parse_pptx(file_path: str) -> dict:
 
 
 def main() -> None:
+    _configure_utf8_stdio()
     if len(sys.argv) < 2:
         print(json.dumps({"error": "缺少文件路径参数"}, ensure_ascii=False))
         sys.exit(1)
@@ -154,6 +230,8 @@ def main() -> None:
             result = parse_docx(target)
         elif ext in (".xlsx", ".xlsm"):
             result = parse_xlsx(target)
+        elif ext == ".xls":
+            result = parse_xls(target)
         elif ext == ".pptx":
             result = parse_pptx(target)
         else:

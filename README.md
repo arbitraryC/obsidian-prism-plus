@@ -5,7 +5,7 @@
     <strong>Deep Space Obsidian 光学主题 · 12 区域液态玻璃 · Capsule 上下文遥测 · 星芒散落推理滑条 · 中文全量本地化</strong>
   </p>
   <p>
-    <code>v2.0.0</code> · <code>GPL-3.0-only</code> · <code>Node.js &gt;= 22.0.0</code> · <strong>Zero-ASAR 零宿主侵入</strong>
+    <code>v2.1.0</code> · <code>GPL-3.0-only</code> · <code>Node.js &gt;= 22.0.0</code> · <strong>Zero-ASAR 零宿主侵入</strong>
   </p>
 </div>
 
@@ -17,10 +17,11 @@
 - **12 区域液态玻璃体系**：内置 5 大场景预设（`crisp` / `crystal` / `islands` / `focus` / `eco`）、4 种侧栏列表样式与 12 区域独立 9 维光学精调面板，外层容器镂空并通过 `::before` 折射载体渲染。
 - **顶栏一体化胶囊**：在顶栏集成 `Obsidian+` 控制台入口与 Open-Meteo 天气胶囊，支持自定义城市与「今天 / 明天」预报一键切换。
 - **底栏 Capsule 遥测、一键压缩与星芒推理滑条**：通过 Node 内置 `node:sqlite` 只读解析会话数据库，提供上下文占比 / 4 列分项明细 / 缓存命中与报错等待提醒胶囊；新增底栏 `⚡ 压缩` 按钮与浮层双动作按钮（支持安全触发原生 `/compact` 芯片或仅填入前缀）；全模型支持「星芒散落」推理滑条与 `✦ Orchestrator` 交互开关。
-- **右侧栏文件工作台（Better Sidebar Sidecar）**：内建第二个原生 Sidecar（`obsidian-prism-plus/workspace_sidebar`），提供工作区文件树、`git status` 中文路径监控、带行号在线代码编辑、离线 Markdown / KaTeX / SVG / HTML / CSV 预览，以及安装可选 Python 依赖后的 PDF / Office（`.docx`/`.xlsx`/`.pptx`）/ 科研图像预览。
+- **右侧栏文件工作台（Better Sidebar Sidecar）**：内建第二个原生 Sidecar（`obsidian-prism-plus/workspace_sidebar`），作为统一文件检视台提供工作区文件树、`git status` 中文路径监控、带行号在线代码编辑与 `#L10-L20` 行号跳转高亮、离线 Markdown / KaTeX / Mermaid / SVG / HTML / CSV 预览、`.ttf/.otf/.woff/.woff2` 字体样本预览，以及修复 Windows UTF-8 编码并支持老版 `.xls` 的 PDF / Office（`.docx`/`.xlsx`/`.xlsm`/`.xls`/`.pptx`）/ 科研图像预览。
 - **左右侧边栏增强**：左侧栏支持 `已置顶 → 项目文件夹名称 → 非项目对话` 三级自动分组与自定义分区目录树；右侧辅助面板提供垂直标签条与可拖拽分隔条。
 - **宿主本地化与思维链翻译**：面向宿主主界面、Swarm 协作面板与 Electron 原生右键菜单（React Fiber 捕获替换）提供 `zh-CN` 增量汉化，并可选开启思维链/标题/工具摘要翻译引擎。
-- **Omni 检视台与行内 Diff**：支持代码跳转、Artifact 预览与对话流中的文件变更行内 Diff 卡片。
+- **Omni 轻量桥接与行内 Diff**：Ch2 已瘦身为超轻量桥接层（`~29 KB`），负责将聊天 `file://`/路径、`button[title]` 链接、高亮裸路径、React Fiber 不支持文件面板与右键菜单统一路由至右侧「文件工作台」，保留聊天内原位 Mermaid `⤢` 放大预览与对话流中的行内 Diff 卡片。
+- **全新精简设置控制台（`Alt+Shift+T`）**：重组为「外观与动效 · 工作区增强 · 液态玻璃 · 翻译与天气 · 伴侣桌宠」五大均衡页签，去除全部内部 `Chxx` 编号与重复条目，低频底栏阈值与破界启动器改为折叠抽屉，三只伴侣桌宠集中统一管理。
 - **对话书签与悬浮抽屉（`Alt+B`）**：支持消息、产物卡片、侧栏文档与划词 4 入口收藏，提供 5 色标签备注、抗长历史滚动漂移定位、引用回填及 Markdown / JSON 导出。
 - **伴侣挂件与模型分类**：内置贴合输入框的嵌入式哈基米宠物（4 套皮肤）、右下角悬浮猫娘挂件（`Ch26`）、106 款 720p 透明动画 Gemini 娘桌宠（`Ch28`，默认与哈基米/猫娘独立共存），以及原生模型面板 `Gemini | 其他模型` 双标签分类。
 - **静默版破界启动器（`splash-launcher/`）**：无音频版原生 x64 WPF 60fps 启动器，默认透传 `--remote-debugging-port=0` 保障 CDP 调试通道挂载。

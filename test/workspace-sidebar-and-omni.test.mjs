@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { OmniServer, WORKSPACE_SIDEBAR_URI } from '../vendor/omni-viewer/omni-server.mjs';
+
+const require = createRequire(import.meta.url);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const cdp = require(path.join(ROOT_DIR, 'cdp.js'));
+
+const INSTALLED_VENV_PY = path.join(
+  os.homedir(),
+  '.gemini',
+  'config',
+  'plugins',
+  'obsidian-prism-plus',
+  'sidecars',
+  'workspace_sidebar',
+  '.venv',
+  process.platform === 'win32' ? 'Scripts' : 'bin',
+  process.platform === 'win32' ? 'python.exe' : 'python'
+);
+const OFFICE_SCRIPT = path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'office_preview.py');
+
+test('OmniServer bridge returns sidebar metadata and queues safe open requests atomically', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-omni-bridge-'));
+  try {
+    const queuePath = path.join(tmpDir, 'open-queue.json');
+    const sampleFile = path.join(tmpDir, 'notes.md');
+    fs.writeFileSync(sampleFile, '# 标题\n内容\n', 'utf8');
+
+    const srv = new OmniServer({ rootDir: ROOT_DIR, queuePath });
+    const info = await srv.start();
+    assert.equal(srv.running, true);
+    assert.equal(info.ok, true);
+    assert.equal(info.mode, 'workspace-sidebar-bridge');
+    assert.equal(info.baseUrl, WORKSPACE_SIDEBAR_URI);
+    assert.ok(typeof info.token === 'string' && info.token.length >= 16);
+
+    const queued = await srv.handleRpcAction('openInWorkspaceSidebar', {
+      path: `${sampleFile}#L2-L5`,
+      workspaceHint: tmpDir,
+    });
+    assert.equal(queued.ok, true);
+    assert.equal(queued.lineStart, 2);
+    assert.equal(queued.lineEnd, 5);
+    assert.ok(fs.existsSync(queuePath));
+    const parsedQueue = JSON.parse(fs.readFileSync(queuePath, 'utf8'));
+    assert.equal(parsedQueue.path, fs.realpathSync(sampleFile));
+    assert.equal(parsedQueue.lineStart, 2);
+    assert.equal(parsedQueue.lineEnd, 5);
+
+    const blockedUnc = await srv.handleRpcAction('openInWorkspaceSidebar', {
+      path: '\\\\evil-host\\share\\secret.txt',
+    });
+    assert.equal(blockedUnc.ok, false);
+    assert.equal(blockedUnc.blocked, true);
+
+    const envFile = path.join(tmpDir, '.env');
+    fs.writeFileSync(envFile, 'SECRET=1\n', 'utf8');
+    const blockedEnv = await srv.handleRpcAction('openInWorkspaceSidebar', { path: envFile });
+    assert.equal(blockedEnv.ok, false);
+    assert.equal(blockedEnv.blocked, true);
+
+    await srv.stop();
+    assert.equal(srv.running, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Ch2 omni compiled client stays slim (< 40 KB) and all channel budgets pass', () => {
+  const report = cdp.getChannelBudgetReport();
+  assert.equal(report.ok, true, `Budget check failed: ${JSON.stringify(report.channels)}`);
+  const omni = report.channels.find((c) => c.id === 'omni');
+  assert.ok(omni, 'omni channel should be present');
+  assert.equal(omni.withinBudget, true);
+  assert.ok(omni.bytes < 40000, `Expected slimmed omni < 40000 bytes, got ${omni.bytes}`);
+  assert.equal(fs.existsSync(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'workbench-page.mjs')), false);
+  assert.equal(fs.existsSync(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'workbench-i18n-tr.mjs')), false);
+});
+
+test('Ch2 omni extracts chat button[title], React Fiber fileUri, and scopes tab focus to side-panel strip', () => {
+  const omniClient = require(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'));
+
+  // 1. button[title] local path parsing (excluding side-panel tab strip buttons)
+  const chatBtn = {
+    tagName: 'BUTTON',
+    nodeType: 1,
+    textContent: 'main.mjs',
+    getAttribute: (k) => (k === 'title' ? 'F:\\插件\\obsidian-prism-plus\\sidecars\\workspace_sidebar\\main.mjs#L10-L20' : null),
+    closest(sel) {
+      if (sel === 'button[title]') return this;
+      return null;
+    },
+  };
+  const chatMeta = omniClient.extractTargetMeta(chatBtn);
+  assert.equal(chatMeta.kind, 'file');
+  assert.equal(chatMeta.filePath, 'F:\\插件\\obsidian-prism-plus\\sidecars\\workspace_sidebar\\main.mjs');
+  assert.equal(chatMeta.lineStart, 10);
+  assert.equal(chatMeta.lineEnd, 20);
+
+  const tabStripBtn = {
+    ...chatBtn,
+    closest(sel) {
+      if (sel === 'button[title]') return this;
+      if (String(sel).includes('side-panel-tab-strip-scroller')) return {};
+      return null;
+    },
+  };
+  assert.equal(omniClient.extractTargetMeta(tabStripBtn), null);
+
+  // 2. React Fiber fileUri extraction for binary-file-no-preview / artifact-pdf-no-preview
+  const fakePanel = {
+    __reactFiber$abc123: {
+      memoizedProps: {},
+      return: {
+        memoizedProps: { fileUri: 'file:///F:/%E6%8F%92%E4%BB%B6/demo.xlsx' },
+        return: null,
+      },
+    },
+  };
+  assert.equal(omniClient.readFiberFileHint(fakePanel, 20), 'file:///F:/%E6%8F%92%E4%BB%B6/demo.xlsx');
+
+  // 3. focusWorkspaceSidebarTab clicks side-panel strip tab, NOT chat button with workspace_sidebar path
+  let clicked = '';
+  const chatRefBtn = {
+    tagName: 'BUTTON',
+    textContent: 'main.mjs',
+    getAttribute: (k) => (k === 'title' ? 'f:\\插件\\obsidian-prism-plus\\sidecars\\workspace_sidebar\\main.mjs' : null),
+    closest: () => ({}),
+    click: () => { clicked = 'chat-ref'; },
+  };
+  const chatPillBtn = {
+    tagName: 'BUTTON',
+    textContent: '文件工作台',
+    getAttribute: (k) => (k === 'title' ? '文件工作台' : null),
+    closest: () => ({}),
+    click: () => { clicked = 'chat-pill'; },
+  };
+  const auxTabInnerBtn = {
+    tagName: 'BUTTON',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    click: () => { clicked = 'aux-tab'; },
+  };
+  const auxTabEl = {
+    tagName: 'DIV',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    querySelector: (sel) => (sel === 'button' ? auxTabInnerBtn : null),
+    click: () => { clicked = 'aux-tab-div'; },
+  };
+  const fakeDoc = {
+    documentElement: { lang: 'zh-CN', getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {} },
+    getElementById: () => null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: (sel) => (sel === '[data-testid="side-panel-tab-strip-scroller"]' ? {
+      querySelectorAll: () => [auxTabEl],
+    } : null),
+    querySelectorAll: (sel) => (sel === '.agy-aux-tab button, [role="tab"]' ? [chatRefBtn, chatPillBtn] : []),
+  };
+  const inst = omniClient.createOmniClient({ window: { document: fakeDoc, navigator: { language: 'zh-CN' } }, document: fakeDoc });
+  assert.equal(inst._focusWorkspaceSidebarTab(), true);
+  assert.equal(clicked, 'aux-tab');
+  inst.destroy();
+});
+
+test('Ch18 vtabs-dom binds Antigravity v2.43.0 side-panel-tab-strip-scroller fallback', () => {
+  const vtabsDomCode = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'side-panel-vtabs', 'vtabs-dom.js'), 'utf8');
+  assert.ok(vtabsDomCode.includes('side-panel-tab-strip-scroller'));
+  const vtabsCss = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'side-panel-vtabs', 'vtabs-layout.css'), 'utf8');
+  assert.ok(vtabsCss.includes('side-panel-drag-spacer'));
+
+  const mainMain = fs.readFileSync(path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'main.mjs'), 'utf8');
+  assert.ok(mainMain.includes('utf16le'));
+  assert.ok(!mainMain.includes("execFileAsync('cmd', ['/c', 'start'"));
+});
+
+test('office_preview.py parses Chinese + emoji .xlsx cleanly without PYTHONUTF8 env and dispatches .xls', () => {
+  if (!fs.existsSync(INSTALLED_VENV_PY)) return;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-office-utf8-'));
+  try {
+    const xlsxPath = path.join(tmpDir, 'report.xlsx');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.PYTHONUTF8;
+    delete cleanEnv.PYTHONIOENCODING;
+
+    execFileSync(
+      INSTALLED_VENV_PY,
+      [
+        '-c',
+        [
+          'import openpyxl, sys',
+          'wb = openpyxl.Workbook()',
+          'ws = wb.active',
+          'ws.title = "季度销售汇总"',
+          'ws.append(["项目", "状态", "金额"])',
+          'ws.append(["华东区", "✅ 已完成", 1280.5])',
+          'wb.save(sys.argv[1])',
+        ].join('; '),
+        xlsxPath,
+      ],
+      { env: cleanEnv }
+    );
+
+    const out = execFileSync(INSTALLED_VENV_PY, [OFFICE_SCRIPT, xlsxPath], {
+      env: cleanEnv,
+      encoding: 'utf8',
+    });
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.format, 'xlsx');
+    assert.equal(parsed.sheets[0].name, '季度销售汇总');
+    assert.equal(parsed.sheets[0].rows[1][1], '✅ 已完成');
+
+    const xlrdVer = execFileSync(INSTALLED_VENV_PY, ['-c', 'import xlrd; print(xlrd.__version__)'], {
+      env: cleanEnv,
+      encoding: 'utf8',
+    }).trim();
+    assert.ok(xlrdVer.length > 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

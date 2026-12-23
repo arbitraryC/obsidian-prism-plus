@@ -214,7 +214,7 @@ html[data-ag-cs-theme="light"] .opp-neko-frame-card{background:rgba(255,255,255,
     updaters.push(() => { patBadge.textContent = `摸头 ${state.prefs.patCount || 0} 次`; });
     const sec1 = mkSec('general', '总控与外观', patBadge);
 
-    mkSegRow(sec1, '启用猫娘挂件', '独立 Ch26 悬浮挂件，支持贴边拖拽、额度/语录气泡与审查确认提醒', [[true, '开启'], [false, '关闭']],
+    mkSegRow(sec1, '启用猫娘挂件', '桌面悬浮伴侣，支持贴边拖拽、额度与语录气泡及审查确认提醒', [[true, '开启'], [false, '关闭']],
       () => state.enabled,
       (val) => {
         state.enabled = Boolean(val);

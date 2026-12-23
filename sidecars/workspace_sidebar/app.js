@@ -2,6 +2,9 @@
  * Better Sidebar for Antigravity — 前端交互逻辑
  */
 (() => {
+  const IS_MAC =
+    typeof navigator !== 'undefined' &&
+    /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent || '');
   const apiFetch = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
   const $ = (id) => document.getElementById(id);
 
@@ -50,6 +53,9 @@
     createKind: null, // 'touch' | 'mkdir' | null
     toastTimer: null,
     refreshTimer: null,
+    pendingOpenTimer: null,
+    pendingOpenInflight: false,
+    lastHandledOpenId: '',
     lastTreeSig: '',
   };
 
@@ -153,8 +159,10 @@
     if (IMAGE_ICON_EXTS.has(ext)) return '🖼️';
     if (ext === '.pdf') return '📕';
     if (['.docx', '.doc'].includes(ext)) return '📘';
-    if (['.xlsx', '.xlsm', '.csv', '.tsv'].includes(ext)) return '📊';
+    if (['.xlsx', '.xlsm', '.xls', '.csv', '.tsv'].includes(ext)) return '📊';
     if (['.pptx', '.ppt'].includes(ext)) return '📽️';
+    if (['.mmd', '.mermaid'].includes(ext)) return '📐';
+    if (['.ttf', '.otf', '.woff', '.woff2'].includes(ext)) return '🔤';
     if (['.html', '.htm'].includes(ext)) return '🌐';
     if (['.json', '.yaml', '.yml', '.toml', '.xml'].includes(ext)) return '⚙️';
     if (['.mp4', '.webm', '.mov'].includes(ext)) return '🎬';
@@ -204,7 +212,7 @@
   function isRichPreviewable(file) {
     if (!file || file.kind !== 'text') return false;
     const ext = file.ext || '';
-    return ['.md', '.markdown', '.html', '.htm', '.csv', '.tsv'].includes(ext);
+    return ['.md', '.markdown', '.html', '.htm', '.csv', '.tsv', '.mmd', '.mermaid'].includes(ext);
   }
 
   // ---------- 布局管理 ----------
@@ -1052,6 +1060,14 @@
       tab.pdfObserver.disconnect();
       tab.pdfObserver = null;
     }
+    if (tab._fontFace && typeof document !== 'undefined' && document.fonts) {
+      try {
+        document.fonts.delete(tab._fontFace);
+      } catch {}
+      tab._fontFace = null;
+    }
+    tab._codeTextarea = null;
+    tab._codeLinesEl = null;
     if (tab.panelEl) {
       for (const media of tab.panelEl.querySelectorAll('audio, video')) {
         try {
@@ -1090,6 +1106,10 @@
       pdfRenderToken: 0,
       pdfObserver: null,
       activeSheetIdx: 0,
+      highlightRange: opts.highlightRange || null,
+      _fontFace: null,
+      _codeTextarea: null,
+      _codeLinesEl: null,
       needsScrollRestore: false,
       scrollState: createEmptyScrollState(),
     };
@@ -1270,7 +1290,11 @@
 
     $('preview-filename').textContent = file.relPath || file.name;
     $('preview-filename').title = file.path;
-    $('preview-meta').textContent = tab.isDeletedGitFile ? '已删除' : formatSize(file.size);
+    const rangeTag =
+      tab.highlightRange && tab.highlightRange.lineStart > 0
+        ? ` · L${tab.highlightRange.lineStart}${tab.highlightRange.lineEnd > tab.highlightRange.lineStart ? `-L${tab.highlightRange.lineEnd}` : ''}`
+        : '';
+    $('preview-meta').textContent = (tab.isDeletedGitFile ? '已删除' : formatSize(file.size)) + rangeTag;
     $('preview-dirty-dot').classList.toggle('hidden', !tab.editorDirty);
 
     const showDiffBtn = !tab.isDeletedGitFile && (hasFileGitChange(tab) || tab.viewMode === 'diff');
@@ -1478,11 +1502,30 @@
 
     const opts = typeof options === 'boolean' ? { forceReload: options } : options || {};
     const forceReload = !!opts.forceReload;
-    const initialViewMode = opts.initialViewMode || null;
+    const lineStart = Number.isInteger(opts.lineStart) && opts.lineStart > 0 ? opts.lineStart : null;
+    const lineEnd = Number.isInteger(opts.lineEnd) && opts.lineEnd > 0
+      ? Math.max(lineStart || opts.lineEnd, opts.lineEnd)
+      : lineStart;
+    const highlightRange = lineStart ? { lineStart, lineEnd } : null;
+    const initialViewMode = opts.initialViewMode || (highlightRange ? 'edit' : null);
     const gitItem = opts.gitItem || null;
     const existing = findTab(filePath);
 
     if (existing && !forceReload) {
+      if (highlightRange) {
+        existing.highlightRange = highlightRange;
+        if (existing.viewMode !== 'edit' && existing.file?.kind === 'text') {
+          existing.viewMode = 'edit';
+          activateTab(filePath);
+          renderTabContent(existing);
+          renderPreviewHeader();
+          return existing;
+        }
+        activateTab(filePath);
+        renderPreviewHeader();
+        applyCodeLineJump(existing);
+        return existing;
+      }
       if (initialViewMode === 'diff' && existing.viewMode !== 'diff') {
         captureTabScroll(existing);
         existing.prevViewMode = existing.viewMode;
@@ -1500,7 +1543,7 @@
       return STATE.openingPaths.get(filePath);
     }
 
-    const reqRoot = existing?.root || STATE.currentRoot;
+    const reqRoot = opts.root || existing?.root || STATE.currentRoot;
     const task = (async () => {
       try {
         let file = null;
@@ -1556,8 +1599,12 @@
           if (existing.path === STATE.activeTabPath) {
             STATE.selectedFile = file;
           }
+          if (highlightRange) {
+            existing.highlightRange = highlightRange;
+            if (file.kind === 'text') existing.viewMode = 'edit';
+          }
           renderTabContent(existing);
-          restoreTabScroll(existing);
+          if (!highlightRange) restoreTabScroll(existing);
           renderTabBar();
           if (existing.path === STATE.activeTabPath) {
             renderPreviewHeader();
@@ -1567,10 +1614,14 @@
         }
 
         const defaultMode = isRichPreviewable(file) || file.kind === 'image' ? 'preview' : 'edit';
+        const effectiveMode = isDeletedGitFile
+          ? 'diff'
+          : (highlightRange && file.kind === 'text' ? 'edit' : (initialViewMode || defaultMode));
         const tab = createTabRecord(file, reqRoot, {
-          initialViewMode: isDeletedGitFile ? 'diff' : (initialViewMode || defaultMode),
+          initialViewMode: effectiveMode,
           prevViewMode: defaultMode,
           isDeletedGitFile,
+          highlightRange,
         });
         STATE.tabs.push(tab);
         $('preview-body').appendChild(tab.panelEl);
@@ -1628,10 +1679,48 @@
           panel.appendChild(wrap);
           return;
         }
+        if (ext === '.mmd' || ext === '.mermaid') {
+          const wrap = document.createElement('div');
+          wrap.className = 'mermaid-view';
+          const block = document.createElement('div');
+          block.className = 'md-mermaid-block';
+          wrap.appendChild(block);
+          panel.appendChild(wrap);
+          void renderMermaidIntoHost(block, tab.editorText, file.name || 'Mermaid 图表');
+          return;
+        }
       }
 
       const shell = document.createElement('div');
       shell.className = 'editor-shell';
+      if (tab.highlightRange && tab.highlightRange.lineStart > 0) {
+        const rangeLabel = tab.highlightRange.lineEnd > tab.highlightRange.lineStart
+          ? `L${tab.highlightRange.lineStart}-L${tab.highlightRange.lineEnd}`
+          : `L${tab.highlightRange.lineStart}`;
+        const jBanner = document.createElement('div');
+        jBanner.className = 'line-jump-banner';
+        jBanner.innerHTML = `<span>已定位至 <strong>${esc(rangeLabel)}</strong></span>`;
+        const actions = document.createElement('div');
+        actions.className = 'line-jump-actions';
+        const centerBtn = document.createElement('button');
+        centerBtn.type = 'button';
+        centerBtn.className = 'sm-btn';
+        centerBtn.textContent = '重新定位';
+        centerBtn.addEventListener('click', () => applyCodeLineJump(tab));
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'sm-btn';
+        closeBtn.textContent = '清除';
+        closeBtn.addEventListener('click', () => {
+          tab.highlightRange = null;
+          jBanner.remove();
+          if (tab.path === STATE.activeTabPath) renderPreviewHeader();
+        });
+        actions.appendChild(centerBtn);
+        actions.appendChild(closeBtn);
+        jBanner.appendChild(actions);
+        shell.appendChild(jBanner);
+      }
       if (file.truncated) {
         const banner = document.createElement('div');
         banner.className = 'truncate-banner';
@@ -1640,6 +1729,9 @@
       }
       renderCodeEditor(shell, tab, !!file.truncated);
       panel.appendChild(shell);
+      if (tab.highlightRange && tab.highlightRange.lineStart > 0) {
+        requestAnimationFrame(() => applyCodeLineJump(tab));
+      }
       return;
     }
 
@@ -1674,6 +1766,11 @@
       video.src = rawUrl;
       wrap.appendChild(video);
       panel.appendChild(wrap);
+      return;
+    }
+
+    if (file.kind === 'font') {
+      renderFontPreview(panel, tab);
       return;
     }
 
@@ -1751,6 +1848,213 @@
     wrap.appendChild(linesEl);
     wrap.appendChild(textarea);
     container.appendChild(wrap);
+    tab._codeTextarea = textarea;
+    tab._codeLinesEl = linesEl;
+  }
+
+  function applyCodeLineJump(tab) {
+    const textarea = tab?._codeTextarea;
+    const range = tab?.highlightRange;
+    if (!textarea || !range || !(range.lineStart > 0)) return;
+    const text = textarea.value || '';
+    const lines = text.split('\n');
+    const total = lines.length;
+    const startLine = Math.max(1, Math.min(total, range.lineStart));
+    const endLine = Math.max(startLine, Math.min(total, range.lineEnd || startLine));
+
+    let startIdx = 0;
+    for (let i = 0; i < startLine - 1; i++) startIdx += lines[i].length + 1;
+    let endIdx = startIdx;
+    for (let i = startLine - 1; i < endLine; i++) {
+      endIdx += lines[i].length;
+      if (i < endLine - 1) endIdx += 1;
+    }
+
+    const cs = getComputedStyle(textarea);
+    const lineHeight = parseFloat(cs.lineHeight) || 20;
+    const targetScrollTop = Math.max(0, (startLine - 4) * lineHeight);
+    textarea.scrollTop = targetScrollTop;
+    if (tab._codeLinesEl) tab._codeLinesEl.scrollTop = targetScrollTop;
+    try {
+      textarea.focus({ preventScroll: true });
+      textarea.setSelectionRange(startIdx, endIdx);
+    } catch {}
+  }
+
+  let mermaidRenderSeq = 0;
+  async function renderMermaidIntoHost(hostEl, source, title = 'Mermaid 图表') {
+    const code = String(source || '').trim();
+    const toolbar = document.createElement('div');
+    toolbar.className = 'mermaid-toolbar';
+    toolbar.innerHTML = `<span>📐 ${esc(title)}</span>`;
+    const actions = document.createElement('div');
+    actions.className = 'mermaid-toolbar-actions';
+
+    const zoomBtn = document.createElement('button');
+    zoomBtn.type = 'button';
+    zoomBtn.className = 'sm-btn';
+    zoomBtn.textContent = '放大';
+    zoomBtn.disabled = true;
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'sm-btn';
+    copyBtn.textContent = '复制源码';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await copyTextReliable(code);
+        showToast('已复制 Mermaid 源码');
+      } catch {
+        showToast('复制失败');
+      }
+    });
+
+    actions.appendChild(zoomBtn);
+    actions.appendChild(copyBtn);
+    toolbar.appendChild(actions);
+    hostEl.innerHTML = '';
+    hostEl.appendChild(toolbar);
+
+    const stage = document.createElement('div');
+    stage.className = 'mermaid-stage';
+    stage.textContent = '正在渲染图表…';
+    hostEl.appendChild(stage);
+
+    if (!window.mermaid || typeof window.mermaid.render !== 'function') {
+      const errDiv = document.createElement('div');
+      errDiv.className = 'mermaid-error';
+      errDiv.textContent = '未检测到本地 Mermaid 引擎，请重新运行安装同步。';
+      const pre = document.createElement('pre');
+      pre.className = 'mermaid-fallback-src';
+      pre.textContent = code;
+      stage.replaceWith(errDiv, pre);
+      return;
+    }
+
+    let uid = '';
+    try {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      window.mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: isDark ? 'dark' : 'default',
+      });
+      uid = `bs-mermaid-${++mermaidRenderSeq}`;
+      const rendered = await window.mermaid.render(uid, code);
+      const svgMarkup = typeof rendered === 'string' ? rendered : rendered?.svg || '';
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
+      const svgNode = doc.querySelector('svg');
+      if (!svgNode || doc.querySelector('parsererror')) {
+        throw new Error('SVG 渲染结果无效');
+      }
+      stage.innerHTML = '';
+      stage.appendChild(document.importNode(svgNode, true));
+      const mountedSvg = stage.querySelector('svg');
+      const openZoom = () => {
+        if (mountedSvg) {
+          openLightbox({
+            type: 'svg',
+            svgEl: mountedSvg,
+            title,
+            lightCanvas: !isDark,
+          });
+        }
+      };
+      zoomBtn.disabled = false;
+      zoomBtn.addEventListener('click', openZoom);
+      stage.addEventListener('click', openZoom);
+    } catch (err) {
+      if (uid && typeof document !== 'undefined') {
+        try { document.getElementById(`d${uid}`)?.remove(); document.getElementById(uid)?.remove(); } catch {}
+      }
+      const errDiv = document.createElement('div');
+      errDiv.className = 'mermaid-error';
+      errDiv.textContent = `Mermaid 渲染失败：${err?.message || err}`;
+      const pre = document.createElement('pre');
+      pre.className = 'mermaid-fallback-src';
+      pre.textContent = code;
+      stage.replaceWith(errDiv, pre);
+    }
+  }
+
+  function renderFontPreview(panel, tab) {
+    const file = tab.file;
+    const rawUrl = `/api/raw?root=${encodeURIComponent(tab.root)}&path=${encodeURIComponent(file.path)}&t=${file.mtime}`;
+    const familyName = `BSFontPreview_${Math.abs(file.path.split('').reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0))}`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'font-preview';
+
+    const metaBar = document.createElement('div');
+    metaBar.className = 'font-meta-bar';
+    const metaTitle = document.createElement('div');
+    metaTitle.innerHTML = `<strong>${esc(file.name)}</strong> <span class="preview-meta">${esc(formatSize(file.size))} · ${esc(file.ext.toUpperCase())}</span>`;
+    const statusEl = document.createElement('span');
+    statusEl.className = 'preview-meta';
+    statusEl.textContent = '正在加载字体…';
+    metaBar.appendChild(metaTitle);
+    metaBar.appendChild(statusEl);
+    wrap.appendChild(metaBar);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'font-sample-input';
+    input.value = '永和九年，岁在癸丑 · The quick brown fox jumps over the lazy dog · 0123456789';
+    input.placeholder = '输入自定义测试文本…';
+    wrap.appendChild(input);
+
+    const sizes = [42, 28, 20, 15, 12];
+    const specimenEls = [];
+    for (const sz of sizes) {
+      const card = document.createElement('div');
+      card.className = 'font-specimen-card';
+      const label = document.createElement('div');
+      label.className = 'font-specimen-size';
+      label.textContent = `${sz}px`;
+      const textEl = document.createElement('div');
+      textEl.className = 'font-specimen-text';
+      textEl.style.fontSize = `${sz}px`;
+      textEl.style.fontFamily = `"${familyName}", var(--font-ui)`;
+      textEl.textContent = input.value;
+      card.appendChild(label);
+      card.appendChild(textEl);
+      wrap.appendChild(card);
+      specimenEls.push(textEl);
+    }
+
+    const codeCard = document.createElement('div');
+    codeCard.className = 'font-specimen-card';
+    codeCard.innerHTML = `<div class="font-specimen-size">代码 / 符号样本 (14px)</div>`;
+    const codeText = document.createElement('div');
+    codeText.className = 'font-specimen-text';
+    codeText.style.fontSize = '14px';
+    codeText.style.fontFamily = `"${familyName}", var(--font-mono)`;
+    codeText.textContent = 'const fn = (a, b) => a !== b ? (0o755 & 0xFF) : [1, l, I, O, 0]; // -> => >= <=';
+    codeCard.appendChild(codeText);
+    wrap.appendChild(codeCard);
+
+    input.addEventListener('input', () => {
+      const v = input.value;
+      for (const el of specimenEls) el.textContent = v;
+    });
+
+    panel.appendChild(wrap);
+
+    if (typeof FontFace === 'function' && document.fonts) {
+      const ff = new FontFace(familyName, `url("${rawUrl}")`);
+      tab._fontFace = ff;
+      ff.load().then((loaded) => {
+        if (!wrap.isConnected) return;
+        document.fonts.add(loaded);
+        statusEl.textContent = '已就绪';
+      }).catch((err) => {
+        if (!wrap.isConnected) return;
+        statusEl.textContent = `加载失败：${err?.message || err}`;
+      });
+    } else {
+      statusEl.textContent = '当前环境不支持 FontFace API';
+    }
   }
 
   async function saveTab(tab) {
@@ -3895,11 +4199,20 @@
       wrap.appendChild(tbl);
     }
 
-    // 普通代码块复制按钮与语言徽标
+    // 普通代码块复制按钮、语言徽标与 Mermaid 图表离线渲染
     for (const pre of [...mdDiv.querySelectorAll('pre')]) {
       if (pre.classList.contains('md-svg-source') || pre.parentElement?.classList.contains('md-code-wrap')) continue;
       const codeEl = pre.querySelector('code');
       if (!codeEl) continue;
+
+      const langMatch = (codeEl.className || '').match(/(?:language|lang)-([\w-]+)/);
+      if (langMatch && langMatch[1].toLowerCase() === 'mermaid') {
+        const block = document.createElement('div');
+        block.className = 'md-mermaid-block';
+        pre.replaceWith(block);
+        void renderMermaidIntoHost(block, codeEl.textContent || '', 'Mermaid 图表');
+        continue;
+      }
 
       const wrap = document.createElement('div');
       wrap.className = 'md-code-wrap';
@@ -3909,7 +4222,6 @@
       const bar = document.createElement('div');
       bar.className = 'md-code-bar';
 
-      const langMatch = (codeEl.className || '').match(/language-([\w-]+)/);
       if (langMatch) {
         const langTag = document.createElement('span');
         langTag.className = 'md-code-lang';
@@ -4575,9 +4887,10 @@
 
   async function copyRefPath(relPath) {
     const text = `@${relPath}`;
+    const pasteKey = IS_MAC ? 'Cmd+V' : 'Ctrl+V';
     try {
       await copyTextReliable(text);
-      showToast(`已复制 ${text}，在主对话框 Cmd+V 即可引用`);
+      showToast(`已复制 ${text}，在主对话框 ${pasteKey} 即可引用`);
     } catch {
       showToast(`复制失败，请手动引用：${text}`);
     }
@@ -4599,7 +4912,7 @@
         }
         showToast(action === 'mkdir' ? '文件夹已创建' : '文件已创建');
       } else if (action === 'reveal') {
-        showToast('已在 Finder 中显示');
+        showToast(IS_MAC ? '已在 Finder 中显示' : '已在资源管理器中显示');
       }
     } catch (err) {
       showToast(`操作失败：${err.message}`);
@@ -4622,6 +4935,19 @@
 
   // ---------- 事件绑定 ----------
   function bindEvents() {
+    const pasteKey = IS_MAC ? 'Cmd+V' : 'Ctrl+V';
+    const saveKey = IS_MAC ? 'Cmd + S' : 'Ctrl + S';
+    const revealLabel = IS_MAC ? '在 Finder 中显示' : '在资源管理器中显示';
+    const btnSave = $('btn-save');
+    if (btnSave) btnSave.title = `保存 (${saveKey})`;
+    const btnCopyRef = $('btn-copy-ref');
+    if (btnCopyRef) btnCopyRef.title = `复制 @相对路径（在主对话框 ${pasteKey} 粘贴引用）`;
+    const btnReveal = $('btn-reveal');
+    if (btnReveal) {
+      btnReveal.title = revealLabel;
+      btnReveal.setAttribute('aria-label', revealLabel);
+    }
+
     $('workspace-select').addEventListener('change', (e) => {
       const val = e.target.value;
       if (!val) return;
@@ -4792,6 +5118,31 @@
     });
   }
 
+  // ---------- 外部跳转队列轮询（供主窗口 Omni 桥接直达） ----------
+  async function pollPendingOpen() {
+    if (STATE.pendingOpenInflight) return;
+    STATE.pendingOpenInflight = true;
+    try {
+      const res = await apiGet('/api/pending-open');
+      const req = res?.pending;
+      if (!req || !req.path) return;
+      if (req.id && req.id === STATE.lastHandledOpenId) return;
+      STATE.lastHandledOpenId = req.id || String(Date.now());
+      if (STATE.layout === 'tree-only') {
+        applyLayout(STATE.lastSplitLayout || 'split-h');
+      }
+      await openFile(req.path, {
+        root: req.root || STATE.currentRoot,
+        lineStart: req.lineStart,
+        lineEnd: req.lineEnd,
+      });
+    } catch {
+      // 静默忽略队列轮询瞬态错误
+    } finally {
+      STATE.pendingOpenInflight = false;
+    }
+  }
+
   // ---------- 启动 ----------
   async function boot() {
     applyLayout(STATE.layout);
@@ -4806,12 +5157,23 @@
     const uris = window.sidecar?.getWorkspaceUris ? await window.sidecar.getWorkspaceUris() : [];
     await loadWorkspaces(uris);
 
+    void pollPendingOpen();
+    window.addEventListener('focus', () => void pollPendingOpen());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void pollPendingOpen();
+    });
+
     // 定时静默刷新当前展开目录和 Git 状态（3 秒）
     STATE.refreshTimer = setInterval(() => {
       if (!document.hidden && STATE.currentRoot && STATE.searchResults === null) {
         refreshTree();
       }
     }, 3000);
+
+    // 定时检查主窗口跳转队列（700ms，仅在可见时触发）
+    STATE.pendingOpenTimer = setInterval(() => {
+      if (!document.hidden) void pollPendingOpen();
+    }, 700);
   }
 
   if (typeof window !== 'undefined') {

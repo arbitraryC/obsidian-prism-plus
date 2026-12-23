@@ -90,6 +90,11 @@ html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-
   transition: none !important;
 }
 
+/* Hide horizontal titlebar drag spacer when vertical tab rail is active (Antigravity v2.43.0+) */
+html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"] [data-testid="side-panel-drag-spacer"] {
+  display: none !important;
+}
+
 /* 2. Vertical Tab Rail Geometry, Surface, Top-Inset Clearance and Draggable Sash */
 html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"] {
   order: 2 !important;

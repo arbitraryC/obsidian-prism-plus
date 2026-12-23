@@ -13,6 +13,7 @@ import {
   realpathSync,
   renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -54,7 +55,8 @@ const TRANSCODE_IMAGE_EXTS = new Set([
 const IMAGE_EXTS = new Set([...NATIVE_IMAGE_EXTS, ...TRANSCODE_IMAGE_EXTS]);
 const AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac']);
 const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov']);
-const OFFICE_EXTS = new Set(['.docx', '.xlsx', '.xlsm', '.pptx']);
+const OFFICE_EXTS = new Set(['.docx', '.xlsx', '.xlsm', '.xls', '.pptx']);
+const FONT_EXTS = new Set(['.ttf', '.otf', '.woff', '.woff2']);
 const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -99,6 +101,10 @@ const MIME_TYPES = {
   '.mov': 'video/quicktime',
   '.html': 'text/html; charset=utf-8',
   '.htm': 'text/html; charset=utf-8',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
 };
 
 const MAX_MEDIA_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -153,6 +159,18 @@ function execFileAsync(file, args, options = {}) {
   });
 }
 
+const PYTHON_UTF8_ENV = {
+  ...process.env,
+  PYTHONUTF8: '1',
+  PYTHONIOENCODING: 'utf-8',
+};
+
+function getOpenQueuePath() {
+  return process.env.AG_PRISM_SIDEBAR_QUEUE_PATH
+    ? resolve(process.env.AG_PRISM_SIDEBAR_QUEUE_PATH)
+    : join(homedir(), '.gemini', 'antigravity', 'sidecar_data', 'obsidian-prism-plus', 'workspace_sidebar', 'open-queue.json');
+}
+
 function execFileBufferAsync(file, args, options = {}) {
   return new Promise((resolvePromise) => {
     execFile(
@@ -170,7 +188,21 @@ function execFileBufferAsync(file, args, options = {}) {
   });
 }
 
-function runSpawnStdin(cmd, args, text) {
+function execPythonAsync(args, options = {}) {
+  return execFileAsync(pickPython(), args, {
+    ...options,
+    env: { ...PYTHON_UTF8_ENV, ...(options.env || {}) },
+  });
+}
+
+function execPythonBufferAsync(args, options = {}) {
+  return execFileBufferAsync(pickPython(), args, {
+    ...options,
+    env: { ...PYTHON_UTF8_ENV, ...(options.env || {}) },
+  });
+}
+
+function runSpawnStdin(cmd, args, data) {
   return new Promise((resolvePromise, rejectPromise) => {
     let settled = false;
     const done = (fn, val) => {
@@ -201,7 +233,8 @@ function runSpawnStdin(cmd, args, text) {
       if (code === 0) done(resolvePromise, true);
       else done(rejectPromise, new Error(errBuf.trim() || `${cmd} exited with ${code}`));
     });
-    child.stdin.end(text, 'utf-8');
+    if (Buffer.isBuffer(data)) child.stdin.end(data);
+    else child.stdin.end(String(data), 'utf-8');
   });
 }
 
@@ -211,7 +244,9 @@ async function copyTextToSystemClipboard(text) {
     return;
   }
   if (process.platform === 'win32') {
-    await runSpawnStdin('clip', [], text);
+    // Windows 中文环境下 clip.exe 默认按 OEM/GBK 解码无 BOM 输入，必须写入 UTF-16LE + BOM 防止乱码
+    const utf16Buf = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(String(text), 'utf16le')]);
+    await runSpawnStdin('clip', [], utf16Buf);
     return;
   }
   try {
@@ -417,9 +452,7 @@ async function transcodeImageToPng(target, stat, frame = 1, maxDim = 2400) {
   let taskPromise = imageRenderInflight.get(cacheKey);
   if (!taskPromise) {
     taskPromise = runImageTask(async () => {
-      const py = pickPython();
-      const { err, stdout, stderr } = await execFileBufferAsync(
-        py,
+      const { err, stdout, stderr } = await execPythonBufferAsync(
         [IMAGE_SCRIPT, 'render', target, String(frame), String(maxDim)],
         { timeout: 30000 }
       );
@@ -871,6 +904,11 @@ registerStaticFile(
   join(__dirname, 'node_modules', 'dompurify', 'dist', 'purify.min.js'),
   'application/javascript; charset=utf-8'
 );
+registerStaticFile(
+  '/vendor/mermaid/mermaid.min.js',
+  join(__dirname, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js'),
+  'application/javascript; charset=utf-8'
+);
 
 const katexFontsDir = join(__dirname, 'node_modules', 'katex', 'dist', 'fonts');
 if (existsSync(katexFontsDir)) {
@@ -1144,31 +1182,36 @@ app.api(
       return { ...baseInfo, kind: 'video' };
     }
 
+    if (FONT_EXTS.has(ext)) {
+      return { ...baseInfo, kind: 'font' };
+    }
+
     if (OFFICE_EXTS.has(ext)) {
       if (st.size > 20 * 1024 * 1024) {
         return { ...baseInfo, kind: 'binary', reason: 'Office 文件超过 20 MB，请使用系统应用打开。' };
       }
-      const py = pickPython();
-      const { err, stdout, stderr } = await execFileAsync(py, [OFFICE_SCRIPT, target], {
+      const { err, stdout, stderr } = await execPythonAsync([OFFICE_SCRIPT, target], {
         timeout: 15000,
         maxBuffer: 8 * 1024 * 1024,
       });
-      if (err) {
-        return {
-          ...baseInfo,
-          kind: 'office_error',
-          error: stderr || err.message || 'Office 解析失败',
-        };
-      }
-      try {
-        const parsed = JSON.parse(stdout);
-        if (parsed.error) {
-          return { ...baseInfo, kind: 'office_error', error: parsed.error };
+      if (stdout) {
+        try {
+          const parsed = JSON.parse(stdout);
+          if (parsed && parsed.error) {
+            return { ...baseInfo, kind: 'office_error', error: parsed.error };
+          }
+          return { ...baseInfo, kind: 'office', office: parsed };
+        } catch (e) {
+          if (!err) {
+            return { ...baseInfo, kind: 'office_error', error: e.message };
+          }
         }
-        return { ...baseInfo, kind: 'office', office: parsed };
-      } catch (e) {
-        return { ...baseInfo, kind: 'office_error', error: e.message };
       }
+      return {
+        ...baseInfo,
+        kind: 'office_error',
+        error: stderr.trim() || err?.message || 'Office 解析失败',
+      };
     }
 
     // 文本或二进制检测（大文件仅读取头部片段并保护多字节 UTF-8 边界）
@@ -1243,8 +1286,7 @@ app.api(
     const checked = resolveImageTarget(rootInput, pathInput);
     if (checked.errorResp) return checked.errorResp;
 
-    const py = pickPython();
-    const { err, stdout, stderr } = await execFileAsync(py, [IMAGE_SCRIPT, 'info', checked.target], {
+    const { err, stdout, stderr } = await execPythonAsync([IMAGE_SCRIPT, 'info', checked.target], {
       timeout: 20000,
       maxBuffer: 4 * 1024 * 1024,
     });
@@ -1319,8 +1361,7 @@ app.api(
     const checked = resolvePdfTarget(rootInput, pathInput);
     if (checked.errorResp) return checked.errorResp;
 
-    const py = pickPython();
-    const { err, stdout, stderr } = await execFileAsync(py, [PDF_SCRIPT, 'info', checked.target], {
+    const { err, stdout, stderr } = await execPythonAsync([PDF_SCRIPT, 'info', checked.target], {
       timeout: 15000,
       maxBuffer: 4 * 1024 * 1024,
     });
@@ -1378,8 +1419,7 @@ app.api(
     let taskPromise = pdfPageInflight.get(cacheKey);
     if (!taskPromise) {
       taskPromise = runPdfTask(async () => {
-        const py = pickPython();
-        const { err, stdout, stderr } = await execFileBufferAsync(py, [
+        const { err, stdout, stderr } = await execPythonBufferAsync([
           PDF_SCRIPT,
           'page',
           checked.target,
@@ -1442,8 +1482,7 @@ app.api(
       });
     }
 
-    const py = pickPython();
-    const { err, stdout, stderr } = await execFileAsync(py, [
+    const { err, stdout, stderr } = await execPythonAsync([
       PDF_SCRIPT,
       'text',
       checked.target,
@@ -1550,7 +1589,8 @@ app.api(
       if (process.platform === 'darwin') {
         await execFileAsync('open', [target]);
       } else if (process.platform === 'win32') {
-        await execFileAsync('cmd', ['/c', 'start', '', target]);
+        // 直接传参给 explorer.exe，避免 cmd /c start 在含 & / % / () / 空格路径下解析异常或命令注入
+        await execFileAsync('explorer.exe', [target.replace(/\//g, '\\')]);
       } else {
         await execFileAsync('xdg-open', [target]);
       }
@@ -1597,6 +1637,69 @@ app.api(
     });
   },
   'POST'
+);
+
+app.api(
+  '/api/pending-open',
+  () => {
+    const queuePath = getOpenQueuePath();
+    if (!existsSync(queuePath)) return { pending: null };
+    let raw = '';
+    try {
+      raw = readFileSync(queuePath, 'utf-8');
+    } catch {
+      return { pending: null };
+    }
+    try {
+      unlinkSync(queuePath);
+    } catch {}
+    let item = null;
+    try {
+      item = JSON.parse(raw.replace(/^\uFEFF/, ''));
+    } catch {
+      return { pending: null };
+    }
+    if (!item || typeof item !== 'object' || !item.path) {
+      return { pending: null };
+    }
+    const ts = Number(item.ts || 0);
+    if (ts > 0 && Date.now() - ts > 60000) {
+      return { pending: null };
+    }
+    const target = resolve(String(item.path));
+    if (!existsSync(target)) return { pending: null };
+    let st;
+    try {
+      st = statSync(target);
+    } catch {
+      return { pending: null };
+    }
+    if (!st.isFile()) return { pending: null };
+    let root = '';
+    if (typeof item.workspaceRoot === 'string' && item.workspaceRoot.trim()) {
+      const checked = resolveInsideRoot(item.workspaceRoot.trim(), target);
+      if (checked && checked.root) root = checked.root;
+    }
+    if (!root) {
+      root = registerRoot(dirname(target)) || '';
+    }
+    if (!root) return { pending: null };
+    const lineStart = Number.isInteger(item.lineStart) && item.lineStart > 0 ? item.lineStart : null;
+    const lineEnd = Number.isInteger(item.lineEnd) && item.lineEnd > 0
+      ? Math.max(lineStart || item.lineEnd, item.lineEnd)
+      : lineStart;
+    return {
+      pending: {
+        id: String(item.id || `${Date.now()}`),
+        path: target,
+        root,
+        lineStart,
+        lineEnd,
+        title: String(item.title || basename(target)),
+      },
+    };
+  },
+  'GET'
 );
 
 app.run();

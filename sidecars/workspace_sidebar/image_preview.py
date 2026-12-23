@@ -436,7 +436,19 @@ def cmd_render(image_path: str, frame: int, max_dim: int) -> bytes:
     raise RuntimeError(f"图片转码失败（{'; '.join(errors)}）")
 
 
+def _configure_utf8_stdio(configure_stdout: bool) -> None:
+    streams = (sys.stdout, sys.stderr) if configure_stdout else (sys.stderr,)
+    for stream in streams:
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main() -> None:
+    action_hint = sys.argv[1].strip().lower() if len(sys.argv) >= 2 else ""
+    _configure_utf8_stdio(configure_stdout=(action_hint != "render"))
     if len(sys.argv) < 3:
         print(json.dumps({"error": "用法: image_preview.py <info|render> <image_path> [frame] [max_dim]"}, ensure_ascii=False))
         sys.exit(1)
