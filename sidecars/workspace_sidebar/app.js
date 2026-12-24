@@ -56,6 +56,8 @@
     pendingOpenTimer: null,
     pendingOpenInflight: false,
     lastHandledOpenId: '',
+    earlyDirectOpen: null,
+    bootReady: false,
     lastTreeSig: '',
   };
 
@@ -398,7 +400,7 @@
     updateGitBadge();
   }
 
-  async function loadWorkspaces(uris = []) {
+  async function loadWorkspaces(uris = [], opts = {}) {
     try {
       const data = await apiGet('/api/workspaces', { uris: JSON.stringify(uris || []) });
       STATE.workspaces = data.workspaces || [];
@@ -412,7 +414,7 @@
         ? STATE.currentRoot
         : STATE.workspaces[0].path;
       if (nextRoot !== STATE.currentRoot) {
-        await switchWorkspace(nextRoot);
+        await switchWorkspace(nextRoot, opts);
       } else {
         renderWorkspaceSelect();
       }
@@ -421,7 +423,7 @@
     }
   }
 
-  async function switchWorkspace(rootPath) {
+  async function switchWorkspace(rootPath, opts = {}) {
     STATE.currentRoot = rootPath;
     STATE.currentDir = rootPath;
     STATE.expandedDirs = new Set([rootPath]);
@@ -443,7 +445,11 @@
     if (wsSelect) wsSelect.title = rootPath ? `当前工作区：${rootPath}` : '切换工作区或 Git 分支';
     renderWorkspaceSelect();
     updateGitBadge();
-    await refreshTree(true);
+    if (opts && opts.deferTree) {
+      void refreshTree(true);
+    } else {
+      await refreshTree(true);
+    }
   }
 
   async function checkoutGitBranch(targetBranch) {
@@ -5118,24 +5124,27 @@
     });
   }
 
-  // ---------- 外部跳转队列轮询（供主窗口 Omni 桥接直达） ----------
+  // ---------- 外部跳转队列轮询与直传消息（供主窗口 Omni 桥接直达） ----------
+  async function applyExternalOpenRequest(req) {
+    if (!req || !req.path) return;
+    if (req.id && req.id === STATE.lastHandledOpenId) return;
+    STATE.lastHandledOpenId = req.id || String(Date.now());
+    if (STATE.layout === 'tree-only') {
+      applyLayout(STATE.lastSplitLayout || 'split-h');
+    }
+    await openFile(req.path, {
+      root: req.root || STATE.currentRoot,
+      lineStart: req.lineStart,
+      lineEnd: req.lineEnd,
+    });
+  }
+
   async function pollPendingOpen() {
-    if (STATE.pendingOpenInflight) return;
+    if (document.hidden || STATE.pendingOpenInflight) return;
     STATE.pendingOpenInflight = true;
     try {
       const res = await apiGet('/api/pending-open');
-      const req = res?.pending;
-      if (!req || !req.path) return;
-      if (req.id && req.id === STATE.lastHandledOpenId) return;
-      STATE.lastHandledOpenId = req.id || String(Date.now());
-      if (STATE.layout === 'tree-only') {
-        applyLayout(STATE.lastSplitLayout || 'split-h');
-      }
-      await openFile(req.path, {
-        root: req.root || STATE.currentRoot,
-        lineStart: req.lineStart,
-        lineEnd: req.lineEnd,
-      });
+      await applyExternalOpenRequest(res?.pending);
     } catch {
       // 静默忽略队列轮询瞬态错误
     } finally {
@@ -5143,8 +5152,50 @@
     }
   }
 
+  async function handleDirectOpenMessage(payload) {
+    if (!payload || payload.type !== 'opp-pending-open') return;
+    if (document.hidden || !STATE.bootReady) {
+      STATE.earlyDirectOpen = payload;
+      return;
+    }
+    if (payload.path) {
+      if (payload.id && payload.id === STATE.lastHandledOpenId) return;
+      try {
+        const res = await apiPost('/api/resolve-open', {
+          id: payload.id || '',
+          path: payload.path,
+          workspaceRoot: payload.workspaceRoot || STATE.currentRoot || '',
+          lineStart: payload.lineStart ?? null,
+          lineEnd: payload.lineEnd ?? null,
+          title: payload.title || '',
+        });
+        if (res?.pending) {
+          await applyExternalOpenRequest(res.pending);
+          return;
+        }
+      } catch {
+        // 回退至队列轮询
+      }
+    }
+    void pollPendingOpen();
+  }
+
+  function flushExternalOpen() {
+    if (document.hidden) return;
+    if (STATE.earlyDirectOpen) {
+      const pending = STATE.earlyDirectOpen;
+      STATE.earlyDirectOpen = null;
+      void handleDirectOpenMessage(pending);
+      return;
+    }
+    void pollPendingOpen();
+  }
+
   // ---------- 启动 ----------
   async function boot() {
+    window.addEventListener('message', (ev) => {
+      void handleDirectOpenMessage(ev?.data);
+    });
     applyLayout(STATE.layout);
     initResizer();
     bindEvents();
@@ -5155,12 +5206,13 @@
       });
     }
     const uris = window.sidecar?.getWorkspaceUris ? await window.sidecar.getWorkspaceUris() : [];
-    await loadWorkspaces(uris);
+    await loadWorkspaces(uris, { deferTree: true });
+    STATE.bootReady = true;
 
-    void pollPendingOpen();
-    window.addEventListener('focus', () => void pollPendingOpen());
+    flushExternalOpen();
+    window.addEventListener('focus', () => flushExternalOpen());
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) void pollPendingOpen();
+      if (!document.hidden) flushExternalOpen();
     });
 
     // 定时静默刷新当前展开目录和 Git 状态（3 秒）

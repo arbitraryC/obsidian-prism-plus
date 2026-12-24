@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-function readPackageVersion(fallback = '2.2.1') {
+function readPackageVersion(fallback = '2.2.2') {
   try {
     const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -402,7 +402,8 @@ export class OmniServer {
       const lineEnd = Number.isInteger(rawParams.lineEnd) && rawParams.lineEnd > 0
         ? Math.max(lineStart || rawParams.lineEnd, rawParams.lineEnd)
         : (parsed.lineEnd || lineStart);
-      const id = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+      const rawId = typeof rawParams.id === 'string' ? rawParams.id.trim().slice(0, 64) : '';
+      const id = rawId || `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
       const payload = {
         id,
         ts: Date.now(),

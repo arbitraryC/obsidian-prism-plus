@@ -1639,6 +1639,57 @@ app.api(
   'POST'
 );
 
+function resolvePendingTarget(rawPath, workspaceRoot = '', lineStartRaw = null, lineEndRaw = null, idRaw = '', titleRaw = '') {
+  if (!rawPath || typeof rawPath !== 'string') return null;
+  const target = resolve(String(rawPath));
+  if (!existsSync(target)) return null;
+  let st;
+  try {
+    st = statSync(target);
+  } catch {
+    return null;
+  }
+  if (!st.isFile()) return null;
+  let checked = null;
+  if (typeof workspaceRoot === 'string' && workspaceRoot.trim()) {
+    checked = resolveInsideRoot(workspaceRoot.trim(), target);
+  }
+  if (!checked) {
+    const regRoot = registerRoot(dirname(target)) || '';
+    if (regRoot) checked = resolveInsideRoot(regRoot, target);
+  }
+  if (!checked || !checked.root || !checked.target) return null;
+  const lineStart = Number.isInteger(lineStartRaw) && lineStartRaw > 0 ? lineStartRaw : null;
+  const lineEnd = Number.isInteger(lineEndRaw) && lineEndRaw > 0
+    ? Math.max(lineStart || lineEndRaw, lineEndRaw)
+    : lineStart;
+  return {
+    id: String(idRaw || `${Date.now()}`),
+    path: checked.target,
+    root: checked.root,
+    lineStart,
+    lineEnd,
+    title: String(titleRaw || basename(checked.target)),
+  };
+}
+
+app.api(
+  '/api/resolve-open',
+  async (data) => {
+    if (!data || typeof data !== 'object' || !data.path) return { pending: null };
+    const pending = resolvePendingTarget(
+      data.path,
+      typeof data.workspaceRoot === 'string' ? data.workspaceRoot : '',
+      data.lineStart,
+      data.lineEnd,
+      data.id,
+      data.title
+    );
+    return { pending };
+  },
+  'POST'
+);
+
 app.api(
   '/api/pending-open',
   () => {
@@ -1666,38 +1717,15 @@ app.api(
     if (ts > 0 && Date.now() - ts > 60000) {
       return { pending: null };
     }
-    const target = resolve(String(item.path));
-    if (!existsSync(target)) return { pending: null };
-    let st;
-    try {
-      st = statSync(target);
-    } catch {
-      return { pending: null };
-    }
-    if (!st.isFile()) return { pending: null };
-    let root = '';
-    if (typeof item.workspaceRoot === 'string' && item.workspaceRoot.trim()) {
-      const checked = resolveInsideRoot(item.workspaceRoot.trim(), target);
-      if (checked && checked.root) root = checked.root;
-    }
-    if (!root) {
-      root = registerRoot(dirname(target)) || '';
-    }
-    if (!root) return { pending: null };
-    const lineStart = Number.isInteger(item.lineStart) && item.lineStart > 0 ? item.lineStart : null;
-    const lineEnd = Number.isInteger(item.lineEnd) && item.lineEnd > 0
-      ? Math.max(lineStart || item.lineEnd, item.lineEnd)
-      : lineStart;
-    return {
-      pending: {
-        id: String(item.id || `${Date.now()}`),
-        path: target,
-        root,
-        lineStart,
-        lineEnd,
-        title: String(item.title || basename(target)),
-      },
-    };
+    const pending = resolvePendingTarget(
+      item.path,
+      typeof item.workspaceRoot === 'string' ? item.workspaceRoot : '',
+      item.lineStart,
+      item.lineEnd,
+      item.id,
+      item.title
+    );
+    return { pending };
   },
   'GET'
 );

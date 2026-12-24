@@ -1,6 +1,6 @@
 {
   "name": "workspace_sidebar",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "type": "module",
   "description": "Better Sidebar UI extension for Antigravity",
   "scripts": {

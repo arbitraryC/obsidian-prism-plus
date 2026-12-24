@@ -1,6 +1,6 @@
 # Obsidian Prism Plus (`obsidian-prism-plus`) 技术手册与维护指南
 
-> **版本**：`v2.2.1` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
+> **版本**：`v2.2.2` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
 > **源码工作区**：`<repo-root>`  
 > **实际安装目录**：`%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`
 
@@ -382,4 +382,5 @@ http.get('http://127.0.0.1:<PORT>/json', (res) => {
 
 ### 7.4 近期版本变更摘要
 
+- **`v2.2.2`**：升级文件链接跳转为**自动展开右侧辅助栏并直达「文件工作台」**（无标签时自动从插件/新建菜单打开）；并优化全链路速度：点击即刻并行展开 + 共享 `id` 通过定向 `postMessage` 直传当前会话 iframe 调用新增的 `POST /api/resolve-open`（绕开 `~440~920ms` 串行 RPC 阻塞），禁止隐藏后台 iframe 抢消费 `open-queue.json`，冷启动改为非阻塞并发刷新目录树。
 - **`v2.2.1`**：修复 `host-i18n` 在 `Message from <name> (<code>)` 拆分节点下的语序错位；补齐 `Editing` / `Reading` / `Writing` 等 14 条进行时步骤动词模板与 `tool-step-verbs.js` 多语言映射；为 `[data-testid="artifact-row"]` 增加用户内容边界保护，避免产物标题被误翻；本地化 `project-partitions` 侧栏相对时间单位（`分钟` / `小时` / `天`，保留旧字符串参数兼容）。

@@ -174,6 +174,186 @@ test('Ch2 omni extracts chat button[title], React Fiber fileUri, and scopes tab 
   inst.destroy();
 });
 
+test('Ch2 _focusWorkspaceSidebarTab expands collapsed aux sidebar and nudges workspace_sidebar iframe', async () => {
+  const omniClient = require(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'));
+  const events = [];
+  let expanded = 'false';
+  const toggleBtn = {
+    getAttribute: (k) => (k === 'aria-expanded' ? expanded : null),
+    click: () => { events.push('expand-aux'); expanded = 'true'; },
+  };
+  const auxTabInnerBtn = {
+    tagName: 'BUTTON',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    click: () => { events.push('click-tab'); },
+  };
+  const auxTabEl = {
+    tagName: 'DIV',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    closest: () => null,
+    querySelector: (sel) => (sel === 'button' ? auxTabInnerBtn : null),
+  };
+  const fakeIframe = {
+    getAttribute: (k) => (k === 'title' ? '文件工作台' : k === 'src' ? 'plugin://obsidian-prism-plus--workspace_sidebar-1/' : null),
+    contentWindow: { postMessage: (msg) => { events.push(`post:${msg?.type}`); } },
+  };
+  const fakeDoc = {
+    documentElement: { lang: 'zh-CN', getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {} },
+    getElementById: () => null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: (sel) => (sel === '[data-testid="toggle-aux-sidebar"]' ? toggleBtn : null),
+    querySelectorAll: (sel) => {
+      if (sel === '[data-testid="side-panel-tab-strip-scroller"]') return [{ querySelectorAll: () => [auxTabEl] }];
+      if (sel.includes('iframe')) return [fakeIframe];
+      return [];
+    },
+  };
+  const inst = omniClient.createOmniClient({ window: { document: fakeDoc, navigator: { language: 'zh-CN' } }, document: fakeDoc });
+  assert.equal(inst._focusWorkspaceSidebarTab(), true);
+  assert.deepEqual(events, ['expand-aux', 'click-tab', 'post:opp-pending-open']);
+  inst.destroy();
+});
+
+test('Ch2 _ensureWorkspaceSidebarOpen opens 文件工作台 via overview plugins menu when tab is absent', async () => {
+  const omniClient = require(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'));
+  const events = [];
+  let menuVisible = false;
+  const menuItem = {
+    tagName: 'BUTTON',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    closest: () => null,
+    click: () => { events.push('click-menu-item'); menuVisible = false; },
+  };
+  const pluginsTrigger = {
+    getAttribute: () => (menuVisible ? 'true' : 'false'),
+    click: () => { events.push('click-plugins-row'); menuVisible = true; },
+  };
+  const fakeDoc = {
+    documentElement: { lang: 'zh-CN', getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {} },
+    getElementById: () => null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: (sel) => (sel === '[data-testid="overview-panel-row-plugins"]' ? pluginsTrigger : null),
+    querySelectorAll: (sel) => {
+      if (menuVisible && sel.includes('[role="menuitem"]')) return [menuItem];
+      return [];
+    },
+  };
+  const inst = omniClient.createOmniClient({ window: { document: fakeDoc, navigator: { language: 'zh-CN' } }, document: fakeDoc });
+  const ok = await inst._ensureWorkspaceSidebarOpen();
+  assert.equal(ok, true);
+  assert.deepEqual(events, ['click-plugins-row', 'click-menu-item']);
+  inst.destroy();
+});
+
+test('Ch2 openFile expands sidebar immediately in parallel with RPC and targets only active conversationId iframe', async () => {
+  const omniClient = require(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'));
+  const timeline = [];
+  let postedToBg = 0;
+  let postedActiveMsg = null;
+  let rpcPayload = null;
+  let resolveRpc = null;
+  let expanded = 'false';
+
+  const bgIframe = {
+    getAttribute: (k) => (k === 'title' ? '文件工作台' : k === 'src' ? 'plugin://obsidian-prism-plus--workspace_sidebar-1/?conversationId=old-conv' : null),
+    getBoundingClientRect: () => ({ width: 0, height: 0 }),
+    contentWindow: { postMessage: () => { postedToBg += 1; } },
+  };
+  const activeIframe = {
+    getAttribute: (k) => (k === 'title' ? '文件工作台' : k === 'src' ? 'plugin://obsidian-prism-plus--workspace_sidebar-1/?conversationId=active-conv' : null),
+    getBoundingClientRect: () => ({ width: 600, height: 900 }),
+    contentWindow: { postMessage: (msg) => { postedActiveMsg = msg; timeline.push(`post:${msg?.id}`); } },
+  };
+  const toggleBtn = {
+    getAttribute: (k) => (k === 'aria-expanded' ? expanded : null),
+    click: () => { expanded = 'true'; timeline.push('expand-aux'); },
+  };
+  const auxTabInnerBtn = {
+    tagName: 'BUTTON',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    click: () => { timeline.push('click-tab'); },
+  };
+  const auxTabEl = {
+    tagName: 'DIV',
+    textContent: '文件工作台',
+    getAttribute: () => null,
+    closest: () => null,
+    querySelector: (sel) => (sel === 'button' ? auxTabInnerBtn : null),
+  };
+  const fakeDoc = {
+    documentElement: { lang: 'zh-CN', getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {} },
+    getElementById: () => null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: (sel) => (sel === '[data-testid="toggle-aux-sidebar"]' ? toggleBtn : null),
+    querySelectorAll: (sel) => {
+      if (sel === '[data-testid="side-panel-tab-strip-scroller"]') return [{ querySelectorAll: () => [auxTabEl] }];
+      if (sel.includes('iframe')) return [bgIframe, activeIframe];
+      return [];
+    },
+  };
+  const fakeWin = {
+    document: fakeDoc,
+    navigator: { language: 'zh-CN' },
+    location: { pathname: '/c/active-conv' },
+    __agPrismOmniBridge: {
+      call: (req) => {
+        rpcPayload = req;
+        timeline.push(`rpc-start:${req.id}`);
+        return new Promise((res) => { resolveRpc = res; });
+      },
+    },
+  };
+  const inst = omniClient.createOmniClient({ window: fakeWin, document: fakeDoc });
+  const openPromise = inst.openFile('f:/插件/obsidian-prism-plus/README.md');
+  await new Promise((r) => setTimeout(r, 15));
+
+  // Must expand & postMessage BEFORE RPC resolves!
+  assert.equal(expanded, 'true');
+  assert.equal(postedToBg, 0);
+  assert.ok(postedActiveMsg && postedActiveMsg.id);
+  assert.equal(postedActiveMsg.id, rpcPayload.id);
+  assert.equal(timeline[0].startsWith('rpc-start:'), true);
+  assert.equal(timeline[1], 'expand-aux');
+  assert.equal(timeline[2], 'click-tab');
+  assert.equal(timeline[3], `post:${rpcPayload.id}`);
+
+  resolveRpc({ ok: true, id: rpcPayload.id });
+  const out = await openPromise;
+  assert.equal(out.ok, true);
+  inst.destroy();
+});
+
+test('OmniServer preserves client-supplied id in openInWorkspaceSidebar', async () => {
+  const { OmniServer } = await import('../vendor/omni-viewer/omni-server.mjs');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-omni-id-'));
+  try {
+    const sample = path.join(tmpDir, 'note.md');
+    fs.writeFileSync(sample, '# hello', 'utf8');
+    const qPath = path.join(tmpDir, 'open-queue.json');
+    const srv = new OmniServer({ queuePath: qPath });
+    const res = await srv.handleRpcAction('openInWorkspaceSidebar', { id: 'op_shared_123', path: sample });
+    assert.equal(res.ok, true);
+    assert.equal(res.id, 'op_shared_123');
+    const q = JSON.parse(fs.readFileSync(qPath, 'utf8'));
+    assert.equal(q.id, 'op_shared_123');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('Ch18 vtabs-dom binds Antigravity v2.43.0 side-panel-tab-strip-scroller fallback', () => {
   const vtabsDomCode = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'side-panel-vtabs', 'vtabs-dom.js'), 'utf8');
   assert.ok(vtabsDomCode.includes('side-panel-tab-strip-scroller'));

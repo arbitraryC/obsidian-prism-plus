@@ -18,7 +18,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const VERSION = '2.2.1';
+  const VERSION = '2.2.2';
   const STYLE_ID = 'ag-prism-omni-css';
   const HL_URL = 'ag-omni-url';
   const HL_PATH = 'ag-omni-path';
@@ -389,54 +389,238 @@
       return false;
     }
 
-    function focusWorkspaceSidebarTab() {
+    function isWorkbenchLabel(el) {
+      const t = String(el?.textContent || '').trim();
+      const ti = String(el?.getAttribute?.('title') || '').trim();
+      const al = String(el?.getAttribute?.('aria-label') || '').trim();
+      if (/^(?:close|关闭)\b/i.test(al)) return false;
+      return t === '文件工作台' || t === 'Better Sidebar' || ti === '文件工作台' || ti === 'Better Sidebar' || al === '文件工作台' || al === 'Better Sidebar';
+    }
+
+    function isWorkbenchMenuItem(el) {
+      if (!el || el.closest?.('[data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="conversation-view"], .ag-omni-menu, .ag-omni-lightbox')) return false;
+      const al = String(el?.getAttribute?.('aria-label') || '').trim();
+      if (/^(?:close|关闭)\b/i.test(al)) return false;
+      const t = String(el?.textContent || '').trim();
+      const ti = String(el?.getAttribute?.('title') || '').trim();
+      const match = (s) => s === '文件工作台' || s === 'Better Sidebar' || s.startsWith('文件工作台') || s.startsWith('Better Sidebar');
+      return match(t) || match(ti) || match(al);
+    }
+
+    function isAuxSidebarCollapsed() {
       if (!D) return false;
-      const isExactWorkbenchLabel = (el) => {
-        const t = String(el?.textContent || '').trim();
-        const ti = String(el?.getAttribute?.('title') || '').trim();
-        const al = String(el?.getAttribute?.('aria-label') || '').trim();
-        return t === '文件工作台' || t === 'Better Sidebar' || ti === '文件工作台' || ti === 'Better Sidebar' || al === '文件工作台' || al === 'Better Sidebar';
-      };
-      const clickTab = (el) => {
-        const innerBtn = el.tagName === 'BUTTON' ? el : (el.querySelector?.('button') || el);
-        innerBtn.click();
-        return true;
-      };
       try {
-        const strip = D.querySelector('[data-testid="side-panel-tab-strip-scroller"]');
-        if (strip) {
-          for (const el of strip.querySelectorAll('.agy-aux-tab, button, [role="tab"]')) {
-            if (isExactWorkbenchLabel(el)) return clickTab(el);
-          }
+        const toggleBtn = D.querySelector?.('[data-testid="toggle-aux-sidebar"]');
+        if (toggleBtn) {
+          const exp = toggleBtn.getAttribute?.('aria-expanded');
+          if (exp === 'false') return true;
+          if (exp === 'true') return false;
         }
-        for (const el of D.querySelectorAll('.agy-aux-tab button, [role="tab"]')) {
-          if (el.closest?.('[data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="conversation-view"]')) continue;
-          if (isExactWorkbenchLabel(el)) return clickTab(el);
+        const scope = D.querySelector?.('[data-aux-pane-open], [data-side-panel-open]');
+        if (scope) {
+          if (scope.getAttribute?.('data-aux-pane-open') === 'false' || scope.getAttribute?.('data-side-panel-open') === 'false') return true;
         }
       } catch (_) {}
       return false;
+    }
+
+    function expandAuxSidebarIfCollapsed() {
+      if (!D || !isAuxSidebarCollapsed()) return false;
+      try {
+        const toggleBtn = D.querySelector?.('[data-testid="toggle-aux-sidebar"]');
+        if (toggleBtn && typeof toggleBtn.click === 'function') {
+          toggleBtn.click();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function findWorkspaceSidebarTab() {
+      if (!D) return null;
+      const collectScrollers = () => {
+        const all = D.querySelectorAll?.('[data-testid="side-panel-tab-strip-scroller"]');
+        if (all && all.length) return Array.from(all);
+        const one = D.querySelector?.('[data-testid="side-panel-tab-strip-scroller"]');
+        return one ? [one] : [];
+      };
+      const isInOpenContainer = (el) => {
+        const scope = el?.closest?.('[data-aux-pane-open], [data-side-panel-open]');
+        if (!scope) return true;
+        return scope.getAttribute?.('data-aux-pane-open') !== 'false' && scope.getAttribute?.('data-side-panel-open') !== 'false';
+      };
+      try {
+        const scrollers = collectScrollers();
+        let fallbackMatch = null;
+        for (const strip of scrollers) {
+          for (const el of strip.querySelectorAll?.('.agy-aux-tab, button, [role="tab"]') || []) {
+            if (isWorkbenchLabel(el)) {
+              if (isInOpenContainer(el)) return el;
+              if (!fallbackMatch) fallbackMatch = el;
+            }
+          }
+        }
+        if (fallbackMatch) return fallbackMatch;
+        for (const el of D.querySelectorAll?.('.agy-aux-tab button, [role="tab"]') || []) {
+          if (el.closest?.('[data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="conversation-view"]')) continue;
+          if (isWorkbenchLabel(el)) return el;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function getActiveConversationId() {
+      try {
+        const m = String(W?.location?.pathname || '').match(/\/c\/([^/?#]+)/);
+        return m ? m[1] : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function nudgeWorkspaceSidebarIframes(payload = null) {
+      if (!D) return;
+      try {
+        const frames = Array.from(D.querySelectorAll?.('iframe[data-testid="sidecar-iframe"], iframe[title="文件工作台"], iframe[title="Better Sidebar"]') || [])
+          .filter((fr) => {
+            const title = String(fr.getAttribute?.('title') || '').trim();
+            const src = String(fr.getAttribute?.('src') || '');
+            return title === '文件工作台' || title === 'Better Sidebar' || src.includes('workspace_sidebar');
+          });
+        if (!frames.length) return;
+        const activeCid = getActiveConversationId();
+        let targets = [];
+        if (activeCid) {
+          targets = frames.filter((fr) => String(fr.getAttribute?.('src') || '').includes(`conversationId=${activeCid}`));
+        }
+        if (!targets.length) {
+          targets = frames.filter((fr) => {
+            if (typeof fr.getBoundingClientRect !== 'function') return false;
+            const r = fr.getBoundingClientRect();
+            return r && r.width > 0 && r.height > 0;
+          });
+        }
+        if (!targets.length) targets = frames;
+        const msg = payload && typeof payload === 'object'
+          ? { type: 'opp-pending-open', ...payload }
+          : { type: 'opp-pending-open' };
+        for (const fr of targets) {
+          try { fr.contentWindow?.postMessage?.(msg, '*'); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+
+    function focusWorkspaceSidebarTab(directPayload = null) {
+      const el = findWorkspaceSidebarTab();
+      if (!el) return false;
+      expandAuxSidebarIfCollapsed();
+      const innerBtn = el.tagName === 'BUTTON' ? el : (el.querySelector?.('button') || el);
+      innerBtn?.click?.();
+      nudgeWorkspaceSidebarIframes(directPayload);
+      return true;
+    }
+
+    const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function waitForWorkbenchMenuItem(timeoutMs = 420) {
+      if (!D) return null;
+      const sel = '[role="menuitem"], [role="option"], [role="menu"] button, [data-base-ui-portal] button, [data-radix-popper-content-wrapper] button, [data-floating-ui-portal] button';
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() <= deadline) {
+        try {
+          for (const el of D.querySelectorAll?.(sel) || []) {
+            if (isWorkbenchMenuItem(el)) return el;
+          }
+        } catch (_) {}
+        await sleepMs(25);
+      }
+      return null;
+    }
+
+    function closeOpenedMenuTrigger(trigger) {
+      try {
+        if (trigger && trigger.getAttribute?.('aria-expanded') === 'true') {
+          trigger.click?.();
+          return;
+        }
+        if (D?.dispatchEvent && typeof KeyboardEvent === 'function') {
+          D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        }
+      } catch (_) {}
+    }
+
+    async function ensureWorkspaceSidebarOpen(directPayload = null) {
+      if (!D) return false;
+      const wasCollapsed = isAuxSidebarCollapsed();
+      if (focusWorkspaceSidebarTab(directPayload)) {
+        if (wasCollapsed) {
+          setTimeout(() => {
+            const tab = findWorkspaceSidebarTab();
+            if (tab) {
+              const innerBtn = tab.tagName === 'BUTTON' ? tab : (tab.querySelector?.('button') || tab);
+              innerBtn?.click?.();
+            }
+          }, 60);
+          setTimeout(() => nudgeWorkspaceSidebarIframes(directPayload), 120);
+          setTimeout(() => nudgeWorkspaceSidebarIframes(directPayload), 280);
+        }
+        return true;
+      }
+      const clickAndCheckMenu = async (trigger) => {
+        if (!trigger || typeof trigger.click !== 'function') return null;
+        trigger.click();
+        const item = await waitForWorkbenchMenuItem(420);
+        if (!item) closeOpenedMenuTrigger(trigger);
+        return item;
+      };
+      let menuItem = await clickAndCheckMenu(D.querySelector?.('[data-testid="overview-panel-row-plugins"]'));
+      if (!menuItem) {
+        if (expandAuxSidebarIfCollapsed()) {
+          await sleepMs(60);
+          if (focusWorkspaceSidebarTab(directPayload)) return true;
+        }
+        menuItem = await clickAndCheckMenu(D.querySelector?.('[data-testid="side-panel-new-tab-button"]'));
+      }
+      if (!menuItem) return false;
+      menuItem.click?.();
+      await sleepMs(90);
+      if (isAuxSidebarCollapsed()) expandAuxSidebarIfCollapsed();
+      nudgeWorkspaceSidebarIframes(directPayload);
+      setTimeout(() => nudgeWorkspaceSidebarIframes(directPayload), 220);
+      setTimeout(() => nudgeWorkspaceSidebarIframes(directPayload), 480);
+      return true;
     }
 
     async function openFile(rawFilePath, opts = {}) {
       const sp = splitPathAndLineRange(rawFilePath);
       const cleanPath = parseFileUriToPath(sp.path || rawFilePath);
       if (!cleanPath) return { ok: false };
+      const wsHint = opts.workspaceHint || discoverWorkspaceRoot();
       if (opts.mode === 'external' || linkTarget === 'external') {
-        return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: discoverWorkspaceRoot() });
+        return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: wsHint });
       }
-      const res = await callOmniRpc('openInWorkspaceSidebar', {
+      const openId = `op_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const lineStart = opts.lineStart ?? sp.lineStart ?? null;
+      const lineEnd = opts.lineEnd ?? sp.lineEnd ?? null;
+      const title = opts.title || '';
+      const directPayload = { id: openId, path: cleanPath, workspaceRoot: wsHint, lineStart, lineEnd, title };
+      const rpcPromise = callOmniRpc('openInWorkspaceSidebar', {
+        id: openId,
         path: cleanPath,
-        workspaceHint: opts.workspaceHint || discoverWorkspaceRoot(),
-        lineStart: opts.lineStart ?? sp.lineStart ?? null,
-        lineEnd: opts.lineEnd ?? sp.lineEnd ?? null,
-        title: opts.title || '',
+        workspaceHint: wsHint,
+        lineStart,
+        lineEnd,
+        title,
       });
+      const focused = await ensureWorkspaceSidebarOpen(directPayload);
+      const res = await rpcPromise;
       if (res && res.ok) {
-        const focused = focusWorkspaceSidebarTab();
         if (!focused) showToast(s().queuedToast);
+        else nudgeWorkspaceSidebarIframes(directPayload);
         return res;
       }
-      return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: discoverWorkspaceRoot() });
+      if (res && res.blocked) return res;
+      return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: wsHint });
     }
 
     function openUrl(rawUrl) {
@@ -788,7 +972,7 @@
       };
     }
 
-    return { version: VERSION, sync, openUrl, openFile, destroy, getState, _scanRoot: runScanNow, _focusWorkspaceSidebarTab: focusWorkspaceSidebarTab };
+    return { version: VERSION, sync, openUrl, openFile, destroy, getState, _scanRoot: runScanNow, _focusWorkspaceSidebarTab: focusWorkspaceSidebarTab, _ensureWorkspaceSidebarOpen: ensureWorkspaceSidebarOpen };
   }
 
   return {
