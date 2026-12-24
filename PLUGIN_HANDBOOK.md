@@ -1,6 +1,6 @@
 # Obsidian Prism Plus (`obsidian-prism-plus`) 技术手册与维护指南
 
-> **版本**：`v2.2.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
+> **版本**：`v2.2.1` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
 > **源码工作区**：`<repo-root>`  
 > **实际安装目录**：`%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`
 
@@ -379,3 +379,7 @@ http.get('http://127.0.0.1:<PORT>/json', (res) => {
 
 1. **通道体积预算预警**：当前 `inlineDiff`（`56,217 / 57,344 B`）与 `omni`（`77,777 / 81,920 B`）余量较紧，`prismPlus`（`Ch25`）当前为 `221,427 / 245,760 B`。大幅扩展功能前请先运行预算检查，必要时在 [registry.cjs](src/channels/registry.cjs) 调整对应通道上限。
 2. **单元测试虚拟 DOM 限制**：[prism-plus-client-ui.test.mjs](test/prism-plus-client-ui.test.mjs) 中的 `MiniElement.matches()` 仅支持单选择器（`#id`、`.class`、`[attr="val"]`、`tag`）；[capsule-and-effort.test.mjs](test/capsule-and-effort.test.mjs) 的 `createMiniDom()` 仅支持轻量复合选择器。编写 DOM 查询时优先分步查询或使用 `.closest()`/`.querySelector()`，以兼顾真实浏览器与单测可靠性。
+
+### 7.4 近期版本变更摘要
+
+- **`v2.2.1`**：修复 `host-i18n` 在 `Message from <name> (<code>)` 拆分节点下的语序错位；补齐 `Editing` / `Reading` / `Writing` 等 14 条进行时步骤动词模板与 `tool-step-verbs.js` 多语言映射；为 `[data-testid="artifact-row"]` 增加用户内容边界保护，避免产物标题被误翻；本地化 `project-partitions` 侧栏相对时间单位（`分钟` / `小时` / `天`，保留旧字符串参数兼容）。

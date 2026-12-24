@@ -1053,7 +1053,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       titleSpan.textContent = 'Obsidian Prism Plus 设置';
       const verBadge = doc.createElement('span');
       verBadge.className = 'opp-modal-ver';
-      verBadge.textContent = 'v2.2.0';
+      verBadge.textContent = 'v2.2.1';
       const badge = doc.createElement('span');
       badge.className = 'opp-modal-badge';
       badge.textContent = 'Alt+Shift+T';

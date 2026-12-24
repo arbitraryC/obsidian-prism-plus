@@ -638,7 +638,7 @@
         if (decorateConvsWithTitles(grouped.nonProject)) needTitleScan = true;
 
         const sigParts = ['AG', lang, activeCid || '', JSON.stringify(autoCollapsed)];
-        const addConvSig = (c) => sigParts.push(`${c.cascadeId}:${c.title}:${c.displayTitle || ''}:${c.pinned ? 1 : 0}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, labels.now)}`);
+        const addConvSig = (c) => sigParts.push(`${c.cascadeId}:${c.title}:${c.displayTitle || ''}:${c.pinned ? 1 : 0}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, labels)}`);
         sigParts.push('P:' + grouped.pinned.length); grouped.pinned.forEach(addConvSig);
         sigParts.push('F:' + grouped.projectFolders.length);
         grouped.projectFolders.forEach((f) => { sigParts.push(`G:${f.folderKey}:${f.folderName}:${f.convs.length}`); f.convs.forEach(addConvSig); });
@@ -737,7 +737,7 @@
       const projectsByPart = new Map(state.partitions.map((p) => [p.id, []]));
       for (const p of projects) { const partId = getPartId(p.id); if (partId && projectsByPart.has(partId)) projectsByPart.get(partId).push(p); }
 
-      const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
+      const renderSig = buildPartitionsRenderSig({ enabled, lang, nowLabel: labels.now, labels, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs: MAX_VISIBLE_CONVS, formatRelativeTime });
       if (existingRoot && existingRoot.isConnected && existingRoot.parentElement === listEl && renderSig === lastSig) {
         if (listEl.firstChild !== existingRoot && isFn(listEl.insertBefore)) {
           selfMutDepth += 1;

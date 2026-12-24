@@ -782,7 +782,7 @@
     return { version: 1, partitions, projectToPartition: p2p, expandedProjects: exp };
   }
 
-  function buildPartitionsRenderSig({ enabled, lang, nowLabel, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs, formatRelativeTime }) {
+  function buildPartitionsRenderSig({ enabled, lang, nowLabel, labels, state, activeCid, projects, projectsByPart, convsByProject, showAllConvsFor, maxVisibleConvs, formatRelativeTime }) {
     const parts = [enabled ? '1' : '0', lang, activeCid || ''];
     for (const p of state.partitions) {
       parts.push(`P:${p.id}:${p.name}:${p.collapsed ? 1 : 0}`);
@@ -797,7 +797,7 @@
         parts.push(`N:${convs.length}`);
         for (let i = 0; i < lim; i++) {
           const c = convs[i];
-          parts.push(`C:${c.cascadeId}:${c.title}:${c.displayTitle || ''}:${c.pinned ? 1 : 0}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, nowLabel)}`);
+          parts.push(`C:${c.cascadeId}:${c.title}:${c.displayTitle || ''}:${c.pinned ? 1 : 0}:${c.unread ? 1 : 0}:${c.running ? 1 : 0}:${c.running ? '' : formatRelativeTime(c.updatedAt, labels || nowLabel)}`);
         }
       }
     }

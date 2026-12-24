@@ -5,7 +5,7 @@
     <strong>Deep Space Obsidian 光学主题 · 12 区域液态玻璃 · Capsule 上下文遥测 · 星芒散落推理滑条 · 中文全量本地化</strong>
   </p>
   <p>
-    <code>v2.2.0</code> · <code>GPL-3.0-only</code> · <code>Node.js &gt;= 22.0.0</code> · <strong>Zero-ASAR 零宿主侵入</strong>
+    <code>v2.2.1</code> · <code>GPL-3.0-only</code> · <code>Node.js &gt;= 22.0.0</code> · <strong>Zero-ASAR 零宿主侵入</strong>
   </p>
 </div>
 
