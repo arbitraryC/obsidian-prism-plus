@@ -169,10 +169,6 @@ export function isSpecEnabledForConfig(cdpMod, spec, cfg) {
 export function computeSpecCfgSig(spec, cfg, exprHash = '') {
   try {
     if (!spec) return '';
-    if (spec.id === 'thought') {
-      const base = typeof spec.cfgSig === 'function' ? spec.cfgSig(cfg) : '';
-      return base ? `${base}:${exprHash}` : '';
-    }
     if (spec.id === 'hostI18n') {
       return typeof spec.cfgSig === 'function' ? spec.cfgSig(cfg) : `${cfg?.hostLocalization || 'on'}:${cfg?.language || cfg?.lang || 'auto'}`;
     }

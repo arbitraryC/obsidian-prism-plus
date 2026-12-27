@@ -8,6 +8,40 @@
   const apiFetch = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
   const $ = (id) => document.getElementById(id);
 
+  function normalizePathKey(p) {
+    const s = String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    return /^[A-Za-z]:/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+  }
+
+  function getPathDir(p, fallback = '') {
+    const raw = String(p || '');
+    const idx = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
+    if (idx < 0) return fallback;
+    if (idx === 2 && /^[A-Za-z]:[\\/]/.test(raw)) return raw.slice(0, 3);
+    return raw.slice(0, idx) || fallback;
+  }
+
+  function getPathBase(p) {
+    const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : String(p || '');
+  }
+
+  function joinFsPath(root, rel) {
+    if (!root) return String(rel || '');
+    const sepChar = root.includes('\\') && !root.includes('/') ? '\\' : '/';
+    const cleanRoot = root.replace(/[\\/]+$/, '');
+    const cleanRel = String(rel || '').replace(/^[\\/]+/, '').replace(/[\\/]+/g, sepChar);
+    return cleanRel ? `${cleanRoot}${sepChar}${cleanRel}` : cleanRoot;
+  }
+
+  function getRelFromRoot(root, target) {
+    if (!root || !target) return '';
+    const normRoot = normalizePathKey(root);
+    const normTarget = normalizePathKey(target);
+    if (normTarget.startsWith(`${normRoot}/`)) return normTarget.slice(normRoot.length + 1);
+    return '';
+  }
+
   const PREFS_VERSION = '2';
 
   function migrateLayoutPrefs() {
@@ -574,10 +608,10 @@
 
     // 若磁盘上的已打开文件发生了外部变更且当前无未保存修改，则自动静默刷新对应标签页
     for (const tab of [...STATE.tabs]) {
-      if (tab.editorDirty || tab.isAllDiff || tab.root !== STATE.currentRoot) continue;
-      const parentDir = tab.path.slice(0, tab.path.lastIndexOf('/')) || STATE.currentRoot;
+      if (tab.editorDirty || tab.isAllDiff || normalizePathKey(tab.root) !== normalizePathKey(STATE.currentRoot)) continue;
+      const parentDir = getPathDir(tab.path, STATE.currentRoot);
       const items = STATE.dirCache.get(parentDir);
-      const match = items?.find((it) => it.path === tab.path);
+      const match = items?.find((it) => normalizePathKey(it.path) === normalizePathKey(tab.path));
       if (match && match.mtime && Math.abs(match.mtime - (tab.file?.mtime || 0)) > 1) {
         openFile(tab.path, { forceReload: true });
       }
@@ -678,7 +712,7 @@
     copyBtn.type = 'button';
     copyBtn.className = 'row-mini-btn';
     copyBtn.textContent = '@';
-    copyBtn.title = '复制 @相对路径（Cmd+V 粘贴到对话框）';
+    copyBtn.title = `复制 @相对路径（${IS_MAC ? 'Cmd+V' : 'Ctrl+V'} 粘贴到对话框）`;
     copyBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       copyRefPath(item.relPath);
@@ -690,7 +724,7 @@
       finderBtn.type = 'button';
       finderBtn.className = 'row-mini-btn';
       finderBtn.textContent = '↗';
-      finderBtn.title = '在 Finder 中显示';
+      finderBtn.title = IS_MAC ? '在 Finder 中显示' : '在文件资源管理器中显示';
       finderBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         runAction('reveal', item.path);
@@ -701,7 +735,7 @@
     row.appendChild(actions);
 
     row.addEventListener('click', async () => {
-      STATE.currentDir = item.path.slice(0, item.path.lastIndexOf('/')) || STATE.currentRoot;
+      STATE.currentDir = getPathDir(item.path, STATE.currentRoot);
       await openFile(item.path, { initialViewMode: 'diff', gitItem: item });
       if (STATE.layout === 'tree-only') {
         applyLayout(STATE.lastSplitLayout || 'split-h');
@@ -837,7 +871,7 @@
     copyBtn.type = 'button';
     copyBtn.className = 'row-mini-btn';
     copyBtn.textContent = '@';
-    copyBtn.title = '复制 @相对路径（Cmd+V 粘贴到对话框）';
+    copyBtn.title = `复制 @相对路径（${IS_MAC ? 'Cmd+V' : 'Ctrl+V'} 粘贴到对话框）`;
     copyBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       copyRefPath(item.relPath);
@@ -848,7 +882,7 @@
     finderBtn.type = 'button';
     finderBtn.className = 'row-mini-btn';
     finderBtn.textContent = '↗';
-    finderBtn.title = '在 Finder 中显示';
+    finderBtn.title = IS_MAC ? '在 Finder 中显示' : '在文件资源管理器中显示';
     finderBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       runAction('reveal', item.path);
@@ -883,7 +917,7 @@
       return;
     }
 
-    STATE.currentDir = item.path.slice(0, item.path.lastIndexOf('/')) || STATE.currentRoot;
+    STATE.currentDir = getPathDir(item.path, STATE.currentRoot);
     await openFile(item.path);
     if (STATE.layout === 'tree-only') {
       applyLayout(STATE.lastSplitLayout || 'split-h');
@@ -892,7 +926,8 @@
 
   // ---------- 多标签页管理与阅读进度保持 ----------
   function findTab(filePath) {
-    return STATE.tabs.find((t) => t.path === filePath) || null;
+    const key = normalizePathKey(filePath);
+    return STATE.tabs.find((t) => normalizePathKey(t.path) === key) || null;
   }
 
   function getActiveTab() {
@@ -1133,11 +1168,9 @@
   }
 
   function getTabParentHint(filePath) {
-    const idx = filePath.lastIndexOf('/');
-    if (idx <= 0) return '';
-    const parent = filePath.slice(0, idx);
-    const slash = parent.lastIndexOf('/');
-    return slash >= 0 ? parent.slice(slash + 1) : parent;
+    const parent = getPathDir(filePath, '');
+    if (!parent) return '';
+    return getPathBase(parent);
   }
 
   function renderTabBar() {
@@ -1158,7 +1191,7 @@
 
     const nameCounts = new Map();
     for (const tab of STATE.tabs) {
-      const name = tab.file?.name || tab.path.split('/').pop() || tab.path;
+      const name = tab.file?.name || getPathBase(tab.path);
       nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
     }
 
@@ -1527,8 +1560,9 @@
           renderPreviewHeader();
           return existing;
         }
-        activateTab(filePath);
+        activateTab(existing.path);
         renderPreviewHeader();
+        syncCodeLineJumpBanner(existing);
         applyCodeLineJump(existing);
         return existing;
       }
@@ -1558,7 +1592,7 @@
         if (gitItem?.gitStatus === 'D') {
           isDeletedGitFile = true;
           file = {
-            name: gitItem.name || filePath.split('/').pop() || filePath,
+            name: gitItem.name || getPathBase(filePath),
             path: filePath,
             relPath: gitItem.relPath || filePath,
             uri: gitItem.uri || '',
@@ -1571,12 +1605,12 @@
           try {
             file = await apiGet('/api/file', { root: reqRoot, path: filePath });
           } catch (err) {
-            const relFromRoot = reqRoot && filePath.startsWith(`${reqRoot}/`) ? filePath.slice(reqRoot.length + 1) : '';
+            const relFromRoot = getRelFromRoot(reqRoot, filePath);
             const status = relFromRoot ? STATE.gitStatuses[relFromRoot] : '';
             if (err.status === 404 && status === 'D') {
               isDeletedGitFile = true;
               file = {
-                name: filePath.split('/').pop() || filePath,
+                name: getPathBase(filePath),
                 path: filePath,
                 relPath: relFromRoot || filePath,
                 uri: '',
@@ -1856,6 +1890,38 @@
     container.appendChild(wrap);
     tab._codeTextarea = textarea;
     tab._codeLinesEl = linesEl;
+  }
+
+  function syncCodeLineJumpBanner(tab) {
+    const shell = tab?.panelEl?.querySelector?.('.editor-shell');
+    if (!shell) return;
+    shell.querySelector('.line-jump-banner')?.remove();
+    const range = tab?.highlightRange;
+    if (!range || !(range.lineStart > 0)) return;
+    const rangeLabel = range.lineEnd > range.lineStart ? `L${range.lineStart}-L${range.lineEnd}` : `L${range.lineStart}`;
+    const jBanner = document.createElement('div');
+    jBanner.className = 'line-jump-banner';
+    jBanner.innerHTML = `<span>已定位至 <strong>${esc(rangeLabel)}</strong></span>`;
+    const actions = document.createElement('div');
+    actions.className = 'line-jump-actions';
+    const centerBtn = document.createElement('button');
+    centerBtn.type = 'button';
+    centerBtn.className = 'sm-btn';
+    centerBtn.textContent = '重新定位';
+    centerBtn.addEventListener('click', () => applyCodeLineJump(tab));
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'sm-btn';
+    closeBtn.textContent = '清除';
+    closeBtn.addEventListener('click', () => {
+      tab.highlightRange = null;
+      jBanner.remove();
+      if (tab.path === STATE.activeTabPath) renderPreviewHeader();
+    });
+    actions.appendChild(centerBtn);
+    actions.appendChild(closeBtn);
+    jBanner.appendChild(actions);
+    shell.insertBefore(jBanner, shell.firstChild);
   }
 
   function applyCodeLineJump(tab) {
@@ -3074,14 +3140,15 @@
 
     const root = workspaceRoot || STATE.currentRoot || '';
     const mdPath = mdFile?.path || '';
-    const mdDir = mdPath ? mdPath.slice(0, mdPath.lastIndexOf('/')) || root : root;
+    const normRoot = String(root || '').replace(/\\/g, '/').replace(/\/+$/, '');
+    const mdDir = mdPath ? getPathDir(mdPath, root).replace(/\\/g, '/') : normRoot;
 
     let resolvedPath;
     if (decodedBase.startsWith('/')) {
-      if (root && (decodedBase === root || decodedBase.startsWith(`${root}/`))) {
+      if (normRoot && (decodedBase === normRoot || decodedBase.startsWith(`${normRoot}/`))) {
         resolvedPath = normalizePosixPath(decodedBase);
       } else {
-        resolvedPath = normalizePosixPath(`${root}${decodedBase}`);
+        resolvedPath = normalizePosixPath(`${normRoot}${decodedBase}`);
       }
     } else {
       resolvedPath = normalizePosixPath(mdDir ? `${mdDir}/${decodedBase}` : decodedBase);
@@ -4763,10 +4830,10 @@
           openBtn.className = 'sm-btn';
           openBtn.textContent = '打开';
           openBtn.addEventListener('click', () => {
-            const absPath = reqRoot ? `${reqRoot}/${fDiff.displayPath}` : fDiff.displayPath;
+            const absPath = reqRoot ? joinFsPath(reqRoot, fDiff.displayPath) : fDiff.displayPath;
             openFile(absPath, {
               initialViewMode: 'diff',
-              gitItem: fDiff.status === 'D' ? { name: fDiff.displayPath.split('/').pop(), relPath: fDiff.displayPath, gitStatus: 'D' } : null,
+              gitItem: fDiff.status === 'D' ? { name: getPathBase(fDiff.displayPath), relPath: fDiff.displayPath, gitStatus: 'D' } : null,
             });
           });
           rightAct.appendChild(openBtn);
@@ -5144,7 +5211,11 @@
     STATE.pendingOpenInflight = true;
     try {
       const res = await apiGet('/api/pending-open');
-      await applyExternalOpenRequest(res?.pending);
+      if (res?.pending) {
+        await applyExternalOpenRequest(res.pending);
+      } else if (res?.error) {
+        showToast(res.error);
+      }
     } catch {
       // 静默忽略队列轮询瞬态错误
     } finally {
@@ -5173,8 +5244,12 @@
           await applyExternalOpenRequest(res.pending);
           return;
         }
-      } catch {
-        // 回退至队列轮询
+      } catch (err) {
+        if (err && (err.status === 403 || err.status === 400)) {
+          showToast(err.message || '该文件不在已打开工作区范围内，无法预览');
+          return;
+        }
+        // 非权限类瞬态错误回退至队列轮询
       }
     }
     void pollPendingOpen();

@@ -45,7 +45,7 @@
 .opp-bm-msg-btn:active{transform:scale(.92)}
 .opp-bm-row-btn{margin-left:auto;flex-shrink:0}
 .opp-bm-inline-actions{display:flex;justify-content:flex-end;align-items:center;margin-top:4px;gap:4px}
-#${FAB_ID}{position:fixed;bottom:84px;right:20px;z-index:2147483400;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(96,165,250,.28);background:rgba(14,18,28,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e8eef8;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(2,6,23,.38);transition:opacity .18s ease,transform .15s ease,border-color .18s ease}
+#${FAB_ID}{position:fixed;bottom:148px;right:18px;z-index:9928;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(96,165,250,.28);background:rgba(14,18,28,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e8eef8;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(2,6,23,.38);transition:opacity .18s ease,transform .15s ease,border-color .18s ease}
 #${FAB_ID}.opp-bm-fab-empty{opacity:.68}
 #${FAB_ID}:hover{opacity:1;transform:translateY(-1px);border-color:rgba(56,189,248,.6)}
 .opp-bm-fab-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:rgba(56,189,248,.18);color:#38bdf8;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
@@ -828,14 +828,18 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
         } else break;
         cur = cur.parentElement;
       }
-      const labels = ['Bad response', 'Good response', 'Copy'];
+      const labels = [
+        'Bad response', 'Good response', 'Copy',
+        '复制', '答得好', '答得不好', '赞', '踩', '好评', '差评', '复制回复',
+      ];
       for (let s = 0; s < scopes.length; s += 1) {
         const btns = scopes[s].querySelectorAll('button');
         for (let b = 0; b < btns.length; b += 1) {
           const btn = btns[b];
           if (isInsideOwnedUi(btn)) continue;
-          const al = btn.getAttribute('aria-label') || '';
-          if (labels.indexOf(al) !== -1 && btn.parentElement) {
+          const al = String(btn.getAttribute('aria-label') || '').trim();
+          const origAl = String(btn.getAttribute('data-agy-original-aria-label') || '').trim();
+          if ((labels.indexOf(al) !== -1 || labels.indexOf(origAl) !== -1) && btn.parentElement) {
             return btn.parentElement;
           }
         }
@@ -1031,6 +1035,15 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
         });
         btn.addEventListener('mousedown', (e) => { e.preventDefault?.(); e.stopPropagation?.(); });
         btn.addEventListener('click', handleArtifactBookmarkClick);
+        if (useSpanRole) {
+          btn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault?.();
+              e.stopPropagation?.();
+              handleArtifactBookmarkClick(e);
+            }
+          });
+        }
         container.appendChild(btn);
       }
       btn._oppBmMeta = { resolve: resolveFn };
@@ -1274,7 +1287,11 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
     function isolateInputEvents(container) {
       const types = ['keydown', 'keypress', 'keyup', 'beforeinput', 'input'];
       for (let i = 0; i < types.length; i += 1) {
-        container.addEventListener(types[i], (e) => { e.stopPropagation?.(); });
+        const evType = types[i];
+        container.addEventListener(evType, (e) => {
+          if (evType === 'keydown' && (e.key === 'Escape' || isToggleShortcut(e))) return;
+          e.stopPropagation?.();
+        });
       }
     }
 
@@ -1459,16 +1476,40 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
 
     function findComposerInput() {
       if (!doc || typeof doc.querySelector !== 'function') return null;
-      const box = doc.querySelector('[data-testid="agent-input-box"]');
+      const isVisibleNode = (node) => {
+        if (!node) return false;
+        if (typeof node.getBoundingClientRect === 'function') {
+          try {
+            const r = node.getBoundingClientRect();
+            if (r && (r.width > 0 || r.height > 0)) return true;
+            // In non-layout test environments all rects are 0; fall back to offsetParent / style check
+            if (node.style && node.style.display === 'none') return false;
+            return true;
+          } catch {}
+        }
+        return true;
+      };
+      const pickVisible = (selector) => {
+        const list = typeof doc.querySelectorAll === 'function' ? doc.querySelectorAll(selector) : [];
+        let fallback = null;
+        for (let i = 0; i < list.length; i += 1) {
+          const item = list[i];
+          if (isInsideOwnedUi(item)) continue;
+          if (!fallback) fallback = item;
+          if (isVisibleNode(item)) return item;
+        }
+        return fallback;
+      };
+      const box = pickVisible('[data-testid="agent-input-box"]');
       if (box) {
         const innerEditable = box.querySelector?.('[contenteditable="true"]') || box.querySelector?.('textarea');
         return innerEditable || box;
       }
       return (
-        doc.querySelector('[aria-label="Message input"]') ||
-        doc.querySelector('[data-agy-original-aria-label="Message input"]') ||
-        doc.querySelector('[contenteditable="true"]') ||
-        doc.querySelector('textarea')
+        pickVisible('[aria-label="Message input"]') ||
+        pickVisible('[data-agy-original-aria-label="Message input"]') ||
+        pickVisible('[contenteditable="true"]') ||
+        pickVisible('textarea')
       );
     }
 
@@ -1994,8 +2035,12 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
     function updateFabBadge() {
       if (!ui.fab || !ui.fabBadge) return;
       const count = countCurrentConv();
-      ui.fabBadge.textContent = String(count);
-      ui.fab.classList.toggle('opp-bm-fab-empty', count === 0);
+      const nextTxt = String(count);
+      if (ui.fabBadge.textContent !== nextTxt) ui.fabBadge.textContent = nextTxt;
+      const isEmpty = count === 0;
+      if (ui.fab.classList.contains('opp-bm-fab-empty') !== isEmpty) {
+        ui.fab.classList.toggle('opp-bm-fab-empty', isEmpty);
+      }
     }
 
     function openDrawer() {
@@ -2219,17 +2264,15 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
     function isToggleShortcut(e) {
       const keyB = String(e.code || '') === 'KeyB' || String(e.key || '').toLowerCase() === 'b';
       if (!keyB) return false;
-      const altB = Boolean(e.altKey) && !e.ctrlKey && !e.metaKey && !e.shiftKey;
-      const modShiftB = Boolean(e.metaKey || e.ctrlKey) && Boolean(e.shiftKey) && !e.altKey;
-      return altB || modShiftB;
+      return Boolean(e.altKey) && !e.ctrlKey && !e.metaKey && !e.shiftKey;
     }
 
     function scheduleScan() {
-      if (scanScheduled || destroyed) return;
+      if (scanScheduled || destroyed || doc.hidden) return;
       scanScheduled = true;
       trackTimeout(() => {
         scanScheduled = false;
-        if (destroyed) return;
+        if (destroyed || doc.hidden) return;
         const href = String((win.location && (win.location.href || win.location.pathname)) || '');
         if (href !== state.lastUrl) {
           state.lastUrl = href;
@@ -2240,15 +2283,19 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
         syncAllButtons();
         updateFabBadge();
         checkPendingJump();
-      }, 80);
+      }, 220);
     }
 
     function setupListeners() {
       if (doc.body && typeof win.MutationObserver === 'function') {
+        const bmNoiseSel = '#opp-capsule-strip, [id^="opp-capsule-pop-"], [data-opp-owned="1"], #opp-neko-pet-root, #agy-gemini-pet-root, #agy-gemini-pet-particles, #agy-gemini-pet-fx, #agy-gemini-pet-menu, #opp-hakimi-stage, #hagemi-pet-host, .ag-cs-ripple-host, [data-testid="model-selector-panel"], .ces-ag-section';
         const mo = new win.MutationObserver((mutations) => {
+          if (destroyed || doc.hidden) return;
           for (let i = 0; i < mutations.length; i += 1) {
             const target = mutations[i].target;
             if (target && isInsideOwnedUi(target)) continue;
+            const elNode = target?.closest ? target : target?.parentElement;
+            if (elNode?.closest?.(bmNoiseSel)) continue;
             scheduleScan();
             break;
           }
@@ -2271,7 +2318,13 @@ html[data-ag-cs-theme="light"] .opp-bm-btn-danger{color:#e11d48;background:rgba(
           return;
         }
         if (isToggleShortcut(e)) {
+          const target = e.target;
+          const inCodeOrTerminal = Boolean(target && typeof target.closest === 'function' && target.closest('.xterm, .monaco-editor'));
+          if (!state.drawerOpen && (inCodeOrTerminal || (isEditableTarget(target) && !isInsideOwnedUi(target)))) {
+            return;
+          }
           e.preventDefault?.();
+          e.stopPropagation?.();
           toggleDrawer();
         }
       });

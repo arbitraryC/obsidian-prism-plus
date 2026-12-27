@@ -68,7 +68,7 @@
   );
 
   const PET_CSS = `
-#${ROOT_ID}{position:fixed;z-index:2147479000;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-app-region:no-drag;app-region:no-drag;pointer-events:none;transition:left .22s cubic-bezier(.22,1,.36,1),top .22s cubic-bezier(.22,1,.36,1),opacity .2s ease;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+#${ROOT_ID}{position:fixed;z-index:9930;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-app-region:no-drag;app-region:no-drag;pointer-events:none;transition:left .22s cubic-bezier(.22,1,.36,1),top .22s cubic-bezier(.22,1,.36,1),opacity .2s ease;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 #${ROOT_ID}.is-dragging,#${ROOT_ID}.is-resizing{transition:none !important}
 #${ROOT_ID}[hidden]{display:none !important}
 #${ROOT_ID} *{box-sizing:border-box;-webkit-app-region:no-drag;app-region:no-drag}
@@ -116,7 +116,7 @@
 #${ROOT_ID} .opp-neko-th-line{font-size:calc(13px * var(--opp-neko-bubble-scale,1));font-weight:800;color:#33418c;line-height:1.35;word-break:break-word;max-width:100%;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #${ROOT_ID} .opp-neko-th-proj{font-size:calc(14px * var(--opp-neko-bubble-scale,1));font-weight:900;color:#b45309;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #${ROOT_ID} .opp-neko-th-hint{margin-top:3px;font-size:calc(9px * var(--opp-neko-bubble-scale,1));color:#94a3b8;font-weight:600}
-.${PARTICLE_CLS}{position:fixed;z-index:2147479010;pointer-events:none;font-size:14px;font-weight:700;animation:oppNekoParticleRise .92s cubic-bezier(.22,1,.36,1) forwards}
+.${PARTICLE_CLS}{position:fixed;z-index:9932;pointer-events:none;font-size:14px;font-weight:700;animation:oppNekoParticleRise .92s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes oppNekoParticleRise{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.12)}100%{opacity:0;transform:translate(-50%,-48px) scale(.88)}}
 @media (prefers-reduced-motion:reduce){#${ROOT_ID} .opp-neko-avatar-anim{animation:none !important}}
 `;
@@ -561,6 +561,7 @@
       if (el.hidden === true) return false;
       if (typeof el.hasAttribute === 'function' && el.hasAttribute('hidden')) return false;
       if (typeof el.getAttribute === 'function' && el.getAttribute('aria-hidden') === 'true') return false;
+      if (el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) return false;
       if (typeof el.closest === 'function') {
         if (el.closest('[hidden]') || el.closest('[aria-hidden="true"]')) return false;
       }
@@ -591,10 +592,38 @@
       return [];
     }
 
+    function isLikelyVisibleEl(el) {
+      if (!el || el.isConnected === false || el.hidden === true) return false;
+      if (typeof el.hasAttribute === 'function' && el.hasAttribute('hidden')) return false;
+      if (typeof el.getAttribute === 'function' && el.getAttribute('aria-hidden') === 'true') return false;
+      if (el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) return false;
+      if (typeof el.closest === 'function' && (el.closest('[hidden]') || el.closest('[aria-hidden="true"]'))) return false;
+      return true;
+    }
+
+    function findLikelyVisibleEl(selector, scope) {
+      const rootNode = scope || doc;
+      if (!rootNode) return null;
+      if (typeof rootNode.querySelectorAll === 'function') {
+        const list = rootNode.querySelectorAll(selector);
+        for (let i = 0; i < list.length; i += 1) {
+          if (isLikelyVisibleEl(list[i])) return list[i];
+        }
+        return null;
+      }
+      const single = rootNode.querySelector?.(selector);
+      return single && isLikelyVisibleEl(single) ? single : null;
+    }
+
     function findVisibleEl(selector, scope) {
       const list = queryVisibleAll(selector, scope);
       return list.length > 0 ? list[0] : null;
     }
+
+    let cachedConvView = null;
+    let cachedConvId = '';
+    let cachedConvKey = '';
+    let convDomDirty = true;
 
     function detectActiveConvId() {
       const locPath = win && win.location && win.location.pathname ? String(win.location.pathname) : '';
@@ -602,6 +631,19 @@
       const urlMatch = `${locPath} ${locHash}`.match(/\/c\/([0-9a-f-]{8,})/i);
       const urlConvId = urlMatch ? urlMatch[1].toLowerCase() : '';
       const docTitle = typeof doc.title === 'string' ? doc.title.trim() : '';
+      const navKey = `${locPath}|${locHash}|${docTitle}`;
+
+      if (
+        domMo &&
+        !convDomDirty &&
+        cachedConvKey === navKey &&
+        cachedConvView &&
+        cachedConvView.isConnected !== false &&
+        cachedConvView.hidden !== true &&
+        cachedConvView.getAttribute?.('aria-hidden') !== 'true'
+      ) {
+        return cachedConvId;
+      }
 
       const visibleViews = queryVisibleAll('[data-testid="conversation-view"]');
       let activeView = null;
@@ -613,39 +655,54 @@
 
       if (activeView) {
         const attr = (activeView.getAttribute('data-cascade-id') || '').trim();
-        if (!attr || attr === 'conversation') return '';
+        if (!attr || attr === 'conversation') {
+          cachedConvView = activeView; cachedConvId = ''; cachedConvKey = navKey; convDomDirty = false;
+          return '';
+        }
         if (/^[0-9a-f-]{8,}$/i.test(attr)) {
           const domId = attr.toLowerCase();
           if (!urlConvId && locPath) {
-            const hasMsg =
-              queryVisibleAll('[data-testid="user-input-step"]', activeView).length > 0 ||
-              queryVisibleAll('[data-testid="planner-response-text"]', activeView).length > 0;
-            if (!hasMsg && (!docTitle || docTitle === 'Antigravity')) return '';
+            const hasMsg = Boolean(activeView.querySelector?.('[data-testid="user-input-step"], [data-testid="planner-response-text"]'));
+            if (!hasMsg && (!docTitle || docTitle === 'Antigravity')) {
+              cachedConvView = activeView; cachedConvId = ''; cachedConvKey = navKey; convDomDirty = false;
+              return '';
+            }
           }
+          cachedConvView = activeView; cachedConvId = domId; cachedConvKey = navKey; convDomDirty = false;
           return domId;
         }
       }
 
-      const hasAnyMsg =
-        queryVisibleAll('[data-testid="user-input-step"]').length > 0 ||
-        queryVisibleAll('[data-testid="planner-response-text"]').length > 0;
+      const hasAnyMsg = Boolean(doc.querySelector?.('[data-testid="user-input-step"], [data-testid="planner-response-text"]'));
       const inputBox = findVisibleEl('[data-testid="agent-input-box"]') || doc.querySelector?.('[data-testid="agent-input-box"]');
       const ancestor = inputBox && typeof inputBox.closest === 'function' ? inputBox.closest('[data-cascade-id]') : null;
       if (ancestor && isVisibleEl(ancestor)) {
         const a = (ancestor.getAttribute('data-cascade-id') || '').trim();
-        if (!a || a === 'conversation') return '';
+        if (!a || a === 'conversation') {
+          cachedConvView = ancestor; cachedConvId = ''; cachedConvKey = navKey; convDomDirty = false;
+          return '';
+        }
         if (/^[0-9a-f-]{8,}$/i.test(a)) {
-          if (!urlConvId && locPath && !hasAnyMsg && (!docTitle || docTitle === 'Antigravity')) return '';
+          if (!urlConvId && locPath && !hasAnyMsg && (!docTitle || docTitle === 'Antigravity')) {
+            cachedConvView = ancestor; cachedConvId = ''; cachedConvKey = navKey; convDomDirty = false;
+            return '';
+          }
+          cachedConvView = ancestor; cachedConvId = a.toLowerCase(); cachedConvKey = navKey; convDomDirty = false;
           return a.toLowerCase();
         }
       }
 
-      if (visibleViews.length === 0 && !hasAnyMsg && (!docTitle || docTitle === 'Antigravity')) return '';
+      if (visibleViews.length === 0 && !hasAnyMsg && (!docTitle || docTitle === 'Antigravity')) {
+        cachedConvView = null; cachedConvId = ''; cachedConvKey = navKey; convDomDirty = false;
+        return '';
+      }
+      cachedConvView = null; cachedConvId = urlConvId; cachedConvKey = navKey; convDomDirty = false;
       return urlConvId;
     }
 
     function detectDomBusy() {
-      return Boolean(findVisibleEl('[data-tooltip-id="input-send-button-cancel-tooltip"]'));
+      const btn = doc.querySelector?.('[data-tooltip-id="input-send-button-cancel-tooltip"]');
+      return Boolean(btn && btn.isConnected !== false && !btn.hidden && btn.getAttribute?.('aria-hidden') !== 'true' && btn.style?.display !== 'none');
     }
 
     function isThinkingNow() {
@@ -733,9 +790,13 @@
     }
 
     // ---- Review / Permission / Question Dual Detector ----
+    let reviewDomDirty = true;
+    let cachedReviewSignal = null;
+    let cachedReviewKey = '';
+
     function detectDomProjectName() {
       for (const sel of ['[data-testid="project-header"]', '[data-testid="project-selector-trigger"]']) {
-        const el = findVisibleEl(sel);
+        const el = findLikelyVisibleEl(sel);
         const txt = el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
         if (txt && !/^(Select|Choose|Projects?|选择项目|切换项目)$/i.test(txt)) {
           return txt.slice(0, 60);
@@ -751,6 +812,9 @@
     function detectDomPendingReview() {
       const activeConvId = detectActiveConvId();
       const convKey = activeConvId || 'win';
+      if (domMo && !reviewDomDirty && cachedReviewKey === convKey) {
+        return cachedReviewSignal;
+      }
       const convTitle = hud.state && hud.state.conv && hud.state.conv.title ? String(hud.state.conv.title).trim() : '';
       const projName = detectDomProjectName();
 
@@ -765,22 +829,31 @@
         extraCount: 0,
       });
 
-      if (findVisibleEl('[data-testid="inline-permission-card"]')) {
-        return makeHit('permission', '权限/命令待确认');
+      const cacheRet = (val) => {
+        cachedReviewKey = convKey;
+        cachedReviewSignal = val;
+        reviewDomDirty = false;
+        return val;
+      };
+
+      if (findLikelyVisibleEl('[data-testid="inline-permission-card"]')) {
+        return cacheRet(makeHit('permission', '权限/命令待确认'));
       }
-      if (findVisibleEl('[data-testid="ask-question-header-text"]') || findVisibleEl('[data-testid="ask-question-option"]')) {
-        return makeHit('question', '提问等待主人回答');
+      if (findLikelyVisibleEl('[data-testid="ask-question-header-text"]') || findLikelyVisibleEl('[data-testid="ask-question-option"]')) {
+        return cacheRet(makeHit('question', '提问等待主人回答'));
       }
-      if (findVisibleEl('[data-testid="subagent-approve"]')) {
-        return makeHit('permission', '子代理请求批准');
+      if (findLikelyVisibleEl('[data-testid="subagent-approve"]')) {
+        return cacheRet(makeHit('permission', '子代理请求批准'));
       }
-      if (findVisibleEl('[data-testid="interaction-takeover-card"]')) {
-        return makeHit('review', '需要主人接管确认');
+      if (findLikelyVisibleEl('[data-testid="interaction-takeover-card"]')) {
+        return cacheRet(makeHit('review', '需要主人接管确认'));
       }
-      const inlineCards = queryVisibleAll('[data-testid="inline-card"]');
-      for (const card of inlineCards) {
-        if (findVisibleEl('[data-testid="inline-card-submit"]', card) || findVisibleEl('[data-testid="inline-card-next"]', card)) {
-          return makeHit('review', '审查需求待确认');
+      const inlineCards = typeof doc.querySelectorAll === 'function' ? doc.querySelectorAll('[data-testid="inline-card"]') : [];
+      for (let i = 0; i < inlineCards.length; i += 1) {
+        const card = inlineCards[i];
+        if (!isLikelyVisibleEl(card)) continue;
+        if (findLikelyVisibleEl('[data-testid="inline-card-submit"]', card) || findLikelyVisibleEl('[data-testid="inline-card-next"]', card)) {
+          return cacheRet(makeHit('review', '审查需求待确认'));
         }
       }
       const permSels = [
@@ -791,7 +864,7 @@
         '[data-testid="toast-permission"]',
       ];
       for (const sel of permSels) {
-        if (findVisibleEl(sel)) return makeHit('permission', '操作权限待确认');
+        if (findLikelyVisibleEl(sel)) return cacheRet(makeHit('permission', '操作权限待确认'));
       }
       const reviewCardSels = [
         '[data-testid="artifact-card"]',
@@ -799,18 +872,21 @@
         '[data-testid="changed-files-card"]',
       ];
       for (const sel of reviewCardSels) {
-        const containers = queryVisibleAll(sel);
-        for (const box of containers) {
-          const btns = queryVisibleAll('button', box);
-          for (const btn of btns) {
+        const containers = typeof doc.querySelectorAll === 'function' ? doc.querySelectorAll(sel) : [];
+        const startIdx = Math.max(0, containers.length - 4);
+        for (let i = startIdx; i < containers.length; i += 1) {
+          const box = containers[i];
+          if (!isLikelyVisibleEl(box)) continue;
+          const btns = typeof box.querySelectorAll === 'function' ? box.querySelectorAll('button') : [];
+          for (let j = 0; j < btns.length; j += 1) {
+            const btn = btns[j];
             const txt = String(btn.textContent || '').trim();
-            if (/^(Proceed|Approve|Allow|继续|批准|允许|确认)(\s*•.*)?$/i.test(txt)) {
-              return makeHit('review', '方案/改动待审查确认');
-            }
+            if (!/^(Proceed|Approve|Allow|继续|批准|允许|确认)(\s*•.*)?$/i.test(txt)) continue;
+            if (isLikelyVisibleEl(btn)) return cacheRet(makeHit('review', '方案/改动待审查确认'));
           }
         }
       }
-      return null;
+      return cacheRet(null);
     }
 
     function isGraceSuppressed(item) {
@@ -1714,6 +1790,7 @@
     async function refreshTelemetry(force) {
       if (destroyed) return;
       syncActiveConversation();
+      reviewDomDirty = true;
       if (refreshInFlight && !force) return;
       refreshInFlight = true;
       const reqConvId = detectActiveConvId();
@@ -1889,19 +1966,26 @@
       const MO = (win && win.MutationObserver) || G.MutationObserver;
       if (typeof MO === 'function') {
         try {
-          domMo = new MO(() => {
-            if (destroyed || rafScheduled) return;
+          domMo = new MO((mutations) => {
+            if (destroyed || doc.hidden || rafScheduled) return;
+            const onlyNoise = Array.isArray(mutations) && mutations.length > 0 && mutations.every((m) => {
+              const t = m?.target;
+              const node = t?.closest ? t : t?.parentElement;
+              return Boolean(node?.closest?.('#opp-neko-pet-root, [data-opp-owned="1"], #agy-gemini-pet-root, #agy-gemini-pet-particles, #agy-gemini-pet-fx, #agy-gemini-pet-menu, #hagemi-pet-host, .ag-cs-ripple-host, #opp-capsule-strip, [id^="opp-capsule-pop-"], #opp-bookmarks-fab, [data-testid="model-selector-panel"], .ces-ag-section'));
+            });
+            if (onlyNoise) return;
+            convDomDirty = true;
+            reviewDomDirty = true;
             rafScheduled = true;
-            const raf = (win && win.requestAnimationFrame) || ((fn) => trackTimeout(fn, 16));
-            raf(() => {
+            trackTimeout(() => {
               rafScheduled = false;
-              if (destroyed) return;
+              if (destroyed || doc.hidden) return;
               syncActiveConversation();
               if (isPetEnabled() && !doc.getElementById(ROOT_ID)) mountPetDom();
               syncReviewAlertState();
               syncThinkingTransition();
               updatePetPoseDom();
-            });
+            }, 300);
           });
           domMo.observe(doc.body, {
             childList: true,
@@ -1914,17 +1998,18 @@
 
       let pollTick = 0;
       pollTimer = setInterval(() => {
-        if (destroyed) return;
+        if (destroyed || doc.hidden) return;
         pollTick += 1;
         const switched = syncActiveConversation();
         syncReviewAlertState();
         syncThinkingTransition();
         updatePetPoseDom();
-        if (!switched && pollTick % 6 === 0) {
+        if (!switched && pollTick % 2 === 0) {
           const busy = isThinkingNow() || Boolean(hud.activeReview);
           void refreshTelemetry(busy);
         }
-      }, 250);
+      }, 1000);
+      pollTimer?.unref?.();
 
       void loadBootWithRetry();
     }
@@ -2061,6 +2146,8 @@
       },
       refreshNow() {
         if (destroyed) return;
+        convDomDirty = true;
+        reviewDomDirty = true;
         syncActiveConversation();
         updatePetWidget();
       },

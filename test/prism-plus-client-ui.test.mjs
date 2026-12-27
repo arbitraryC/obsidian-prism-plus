@@ -340,10 +340,8 @@ test('prism-plus-client anchors menu buttons, toggles weather, categorizes model
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
 
-  const uiSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'thought-translator', 'thought-settings-ui.js'), 'utf8');
   const clientSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'plus', 'prism-plus-client.js'), 'utf8');
 
-  vm.runInNewContext(uiSrc, sandbox, { filename: 'thought-settings-ui.js' });
   vm.runInNewContext(clientSrc, sandbox, { filename: 'prism-plus-client.js' });
 
   // Wait for async weather & hakimi RPCs
@@ -415,13 +413,15 @@ test('prism-plus-client anchors menu buttons, toggles weather, categorizes model
   sandbox.__agPrismPlus.sync({ modelCategoryTabs: false });
   assert.equal(panel.querySelector('.opp-mp-tabs'), null);
 
-  // 3. Alt+Shift+T opens Unified Settings Modal + embeds Thought Workbench
+  // 3. Alt+Shift+T opens Unified Settings Modal without thought translator section
   for (const fn of winListeners.get('keydown') || []) {
     fn({ altKey: true, shiftKey: true, key: 'T', preventDefault() {}, stopPropagation() {} });
   }
   const backdrop = doc.getElementById('opp-settings-backdrop');
   assert.ok(backdrop && backdrop.hidden === false);
-  assert.ok(backdrop.querySelector('[data-testid="prism-thought-ai-config"]'), 'Thought workbench should be mounted');
+  assert.equal(backdrop.querySelector('[data-testid="prism-thought-ai-config"]'), null, 'Thought workbench must be removed');
+  assert.equal(/思考链与标题翻译/.test(backdrop.textContent || ''), false);
+  assert.match(backdrop.textContent || '', /顶部天气/);
 
   // Escape closes modal
   for (const fn of winListeners.get('keydown') || []) {
@@ -1778,7 +1778,7 @@ test('prism-plus-client syncs data-ag-cs-sidebar-glass and mounts silent splash-
   sandbox.__agPrismPlus.destroy();
 });
 
-test('prism-plus-client mounts 液态玻璃 tab to the right of 翻译与天气 with 5 presets, 12 regions, and live glass12 updates', async () => {
+test('prism-plus-client mounts 液态玻璃 tab next to 顶部天气 with 5 presets, 12 regions, and live glass12 updates', async () => {
   const { doc } = createDomHarness();
   const settingsWrites = [];
 
@@ -1817,7 +1817,7 @@ test('prism-plus-client mounts 液态玻璃 tab to the right of 翻译与天气 
   sandbox.__agPrismPlus.openModal('components');
   const backdrop = doc.getElementById('opp-settings-backdrop');
   const tabBtns = backdrop.querySelectorAll('.opp-tab-btn');
-  assert.deepEqual(tabBtns.map((b) => b.textContent), ['外观与动效', '工作区增强', '液态玻璃', '翻译与天气', '伴侣桌宠']);
+  assert.deepEqual(tabBtns.map((b) => b.textContent), ['外观与动效', '工作区增强', '液态玻璃', '顶部天气', '伴侣桌宠']);
   assert.doesNotMatch(backdrop.textContent || '', /\bCh\d+\b/, 'Settings modal must not expose internal Chxx labels');
 
   // Shortcut button in Core Components switches to glass12 tab
@@ -2009,4 +2009,462 @@ test('prism-plus-client anchors #opp-topbar-group inside left of pane-titlebar-t
   await new Promise((r) => setTimeout(r, 20));
   sandbox.__agPrismPlus.destroy();
   assert.equal(doc.getElementById('opp-topbar-group'), null);
+});
+
+test('home-ripple-host.js sizes fallback canvas backing store on async worker-webgl2 fallback instead of staying 300x150', async () => {
+  const { doc } = createDomHarness();
+  doc.hidden = false;
+  const origCreate = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (String(tag).toLowerCase() === 'canvas') {
+      el.width = 300;
+      el.height = 150;
+    }
+    return el;
+  };
+  const mainBody = doc.createElement('div');
+  mainBody.setAttribute('data-main-content-body', '1');
+  mainBody.clientWidth = 700;
+  mainBody.clientHeight = 300;
+  mainBody.rect = { left: 0, right: 700, top: 0, bottom: 300, width: 700, height: 300 };
+  doc.body.appendChild(mainBody);
+  doc.documentElement.setAttribute('data-ag-cs-perf-mode', 'balanced');
+
+  let savedOnFallbackDone = null;
+  const mockRippleCore = {
+    RIPPLE: { cellWidth: 7, cellHeight: 15, speedNear: 1450, speedFar: 220, speedFalloff: 360 },
+    parseCssColorToRgb: () => null,
+    createWaveField: () => ({ active: () => false, disturb() {}, advance() {} }),
+    createGlyphField: (cv) => ({
+      mode: 'webgl2',
+      draw() {},
+      invalidate() {},
+      needsDraw: () => false,
+      busy: () => false,
+      dispose() {},
+      _cv: cv,
+    }),
+  };
+
+  const sandbox = {
+    document: doc,
+    devicePixelRatio: 1,
+    performance,
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame: (fn) => setTimeout(() => fn(performance.now()), 0),
+    cancelAnimationFrame: (id) => clearTimeout(id),
+    getComputedStyle: () => ({ getPropertyValue: () => '', display: 'block', visibility: 'visible' }),
+    __agPrismRippleWorker: {
+      mountManagedField: (cfg) => {
+        savedOnFallbackDone = cfg.onFallbackDone;
+        return {
+          mode: 'worker-webgl2',
+          getBufferSize: () => ({ width: 700, height: 300 }),
+          resize() {},
+          draw() {},
+          invalidate() {},
+          needsDraw: () => false,
+          busy: () => false,
+          dispose() {},
+        };
+      },
+      resolveRippleDpr: () => 1,
+      resolveGlowDpr: () => 0.7,
+      getPerfMinGapMs: () => 0,
+    },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'home-ripple-host.js'), 'utf8');
+  vm.runInNewContext(src, sandbox, { filename: 'home-ripple-host.js' });
+
+  const ctl = sandbox.__agPrismHomeRippleHost.createHomeRippleController({
+    rippleCore: mockRippleCore,
+    isDestroyed: () => false,
+    isAllowed: () => true,
+    isGlowAllowed: () => false,
+    isConvAllowed: () => true,
+    getConvLevel: () => 'medium',
+    isConvRunning: () => false,
+    isDarkTheme: () => true,
+    motionReduced: () => false,
+    getMinFrameGapMs: () => 0,
+    getAmbientIntensity: () => 1,
+    getAccentTone: () => 'follow',
+    setAttrIfChanged: (el, k, v) => { if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); },
+  });
+
+  ctl.sync();
+  await new Promise((r) => setTimeout(r, 20));
+  const initialMount = ctl.getMount();
+  assert.ok(initialMount && initialMount.field.mode === 'worker-webgl2');
+  assert.equal(typeof savedOnFallbackDone, 'function');
+
+  // Simulate async worker fallback to main-thread WebGL2
+  savedOnFallbackDone();
+  await new Promise((r) => setTimeout(r, 20));
+
+  const afterMount = ctl.getMount();
+  assert.ok(afterMount && afterMount.field.mode === 'webgl2');
+  assert.equal(afterMount.canvas.width, Math.ceil(700 / 7) * 7);
+  assert.equal(afterMount.canvas.height, Math.ceil(300 / 15) * 15);
+  ctl.unmount();
+});
+
+test('UI CSS & z-index fixes: permissions CJK vertical padding, model panel scroll, overlay portal z-index, weather badge centering, close radius, and Glass 12 scoping', () => {
+  const styleCss = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
+  const plusSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'plus', 'prism-plus-client.js'), 'utf8');
+  const glassSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'glass', 'glass-12-engine.js'), 'utf8');
+  const inlineDiffSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'inline-diff', 'inline-diff-client.js'), 'utf8');
+
+  // 1. permissions-selector-trigger CJK bottom clipping fix
+  assert.match(styleCss, /\[data-testid="permissions-selector-trigger"\]\{[^}]*line-height:1\.4!important/);
+  assert.match(styleCss, /\[data-testid="permissions-selector-trigger"\]>span\{[^}]*display:inline-flex;align-items:center;line-height:1\.4;padding-block:2px/);
+  assert.match(styleCss, /\[data-t~="2"\] \[data-testid="permissions-selector-trigger"\]>span\{[^}]*padding-block:0!important/);
+
+  // 2. model-selector-panel bottom clipping fix
+  assert.match(styleCss, /\[data-testid="model-selector-panel"\]\{[^}]*max-height:min\(36rem,calc\(100vh - 80px\)\)!important;overflow-y:auto!important;overflow-x:hidden!important/);
+
+  // 3. #ag-prism-overlay-portal & Inline Diff menu z-index hierarchy
+  assert.match(styleCss, /#ag-prism-overlay-portal\{[^}]*z-index:2147483510/);
+  assert.match(inlineDiffSrc, /\$Dmenu\{position:fixed;z-index:2147483515;/);
+  assert.match(inlineDiffSrc, /PORTAL_ID[\s\S]*?z-index:2147483510;/);
+
+  // 4. Weather badge vertical centering & window close button border-radius
+  assert.match(plusSrc, /\.opp-w-day\{[^}]*padding:0 6px;border-radius:99px/);
+  assert.doesNotMatch(plusSrc, /\.opp-w-day\{[^}]*padding:0 6px 3px/);
+  assert.match(plusSrc, /\[data-testid="window-control-close"\]\{[^}]*border-radius:8px!important/);
+
+  // 5. REFINE_CSS excludes Glass 12 on wco, composer, userBubble, and sidebar sticky headers (dark & light)
+  assert.match(plusSrc, /const RPG = `\$\{RP\}:not\(\[data-opp-glass12="1"\]\)`;/);
+  assert.match(plusSrc, /const RPGL = `\$\{RPG\}\[data-ag-cs-theme="light"\]`;/);
+  assert.match(plusSrc, /\$\{RPG\} \$\{RSB\} \$\{HDRS\}::before\{/);
+  assert.match(plusSrc, /\$\{RPGL\} \$\{RSB\} \$\{HDRS\}::before\{/);
+  assert.match(plusSrc, /\$\{RPG\} \[data-testid="user-message-bubble"\]\{/);
+  assert.match(plusSrc, /\$\{RPGL\} \[data-testid="user-message-bubble"\]\{/);
+  assert.match(plusSrc, /\$\{RPG\} \.surface-composer-card\{/);
+  assert.match(plusSrc, /\$\{RPGL\} \.surface-composer-card\{/);
+  assert.match(plusSrc, /\$\{RPG\} \[data-testid="custom-window-controls"\]\{background:transparent!important/);
+  assert.match(plusSrc, /\$\{RP\} \[data-testid="custom-window-controls"\]\{top:var\(--prism-workspace-pad,0px\)!important/);
+
+  // 6. Glass 12 topbar fallback selector for pane-titlebar-toolbar when title-menu-bar is absent (root attr flag, no root :has())
+  assert.match(glassSrc, /\[data-opp-g12-tb="1"\] \[data-testid="pane-titlebar-toolbar"\]/);
+});
+
+test('classifyModelLabel matches standalone Gemini codenames, Glass 12 opacity avoids duplicate 跟随全局, and Hakimi guards redundant style writes + zero-rect hagemi fallback', async () => {
+  const { doc } = createDomHarness();
+
+  const composer = doc.createElement('div');
+  composer.className = 'surface-composer';
+  composer.rect = { left: 100, right: 900, top: 600, bottom: 700, width: 800, height: 100 };
+  doc.body.appendChild(composer);
+
+  // Zero-rect fixed #hagemi-pet-host simulating closed shadow DOM; exposes geometry only via getComputedStyle
+  const hagemiHost = doc.createElement('div');
+  hagemiHost.id = 'hagemi-pet-host';
+  hagemiHost.rect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  doc.body.appendChild(hagemiHost);
+
+  const panel = doc.createElement('div');
+  panel.setAttribute('data-testid', 'model-selector-panel');
+  const codenameItems = ['Neon Fast', 'Carbon Pro', 'Hydrogen 中', 'Argon Think', 'Helium Mini', 'Carbonated Other', 'Claude Opus 5.5'].map((t) => {
+    const el = doc.createElement('div');
+    el.setAttribute('data-testid', 'model-selector-item');
+    el.textContent = t;
+    panel.appendChild(el);
+    return el;
+  });
+  doc.body.appendChild(panel);
+
+  const origCreate = doc.createElement.bind(doc);
+  let hakimiSetPropCount = 0;
+  let hakimiLeftWrites = 0;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    const origSetProp = el.style.setProperty.bind(el.style);
+    el.style.setProperty = (k, v) => {
+      if (el.id === 'opp-hakimi-stage' && k === '--opp-hakimi-shift-x') hakimiSetPropCount += 1;
+      origSetProp(k, v);
+    };
+    let leftVal = '';
+    Object.defineProperty(el.style, 'left', {
+      configurable: true,
+      get: () => leftVal,
+      set: (v) => {
+        if (el.id === 'opp-hakimi-stage') hakimiLeftWrites += 1;
+        leftVal = v;
+      },
+    });
+    return el;
+  };
+
+  let hgComputed = { display: 'block', visibility: 'visible', opacity: '1', position: 'fixed', width: '90px', height: '90px', left: '480px', top: '500px', right: 'auto', bottom: 'auto' };
+  const sandbox = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    document: doc,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0,
+    clearInterval: () => {},
+    getComputedStyle: (el) => (el === hagemiHost ? hgComputed : { display: 'block', visibility: 'visible', opacity: '1' }),
+    MutationObserver: class { observe() {} disconnect() {} },
+    __agPrism: {
+      getState: () => ({ cfg: { hakimiPetMode: 'dynamic', showWeather: false, modelCategoryTabs: true, sidebarLiquidGlass: true } }),
+      saveSetting: () => {},
+    },
+    __agPrismPlusCall: (payload) => {
+      const p = JSON.parse(payload);
+      queueMicrotask(() => {
+        if (p.action === 'get-hakimi-outfit') {
+          sandbox.__agPrismPlusResolve(p.id, {
+            ok: true,
+            outfit: 'dynamic',
+            assets: { idle: 'data:image/webp;base64,IDLE', think: 'data:image/webp;base64,THINK', type: 'data:image/webp;base64,TYPE', done: 'data:image/webp;base64,DONE' },
+          });
+        }
+      });
+    },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const glassSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'glass', 'glass-12-engine.js'), 'utf8');
+  const clientSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'plus', 'prism-plus-client.js'), 'utf8');
+  vm.runInNewContext(glassSrc, sandbox, { filename: 'glass-12-engine.js' });
+  vm.runInNewContext(clientSrc, sandbox, { filename: 'prism-plus-client.js' });
+  await new Promise((r) => setTimeout(r, 40));
+
+  // 1. Standalone codename classification
+  const hiddenFlags = codenameItems.map((el) => el.getAttribute('data-opp-cat-hidden'));
+  assert.deepEqual(hiddenFlags, [null, null, null, null, null, '1', '1']);
+
+  // 2. Hakimi avoided zero-rect #hagemi-pet-host via getComputedStyle fixed geometry
+  const stage = doc.getElementById('opp-hakimi-stage');
+  assert.ok(stage);
+  const shiftVal = parseInt(stage.style['--opp-hakimi-shift-x'], 10);
+  assert.ok(shiftVal !== 0, `Expected non-zero shift from getComputedStyle fallback, got ${shiftVal}`);
+
+  // 3. Redundant sync does NOT rewrite unchanged style properties
+  const writesBefore = hakimiLeftWrites;
+  const propsBefore = hakimiSetPropCount;
+  sandbox.__agPrismPlus.sync({});
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(hakimiLeftWrites, writesBefore, 'stage.style.left must not rewrite when unchanged');
+  assert.equal(hakimiSetPropCount, propsBefore, '--opp-hakimi-shift-x must not rewrite when unchanged');
+
+  // 4. Glass 12 Tab 3 opacity slider does NOT duplicate '跟随全局 跟随全局'
+  sandbox.__agPrismPlus.openModal();
+  const glassTab = doc.querySelectorAll('.opp-tab-btn').find((b) => b.textContent === '液态玻璃');
+  assert.ok(glassTab);
+  glassTab.click();
+  const opacityRow = doc.querySelectorAll('.opp-glass-slider-row').find((r) => r.textContent.includes('不透明度') && !r.textContent.includes('全局不透明度'));
+  assert.ok(opacityRow);
+  const resetBtn = opacityRow.querySelector('.opp-mini-btn');
+  assert.ok(resetBtn);
+  assert.equal(resetBtn.textContent, '重置');
+  assert.equal(resetBtn.hidden, true);
+  assert.equal(resetBtn.disabled, true);
+  assert.doesNotMatch(opacityRow.textContent, /跟随全局\s*跟随全局/);
+
+  sandbox.__agPrismPlus.destroy();
+});
+
+test('orch-crystal-panel click fallback reads live DOM orchestrator state instead of stale initial closure', () => {
+  const { doc } = createDomHarness();
+  const panel = doc.createElement('div');
+  panel.setAttribute('data-testid', 'model-selector-panel');
+  const section = doc.createElement('div');
+  section.className = 'ces-ag-section';
+  const orchRow = doc.createElement('div');
+  orchRow.setAttribute('data-testid', 'model-selector-orchestrator');
+  orchRow.setAttribute('role', 'menuitem');
+  orchRow.textContent = 'Orchestrator';
+  const modelRow = doc.createElement('div');
+  modelRow.setAttribute('data-testid', 'model-selector-model-item');
+  modelRow.setAttribute('role', 'menuitem');
+  modelRow.textContent = 'Gemini Pro';
+
+  let orchClicks = 0;
+  let modelClicks = 0;
+  orchRow.click = () => { orchClicks += 1; };
+  modelRow.click = () => { modelClicks += 1; };
+
+  // Initially Orchestrator is selected
+  orchRow.setAttribute('data-ces-model-selected', 'true');
+  panel.appendChild(section);
+  panel.appendChild(orchRow);
+  panel.appendChild(modelRow);
+  doc.body.appendChild(panel);
+
+  const sandbox = {
+    document: doc,
+    performance: { now: () => 0 },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    matchMedia: () => ({ matches: true }),
+    AntigravityCodexEffortSlider: { toggleOrchestrator: () => ({ ok: false }) },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'src', 'runtime', 'orch-crystal-panel.js'), 'utf8');
+  assert.match(src, /curIsO = selRow \? isOrchRowLbl\(selRow\) : btn\.getAttribute\('aria-checked'\) === 'true';/);
+  assert.doesNotMatch(src, /if \(!toggled\)\s*\{\s*const targetRow = isO\s*\?/);
+
+  vm.runInNewContext(src, sandbox, { filename: 'orch-crystal-panel.js' });
+  const factory = sandbox.__agOrchCrystalPanel.createOrchCrystalPanelController;
+  const ctl = factory({
+    crystalPrismCore: null,
+    getCrystalPrismCore: () => null,
+    isDestroyed: () => false,
+    isZh: () => true,
+    isDarkTheme: () => true,
+    motionReduced: () => true,
+    getMinFrameGapMs: () => 0,
+    canMountRealCanvas: () => false,
+    getLastPointerPos: () => null,
+    setAttrIfChanged: (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); },
+    getCfg: () => ({ effortSliderModule: 'on' }),
+    readButtonLabelWithoutGlyph: (el) => el.textContent || '',
+    stripTranslatedEffortSuffix: (s) => s,
+    syncModelMenuAttrs: () => {},
+    clearPanelRowGlyphs: () => {},
+  });
+  ctl.syncModelSelectorPanel();
+  const btn = panel.querySelector('.dk-orch-btn');
+  assert.ok(btn);
+
+  // Externally switch selection to regular model row (initial closure was isO=true!)
+  orchRow.removeAttribute('data-ces-model-selected');
+  modelRow.setAttribute('data-ces-model-selected', 'true');
+  btn.dispatchEvent({ type: 'click' });
+  assert.equal(orchClicks, 1, 'Should click orchestrator row based on live DOM state');
+  assert.equal(modelClicks, 0, 'Must not click model row using stale initial isO=true');
+
+  // Now switch back to Orchestrator selected and click again
+  modelRow.removeAttribute('data-ces-model-selected');
+  orchRow.setAttribute('data-ces-model-selected', 'true');
+  btn.dispatchEvent({ type: 'click' });
+  assert.equal(modelClicks, 1, 'Should click model row when Orchestrator is currently active');
+  ctl.teardownCrystalMount?.();
+});
+
+test('formatWeatherButton is idempotent on steady-state sync and model panel tabs/items are tightened', async () => {
+  const styleCss = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
+  const plusSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'plus', 'prism-plus-client.js'), 'utf8');
+  assert.match(styleCss, /\[data-testid="model-selector-scroll-container"\]\{padding-bottom:6px!important\}/);
+  assert.match(styleCss, /\[role="menuitem"\]:not\(\[data-testid="orchestrator-picker-row"\]\):not\(\[data-ces-orch-row="1"\]\)\{min-height:28px!important;padding:3px 9px!important/);
+  assert.match(styleCss, /\[role="menuitem"\] span\{text-box:normal!important;text-box-trim:none!important\}/);
+  assert.match(plusSrc, /\.\$\{MP_TABS_CLASS\}\{padding:4px 8px 4px;/);
+  assert.match(plusSrc, /\.\$\{MP_TABS_CLASS\} \.opp-mp-tab\{[^}]*height:24px;/);
+
+  const { doc } = createDomHarness();
+  const tb = doc.createElement('div');
+  tb.setAttribute('data-testid', 'pane-titlebar-toolbar');
+  doc.body.appendChild(tb);
+
+  let weatherAttrWrites = 0;
+  let weatherTitleWrites = 0;
+  let weatherTextWrites = 0;
+  let weatherHiddenWrites = 0;
+  const origCreate = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    const origSetAttr = el.setAttribute.bind(el);
+    el.setAttribute = (k, v) => {
+      if (el.id === 'opp-weather-btn') weatherAttrWrites += 1;
+      return origSetAttr(k, v);
+    };
+    let titleVal = '';
+    Object.defineProperty(el, 'title', {
+      configurable: true,
+      get: () => titleVal,
+      set: (v) => {
+        if (el.id === 'opp-weather-btn') weatherTitleWrites += 1;
+        titleVal = v;
+      },
+    });
+    let hiddenVal = false;
+    Object.defineProperty(el, 'hidden', {
+      configurable: true,
+      get: () => hiddenVal,
+      set: (v) => {
+        if (el.id === 'opp-weather-btn') weatherHiddenWrites += 1;
+        hiddenVal = Boolean(v);
+      },
+    });
+    let tcVal = '';
+    Object.defineProperty(el, 'textContent', {
+      configurable: true,
+      get: () => tcVal,
+      set: (v) => {
+        if (el.id === 'opp-weather-btn') weatherTextWrites += 1;
+        tcVal = String(v ?? '');
+      },
+    });
+    return el;
+  };
+
+  const sandbox = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    document: doc,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0,
+    clearInterval: () => {},
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
+    MutationObserver: class { observe() {} disconnect() {} },
+    __agPrism: {
+      getState: () => ({ cfg: { showWeather: true, weatherCity: '西安', weatherDay: 'tomorrow', hakimiPetMode: 'off' } }),
+      saveSetting: () => {},
+    },
+    __agPrismPlusCall: () => {},
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const glassSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'glass', 'glass-12-engine.js'), 'utf8');
+  vm.runInNewContext(glassSrc, sandbox, { filename: 'glass-12-engine.js' });
+  vm.runInNewContext(plusSrc, sandbox, { filename: 'prism-plus-client.js' });
+  await new Promise((r) => setTimeout(r, 20));
+
+  const wBtn = doc.getElementById('opp-weather-btn');
+  assert.ok(wBtn);
+  assert.equal(wBtn.getAttribute('data-day'), 'tomorrow');
+  const a0 = weatherAttrWrites;
+  const t0 = weatherTitleWrites;
+  const tx0 = weatherTextWrites;
+  const h0 = weatherHiddenWrites;
+
+  sandbox.__agPrismPlus.sync({});
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(weatherAttrWrites, a0, 'weather data-day must not rewrite on steady sync');
+  assert.equal(weatherTitleWrites, t0, 'weather title must not rewrite on steady sync');
+  assert.equal(weatherTextWrites, tx0, 'weather textContent must not rewrite on steady sync');
+  assert.equal(weatherHiddenWrites, h0, 'weather hidden must not rewrite on steady sync');
+
+  sandbox.__agPrismPlus.destroy();
+});
+
+test('UI regressions: model-selector-trigger disables text-box-trim and toggle-overview-panel blends with toolbar pill', () => {
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
+  const plusSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'plus', 'prism-plus-client.js'), 'utf8');
+  assert.match(
+    css,
+    /\[data-testid="model-selector-trigger"\]>span:not\(\[data-testid="model-selector-icon"\]\):not\(\.ag-pp-mini-keycap\)\{[^}]*text-box:normal!important;text-box-trim:none!important;line-height:1\.35!important;padding-block:2px!important/
+  );
+  assert.match(css, /\[data-testid="model-selector-trigger"\] span\{text-box:normal!important;text-box-trim:none!important\}/);
+  assert.match(
+    plusSrc,
+    /\[data-testid="pane-titlebar-toolbar"\] \[data-testid="toggle-overview-panel"\]\{background-color:transparent!important;[^}]*height:28px!important;width:28px!important/
+  );
+  assert.match(
+    plusSrc,
+    /\[data-testid="pane-titlebar-toolbar"\] \[data-testid="toggle-overview-panel"\]\[aria-pressed="true"\]\{background-color:rgba\(var\(--opp-acc\),\.12\)!important/
+  );
 });

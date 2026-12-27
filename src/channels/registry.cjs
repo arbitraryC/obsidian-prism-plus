@@ -70,23 +70,24 @@ const stdProbe = (hasKey, hashKey, g, extra = '') => [
   `${hashKey}: String(${gExpr(g)}?.__prismCodeHash || '')`,
 ];
 
-// 静态元数据清单（Obsidian Prism Plus 11 通道唯一真相源：Ch2/Ch4/Ch4.5/Ch5/Ch6/Ch13/Ch14/Ch15/Ch17/Ch18/Ch25）
+// 静态元数据清单（Obsidian Prism Plus 13 通道唯一真相源：Ch2/Ch4/Ch4.5/Ch6/Ch13/Ch14/Ch15/Ch17/Ch18/Ch25/Ch26/Ch27/Ch28）
 const CHANNEL_STATIC_SPECS = Object.freeze([
   defineSpec({
     id: 'omni', cacheFormat: 'minCode', channelNumber: 2, order: 20, tier: 'core', topLevelPack: true,
     label: 'Omni File Viewer', configKeys: ['omniModule', 'linkTarget'],
     files: ['vendor/omni-viewer/omni-client.js'], mountGlobal: '__agPrismOmni', bindingConst: 'OMNI_BINDING',
-    probeHashKey: '', probeExtraKeys: ['hasOmniBridge', 'hasOmniServerMeta'], hashMode: 'none', budgetBytes: 80 * 1024,
+    probeHashKey: 'omniCodeHash', probeExtraKeys: ['hasOmniBridge', 'hasOmniServerMeta'], hashMode: 'targetHash', budgetBytes: 80 * 1024,
     probeLines: [
       "hasOmniBridge: Boolean(window.__agPrismOmniBridge && typeof window.__agPrismOmniBridge.call === 'function')",
       'hasOmniServerMeta: Boolean(window.__agPrismOmniServerMeta && window.__agPrismOmniServerMeta.baseUrl && window.__agPrismOmniServerMeta.token)',
       'hasOmni: Boolean(window.__agPrismOmni)',
+      "omniCodeHash: String(window.__agPrismOmni?.__prismCodeHash || window.__agPrismOmni?.codeHash || '')",
       'omniMode',
     ],
     fieldOverrides: {
       hashField: '', hashSrcField: '', mountedField: '', sigField: 'lastOmniExpr', scriptSigField: 'lastOmniExpr',
       bindingAddedField: 'omniBindingAdded',
-      probeHashField: '', cdpShouldFn: '', cdpBuildFn: 'buildOmniClientExpression', cdpRemoveConst: 'OMNI_REMOVE_EXPRESSION',
+      probeHashField: 'omniCodeHash', cdpShouldFn: '', cdpBuildFn: 'buildOmniClientExpression', cdpRemoveConst: 'OMNI_REMOVE_EXPRESSION',
     },
     defaultShouldEnable: (cfg) => cfg?.omniModule !== 'off' && cfg?.omniModule !== false,
     cfgSig: (cfg) => (cfg?.omniModule === 'off' || cfg?.omniModule === false ? 'off' : String(cfg?.omniModule || 'on')),
@@ -121,32 +122,6 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     },
     defaultShouldEnable: () => false,
     cfgSig: (cfg) => `${cfg?.hostLocalization || 'on'}:${cfg?.language || cfg?.lang || 'auto'}`,
-  }),
-  defineSpec({
-    id: 'thought', cacheFormat: 'minCode', channelNumber: 5, order: 50, tier: 'addon', topLevelPack: true,
-    label: 'Thought Stream Translator', configKeys: ['thoughtTranslate', 'thoughtTrigger', 'thoughtView'],
-    files: [
-      'vendor/thought-translator/tool-step-verbs.js',
-      'vendor/thought-translator/thought-client.js',
-    ],
-    mountGlobal: '__agPrismThought', bindingConst: 'THOUGHT_BINDING',
-    probeHashKey: '', hashMode: 'sha256', budgetBytes: 160 * 1024,
-    probeLines: [
-      'hasThought: Boolean(window.__agPrismThought)',
-    ],
-    fieldOverrides: {
-      bindingAddedField: 'thoughtBindingAdded',
-      probeHashField: '', cdpShouldFn: 'shouldEnableThought',
-      cdpBuildFn: 'buildThoughtExpression', cdpRemoveConst: 'THOUGHT_REMOVE_EXPRESSION',
-    },
-    defaultShouldEnable: (cfg) => {
-      const m = typeof cfg?.thoughtTranslate === 'string' ? cfg.thoughtTranslate.trim().toLowerCase() : 'off';
-      return Boolean(m && m !== 'off');
-    },
-    cfgSig: (cfg) => {
-      const m = typeof cfg?.thoughtTranslate === 'string' ? cfg.thoughtTranslate.trim().toLowerCase() : 'off';
-      return m && m !== 'off' ? `1:${m}` : '';
-    },
   }),
   defineSpec({
     id: 'inlineDiff', cacheFormat: 'minCode', channelNumber: 6, order: 60, tier: 'core', topLevelPack: true,
@@ -272,9 +247,9 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
       'effortSliderModule',
       'omniModule', 'inlineDiffEnabled', 'modelCategoryTabs', 'hakimiPetMode', 'nekoPetEnabled', 'geminiPetEnabled', 'bookmarksEnabled',
       'sidebarRestyle', 'sidebarLiquidGlass', 'sidebarCompact', 'sidebarNavFold', 'sidebarFolderGroups', 'projectPartitions', 'sidePanelVerticalTabs',
-      'showWeather', 'weatherCity', 'weatherDay', 'thoughtTranslate', 'thoughtTrigger', 'thoughtView', 'glass12Config',
+      'showWeather', 'weatherCity', 'weatherDay', 'glass12Config',
     ],
-    files: ['vendor/thought-translator/thought-settings-ui.js', 'src/glass/glass-12-engine.js', 'src/plus/neko-settings-ui.js', 'src/plus/prism-plus-client.js'],
+    files: ['src/glass/glass-12-engine.js', 'src/plus/neko-settings-ui.js', 'src/plus/prism-plus-client.js'],
     mountGlobal: '__agPrismPlus', bindingConst: 'PRISM_PLUS_BINDING',
     tracksSkippedNonHost: true, budgetBytes: 264 * 1024,
     probeLines: [
@@ -399,7 +374,6 @@ function createChannelRegistry({ builders, readConfig, teardownMap = null }) {
     ),
     bindEntry('hostI18n', builders.shouldEnableHostI18n, builders.buildHostI18nExpression, (cfg, opts) => builders.buildHostI18nExpression(cfg, null, opts)),
     bindEntry('swarmI18n', builders.shouldEnableSwarmI18n, builders.buildSwarmI18nExpression, (cfg, opts) => builders.buildSwarmI18nExpression(cfg, null, opts)),
-    bindEntry('thought', builders.shouldEnableThought, builders.buildThoughtExpression),
     bindEntry('inlineDiff', builders.shouldEnableInlineDiff || alwaysEnabled, builders.buildInlineDiffInjectExpression),
     bindEntry('telemetry', builders.shouldEnableTelemetry, builders.buildTelemetryChannelExpression),
     bindEntry('effortSlider', builders.shouldEnableEffortSlider, builders.buildEffortSliderChannelExpression),

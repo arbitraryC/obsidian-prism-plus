@@ -747,7 +747,7 @@ test('capsule-deck renders compact button & popover actions with safe /compact c
 
   const handle = capsuleDeck.mountCapsuleDeck(
     { language: 'zh-CN', capsuleDeckEnabled: true },
-    { document: doc, window: win, compactPollLimit: 2, compactDelayMs: 0, compactVerifyMs: 0 }
+    { document: doc, window: win, compactPollLimit: 2, compactDelayMs: 5, compactVerifyMs: 5 }
   );
   await new Promise((r) => setTimeout(r, 20));
   try {
@@ -800,6 +800,93 @@ test('capsule-deck renders compact button & popover actions with safe /compact c
   }
 });
 
+test('capsule-deck handles live Antigravity DOM: inner option click, Lexical mention node, and delayed send-button unlock', async () => {
+  const { doc, makeEl } = createMiniDom();
+  const composer = makeEl('div'); composer.className = 'surface-composer';
+  const ed = makeEl('div'); ed.setAttribute('data-lexical-editor', 'true'); ed.setAttribute('contenteditable', 'true');
+  const nodeMap = new Map();
+  ed.__lexicalEditor = {
+    getEditorState: () => ({
+      _nodeMap: nodeMap,
+      read: (fn) => fn(),
+    }),
+  };
+  const sendBtn = makeEl('button');
+  sendBtn.setAttribute('data-testid', 'send-button');
+  sendBtn.disabled = true;
+  let sendClicks = 0;
+  sendBtn.click = () => { if (!sendBtn.disabled) sendClicks += 1; };
+  const footer = makeEl('div'); footer.className = 'agy-composer-footer';
+  const footerLeft = makeEl('div'); footerLeft.className = 'flex min-w-0 flex-1';
+  footer.appendChild(footerLeft);
+  composer.appendChild(ed);
+  composer.appendChild(sendBtn);
+  composer.appendChild(footer);
+  doc.body.appendChild(composer);
+
+  const convId = '44444444-5555-6666-7777-888888888888';
+  const win = {
+    location: { href: `https://local/${convId}`, pathname: `/${convId}`, search: '', hash: '' },
+    __agPrismPlusBridge: {
+      call: async () => ({
+        ok: true,
+        found: true,
+        contextTokens: 120000,
+        maxContextTokens: 200000,
+        cachedIn: 60000,
+        uncachedIn: 60000,
+        lastStepEpochMs: Date.now() - 3000,
+        requestError: { kind: 'none' },
+      }),
+    },
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+
+  const handle = capsuleDeck.mountCapsuleDeck(
+    { language: 'zh-CN', capsuleDeckEnabled: true },
+    { document: doc, window: win, compactPollLimit: 2, compactDelayMs: 5, compactVerifyMs: 5 }
+  );
+  await new Promise((r) => setTimeout(r, 20));
+  try {
+    const listbox = makeEl('div'); listbox.setAttribute('role', 'listbox');
+    const optWrapper = makeEl('div'); optWrapper.setAttribute('role', 'option'); optWrapper.setAttribute('aria-selected', 'true');
+    let outerClicked = 0;
+    let innerClicked = 0;
+    optWrapper.click = () => { outerClicked += 1; };
+    const innerRow = makeEl('button');
+    innerRow.setAttribute('data-hover-option-key', 'compact-item');
+    innerRow.textContent = '/compact';
+    innerRow.click = () => {
+      innerClicked += 1;
+      listbox.remove();
+      const plainChip = makeEl('span');
+      plainChip.textContent = '/compact';
+      ed.textContent = '';
+      ed.appendChild(plainChip);
+      nodeMap.set('n1', {
+        getType: () => 'contextScopeItemMention',
+        getTrigger: () => '/',
+        getValue: () => 'compact',
+        getTextContent: () => '/compact',
+      });
+      setTimeout(() => { sendBtn.disabled = false; }, 0);
+    };
+    optWrapper.appendChild(innerRow);
+    listbox.appendChild(optWrapper);
+    doc.body.appendChild(listbox);
+
+    const res = await handle.triggerCompact('auto');
+    assert.equal(innerClicked, 1, 'must click inner interactive option child');
+    assert.equal(outerClicked, 0, 'must not rely on outer div[role=option] click');
+    assert.equal(res.ok, true);
+    assert.equal(res.outcome, 'sent');
+    assert.equal(sendClicks, 1, 'must wait for [data-testid=send-button] unlock and click it');
+  } finally {
+    handle.destroy();
+  }
+});
+
 test('capsule-deck exposes destroyed flag, clears zombie global on destroy, and builder tags hash', async () => {
   const { doc } = createMiniDom();
   const win = {
@@ -822,4 +909,163 @@ test('capsule-deck exposes destroyed flag, clears zombie global on destroy, and 
   );
   assert.ok(extractTargetCodeHash(expr), 'telemetry expression must carry tagged code hash');
   assert.ok(expr.includes('getState?.()?.destroyed'), 'telemetry reuse check must reject destroyed zombie instances');
+});
+
+test('channel-health-probe recognizes #opp-capsule-strip so healthy pages do not loop needsDashboardSync', () => {
+  const cdp = require(path.join(ROOT_DIR, 'cdp.js'));
+  const probeExpr = cdp.buildPageHealthProbeExpression();
+  const runProbe = (hasStrip) => {
+    const sandbox = {
+      window: { __agPrism: { codeHash: 'h', getState: () => ({ cfg: { telemetryModule: 'auto' } }) } },
+      globalThis: null,
+      location: { href: 'http://localhost/' },
+      document: {
+        readyState: 'complete',
+        title: 'Antigravity',
+        documentElement: { getAttribute: () => '' },
+        body: { classList: { contains: () => true } },
+        getElementById: (id) => (hasStrip && id === 'opp-capsule-strip' ? { id } : null),
+        querySelector: (sel) => (sel.includes('model-selector-trigger') ? {} : null),
+      },
+    };
+    sandbox.globalThis = sandbox;
+    return vm.runInNewContext(probeExpr, sandbox);
+  };
+  assert.equal(runProbe(false).needsDashboardSync, true);
+  assert.equal(runProbe(true).needsDashboardSync, false);
+});
+
+test('capsule-deck emits zero redundant setAttribute mutations on steady-state refresh', async () => {
+  const { doc, makeEl } = createMiniDom();
+  const footer = makeEl('div'); footer.className = 'agy-composer-footer';
+  const footerLeft = makeEl('div'); footerLeft.className = 'flex min-w-0 flex-1';
+  const modelBtn = makeEl('button'); modelBtn.setAttribute('data-testid', 'model-selector-trigger');
+  footerLeft.appendChild(modelBtn);
+  footer.appendChild(footerLeft);
+  doc.body.appendChild(footer);
+
+  let attrWrites = 0;
+  let hiddenWrites = 0;
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    const origSetAttr = el.setAttribute;
+    el.setAttribute = (k, v) => {
+      attrWrites += 1;
+      return origSetAttr(k, v);
+    };
+    let hVal = Boolean(el.hidden);
+    Object.defineProperty(el, 'hidden', {
+      configurable: true,
+      get: () => hVal,
+      set: (v) => {
+        hiddenWrites += 1;
+        hVal = Boolean(v);
+      },
+    });
+    return el;
+  };
+
+  const convId = '44444444-5555-4666-8777-888888888888';
+  const fixedNow = Date.now() - 10000;
+  const win = {
+    location: { href: `https://local/${convId}`, pathname: `/${convId}`, search: '', hash: '' },
+    __agPrismPlusBridge: {
+      call: async () => ({
+        ok: true,
+        found: true,
+        contextTokens: 60000,
+        maxContextTokens: 200000,
+        cachedIn: 45000,
+        uncachedIn: 15000,
+        turn0Tokens: 8000,
+        totalThinkingTokens: 4000,
+        totalOutputTokens: 2000,
+        lastStepEpochMs: fixedNow,
+        requestError: { kind: 'none' },
+      }),
+    },
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+
+  const handle = capsuleDeck.mountCapsuleDeck(
+    { language: 'zh-CN', capsuleDeckEnabled: true },
+    { document: doc, window: win }
+  );
+  await new Promise((r) => setTimeout(r, 25));
+  try {
+    assert.ok(attrWrites > 0, 'initial mount sets required attributes');
+    attrWrites = 0;
+    hiddenWrites = 0;
+    handle.sync({ language: 'zh-CN', capsuleDeckEnabled: true });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(attrWrites, 0, `expected 0 redundant setAttribute calls on steady-state refresh, got ${attrWrites}`);
+    assert.equal(hiddenWrites, 0, `expected 0 redundant hidden writes on steady-state refresh, got ${hiddenWrites}`);
+  } finally {
+    handle.destroy();
+  }
+});
+
+test('spark effort slider and orch crystal panel run native vsync rAF without 32/50ms setTimeout caps', () => {
+  const sliderSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'effort-slider', 'upstream-client.js'), 'utf8');
+  const orchSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'runtime', 'orch-crystal-panel.js'), 'utf8');
+  assert.doesNotMatch(sliderSrc, /claudeIntensity\s*>=\s*0\.7\s*\?\s*32\s*:\s*50/);
+  assert.doesNotMatch(sliderSrc, /_schedCl\s*\(\s*gap\s*\)/);
+  assert.match(sliderSrc, /__agPrismPerfCaps\(\)\?\.minFrameGapMs/);
+  assert.match(sliderSrc, /if \(idle && iq\) \{ _stopClRaf\(\); return; \}/);
+  assert.doesNotMatch(orchSrc, /isMotionHot\?\.\(\)\s*===\s*false\s*\?\s*32\s*:\s*0/);
+  assert.match(orchSrc, /const mg = Math\.max\(0, Number\(getMinFrameGapMs\(\)\) \|\| 0\);/);
+});
+
+test('capsule-deck setHtmlIfChanged skips innerHTML rewrite even when getter normalizes CSS', async () => {
+  const { doc, makeEl } = createMiniDom();
+  const footer = makeEl('div'); footer.className = 'agy-composer-footer';
+  const footerLeft = makeEl('div'); footerLeft.className = 'flex min-w-0 flex-1';
+  footer.appendChild(footerLeft);
+  doc.body.appendChild(footer);
+
+  let htmlWrites = 0;
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    let raw = '';
+    Object.defineProperty(el, 'innerHTML', {
+      configurable: true,
+      get: () => raw.replace(/#d4940a/gi, 'rgb(212, 148, 10)'),
+      set: (v) => {
+        if (el.id && el.id.startsWith('opp-capsule-pop-')) htmlWrites += 1;
+        raw = String(v ?? '');
+      },
+    });
+    return el;
+  };
+
+  const convId = '55555555-6666-4777-8888-999999999999';
+  const fixedNow = Date.now() - 10000;
+  const win = {
+    location: { href: `https://local/${convId}`, pathname: `/${convId}`, search: '', hash: '' },
+    __agPrismPlusBridge: {
+      call: async () => ({
+        ok: true, found: true, contextTokens: 40000, maxContextTokens: 200000,
+        cachedIn: 30000, uncachedIn: 10000, turn0Tokens: 5000,
+        totalThinkingTokens: 2000, totalOutputTokens: 1000,
+        lastStepEpochMs: fixedNow, requestError: { kind: 'none' },
+      }),
+    },
+    setInterval: () => 1,
+    clearInterval: () => {},
+  };
+
+  const handle = capsuleDeck.mountCapsuleDeck({ language: 'zh-CN', capsuleDeckEnabled: true }, { document: doc, window: win });
+  await new Promise((r) => setTimeout(r, 25));
+  try {
+    assert.ok(htmlWrites > 0, 'initial mount writes ctxPop html');
+    htmlWrites = 0;
+    handle.sync({ language: 'zh-CN', capsuleDeckEnabled: true });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(htmlWrites, 0, `expected 0 innerHTML writes on steady-state refresh with normalized getter, got ${htmlWrites}`);
+  } finally {
+    handle.destroy();
+  }
 });

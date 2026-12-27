@@ -92,7 +92,7 @@ const HOST_SELECTOR_CONTRACTS = Object.freeze([
   ),
   mkContract(
     'stepPlan', 'optional', 'overlay', '2.34.0',
-    ['style.css', 'ui-runtime.js', 'vendor/thought-translator/thought-client.js'],
+    ['style.css', 'ui-runtime.js'],
     ['[data-testid="step-plan-chip"], [data-testid="thinking-collapsible-trigger"], [data-testid="tool-group-collapsible"], [data-testid="worked-for-collapsible"], [data-testid="step-plan"], [data-testid="agent-plan-card"]', '任务计划/思维步骤与折叠工具卡片稳定锚点（含 2.37.0 主干与 2.35/2.36 兼容）'],
     ['[data-testid*="thought"], [data-testid*="plan-step"]', '思考/步骤属性模糊语义兜底'],
     ['[data-testid="conversation-view"] details', '折叠详情结构标签兜底']

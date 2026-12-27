@@ -2,7 +2,7 @@
 if (typeof module === 'object' && module.exports) module.exports = factory;
 else root.__agCsUiMain = factory;
 })(typeof globalThis !== 'undefined' ? globalThis : window, function (initialConfig) {
-const VERSION = '2.2.2';
+const VERSION = '2.3.0';
 const D = document, W = window, GT = globalThis, ST = setTimeout, CT = clearTimeout, O = Object, AF = Array.from, isA = Array.isArray, M = Math, mx = M.max, mn = M.min, rd = M.round, SJ = JSON.stringify, LS = typeof localStorage !== 'undefined' ? localStorage : null;
 const cT = (t) => { if (t) CT(t); return 0; }, dNow = () => Date.now(), pNow = () => performance.now();
 const isFn = (v) => typeof v === 'function', isS = (v) => typeof v === 'string', isO = (v) => !!(v && typeof v === 'object');
@@ -22,7 +22,7 @@ const gMod = (k) => GT[k] || W[k] || null, wMod = (k) => W[k] || GT[k] || null, 
 const rippleCore = GT.__agCsRippleCore, i18nCore = GT.__agCsI18nCore, motionEngine = GT.__agMotionEngine, animatedIcons = GT.__agAnimatedIcons;
 const convAuraMod = GT.__agPrismConvAura, smoothCaretMod = GT.__agPrismSmoothCaret;
 const getLocalesMod = () => gMod('__agCsLocales');
-const getTel = () => wp('Telemetry'), getTh = () => wp('Thought'), getCtx = () => wp('ContextMenu') || GT.__agPrismContextMenu || null;
+const getTel = () => wp('Telemetry'), getCtx = () => wp('ContextMenu') || GT.__agPrismContextMenu || null;
 
 const runtimeSliceStore = { active: 'en', byLang: O.create(null) }, sliceByLang = runtimeSliceStore.byLang;
 const mergeRuntimeUiSlice = (p) => {
@@ -94,7 +94,7 @@ if (out.palette === 'claude') out.palette = 'warm';
 out.performanceMode = normPerfMode(out.performanceMode);
 out.homeLayout = out.homeMode = pickOf(out.homeLayout ?? out.homeMode, 'classic|off', 'studio');
 out.ambientIntensity = String(out.ambientIntensity ?? '100');
-for (const s of spB('palette:host|warm:obsidian;themeOverride:dark|light:auto;motionLevel:off|subtle|standard:ultra;targetFps:60|120|native:180;telemetryModule:on|off:auto;effortSliderModule:on|off:auto;hostLocalization:auto|off:on;thoughtTranslate:machine|ai:off;accentTone:cobalt|iris|amber|mono:follow;cornerStyle:sharp|soft:balanced;chatFont:system-sans|noto-sans|inter|harmony|custom:default;uiFontSize:12px|14px|16px:default;codeFont:jetbrains|cascadia|sfmono|custom:default;ambientIntensity:0|35|70:100;darkAura:balanced|vivid:subtle', ';')) { const [k, v, d] = spB(s, ':'); out[k] = pickOf(out[k], v, d); }
+for (const s of spB('palette:host|warm:obsidian;themeOverride:dark|light:auto;motionLevel:off|subtle|standard:ultra;targetFps:60|120|native:180;telemetryModule:on|off:auto;effortSliderModule:on|off:auto;hostLocalization:auto|off:on;accentTone:cobalt|iris|amber|mono:follow;cornerStyle:sharp|soft:balanced;chatFont:system-sans|noto-sans|inter|harmony|custom:default;uiFontSize:12px|14px|16px:default;codeFont:jetbrains|cascadia|sfmono|custom:default;ambientIntensity:0|35|70:100;darkAura:balanced|vivid:subtle', ';')) { const [k, v, d] = spB(s, ':'); out[k] = pickOf(out[k], v, d); }
 for (const [bKey, sKey, isB] of ALIAS_PAIRS) if (isB) { const v = out[bKey] !== undefined ? out[bKey] : out[sKey], on = v !== false && v !== 'off'; out[bKey] = on; out[sKey] = on ? 'on' : 'off'; }
 if (out.homeGlow === undefined && out.homeRipple === false) out.homeGlow = false;
 out.placeholderStyle = out.promptStyle = (out.placeholderStyle ?? out.promptStyle) === 'host' ? 'host' : 'studio';
@@ -106,7 +106,7 @@ for (const k of BT_KEYS) out[k] = out[k] !== false && out[k] !== 'off';
 for (const k of ['chatFontCustom', 'codeFontCustom']) out[k] = isS(out[k]) ? out[k].replace(/[\0\r\n]/g, '').slice(0, 160) : '';
 for (const k of ONOFF_STR_KEYS.slice(2, 4)) out[k] = out[k] === 'off' || out[k] === false ? 'off' : 'on';
 out.periodicModelPicker = normPeriodicPicker(out.periodicModelPicker);
-for (const s of spB('lightPreset:alabaster:crystal;thoughtTrigger:expand:preload;scrollBottomMotion:instant:smooth;thoughtView:bilingual:immersive;linkTarget:external:builtin;updateChannel:beta:stable;telemetryQuotaMode:both:compact', ';')) { const [k, a, b] = spB(s, ':'); out[k] = out[k] === a ? a : b; }
+for (const s of spB('lightPreset:alabaster:crystal;scrollBottomMotion:instant:smooth;linkTarget:external:builtin;updateChannel:beta:stable;telemetryQuotaMode:both:compact', ';')) { const [k, a, b] = spB(s, ':'); out[k] = out[k] === a ? a : b; }
 out.darkAuraStyle = 'prism';
 const mig = (v) => { const t = isS(v) ? v.trim() : ''; return !t ? '' : /^(?:yue(?:$|[-_])|zh[-_]yue$|.*cantonese)/i.test(t) ? 'zh-CN' : t; };
 const rawLang = mig(out.language !== 'auto' && out.language) || mig(out.lang !== 'auto' && out.lang);
@@ -211,7 +211,7 @@ return [key, value];
 
 const routeConfigDirtyFlags = (prevCfg, nextCfg, patch) => {
 dirtyFlags.g = true;
-for (const e of spB('tcr:performanceMode;tc:accentTone;cr:motionLevel|ignoreReducedMotion|language;t:themeOverride|palette|lightPreset|ambientIntensity|darkAura|darkAuraStyle|cornerStyle|chatFont|chatFontCustom|uiFontSize|codeFont|codeFontCustom|codeLigatures;c:composerRestyle|placeholderStyle|mascot|smoothCaret|telemetryModule;r:homeLayout|homeRipple|homeGlow|convRipple;s:sidebarRestyle|sidebarCompact|sidebarNavFold;l,tk:thoughtTranslate|thoughtTrigger|thoughtView', ';')) {
+for (const e of spB('tcr:performanceMode;tc:accentTone;cr:motionLevel|ignoreReducedMotion|language;t:themeOverride|palette|lightPreset|ambientIntensity|darkAura|darkAuraStyle|cornerStyle|chatFont|chatFontCustom|uiFontSize|codeFont|codeFontCustom|codeLigatures;c:composerRestyle|placeholderStyle|mascot|smoothCaret|telemetryModule;r:homeLayout|homeRipple|homeGlow|convRipple;s:sidebarRestyle|sidebarCompact|sidebarNavFold', ';')) {
 const [fs, ks] = spB(e, ':');
 if (spB(ks).some((k) => prevCfg[k] !== nextCfg[k] || O.hasOwn(patch, k))) for (const f of incS(fs, ',') ? spB(fs, ',') : fs) dirtyFlags[f] = true;
 }
@@ -262,7 +262,7 @@ const capGap = Number((gMod('__agPrismPerfCaps'))?.()?.minFrameGapMs || 0);
 return capGap > userGap ? capGap : userGap;
 };
 const aoMode = (k) => pickOf(cfg[k], 'on|off', 'auto'), onOffMode = (k) => (cfg[k] === 'off' || cfg[k] === false ? 'off' : 'on');
-const getTelemetryMode = () => cfg.telemetryModule || 'auto', getThoughtTranslateMode = () => cfg.thoughtTranslate || 'off';
+const getTelemetryMode = () => cfg.telemetryModule || 'auto', getThoughtTranslateMode = () => 'off';
 const getAccentTone = () => cfg.accentTone || 'follow', getCornerStyle = () => cfg.cornerStyle || 'balanced';
 const getAmbientFloat = () => Number(cfg.ambientIntensity || '100') / 100;
 
@@ -702,22 +702,21 @@ if (!isFn(h?.style?.setProperty) || !isFn(motionEngine?.springLinear)) return;
 safe(() => { const r = motionEngine.springLinear({ stiffness: 420, damping: 32, mass: 1 }), easing = isS(r) ? r : r?.easing; if (easing) { sp(h, '--ag-spring-sidebar-ease', easing); sp(h, '--ag-spring-sidebar-dur', `${rd((isO(r) && r.durationMs) || 300)}ms`); } });
 };
 function syncAbsorbedModules(force = false) {
-const tel = getTel(), eff = wp('EffortSlider'), cp = gMod('__agCrystalPrismCore'), th = getTh(), thUi = wp('ThoughtSettingsUi');
+const tel = getTel(), eff = wp('EffortSlider'), cp = gMod('__agCrystalPrismCore');
 const omni = wp('Omni'), meta = wp('OmniServerMeta') || null, sb = wp('Sidebar'), sbMeta = wp('SidebarMeta') || null;
 const ctxMenu = getCtx(), hiInst = wp('HostI18n');
 ownedCtxMenu = ctxMenu || null;
 const motionLv = getMotLvl(), ctxEnabled = cfg.contextMenu !== false && cfg.contextMenu !== 'off' && !destroyed, hiMode = aoMode('hostLocalization'), curLang = getLang();
-const key = [VERSION, curLang, motionLv, getTelemetryMode(), cfg.telemetryQuotaMode, cfg.telemetryMetrics || '', +(cfg.telemetrySpeedCard === true), cfg.telemetryCardOrder || '', aoMode('effortSliderModule'), onOffMode('effortMemory'), hiMode, getThoughtTranslateMode(), cfg.thoughtTrigger === 'expand' ? 'expand' : 'preload', cfg.thoughtView === 'bilingual' ? 'bilingual' : 'immersive', onOffMode('omniModule'), cfg.linkTarget === 'external' ? 'external' : 'builtin', +(cfg.sidebarStudio === 'on'), +ctxEnabled, meta?.baseUrl || '', sbMeta?.version || '', ...[sbMeta?.serviceReady, tel, eff, cp, hiInst, th, thUi, omni, sb, ctxMenu].map((x) => +!!x)].join('|');
+const key = [VERSION, curLang, motionLv, getTelemetryMode(), cfg.telemetryQuotaMode, cfg.telemetryMetrics || '', +(cfg.telemetrySpeedCard === true), cfg.telemetryCardOrder || '', aoMode('effortSliderModule'), onOffMode('effortMemory'), hiMode, onOffMode('omniModule'), cfg.linkTarget === 'external' ? 'external' : 'builtin', +(cfg.sidebarStudio === 'on'), +ctxEnabled, meta?.baseUrl || '', sbMeta?.version || '', ...[sbMeta?.serviceReady, tel, eff, cp, hiInst, omni, sb, ctxMenu].map((x) => +!!x)].join('|');
 if (!force && key === lastAbsorbedSyncKey) return;
 const crystalArrived = Boolean(cp && cp !== lastCrystalPrismCore);
 lastCrystalPrismCore = cp || null;
 lastAbsorbedSyncKey = key;
-for (const x of [tel, eff, th]) safe(() => x?.sync?.(cfg));
+for (const x of [tel, eff]) safe(() => x?.sync?.(cfg));
 if (crystalArrived) syncMP(latestPrimaryModelInfo);
 safe(() => { if (hiMode !== 'off' && curLang !== 'zh-CN' && curLang !== 'tr') { dstr(hiInst); ra(de(), 'data-ag-prism-host-i18n'); } else if (isFn(hiInst?.setMode)) hiInst.setMode(hiMode === 'on' ? 'on' : hiMode === 'off' ? 'off' : 'auto'); });
 safe(() => (onOffMode('omniModule') === 'off' ? dstr(omni) : omni?.sync?.(cfg, meta)));
 safe(() => sb?.sync?.(cfg, sbMeta)); safe(() => ctxMenu?.sync?.({ enabled: ctxEnabled, lang: curLang, motionLevel: motionLv }));
-safe(() => byId(SETTINGS_SEC_ID)?.__prismMountThoughtUi?.());
 }
 
 const markRim = (d) => prismRimCtl.markDirty?.(d), invRim = () => { prismRimCtl.invalidateMetrics?.(); markRim(); };
@@ -728,17 +727,17 @@ if (destroyed || !isCompOn() || getMotLvl() === 'off') return cur && (dstr(cur),
 cur && cur.getStatus?.().status !== 'destroyed' ? cur.syncState?.() : (W.__agPrismSnowEnhancer = gMod('__agPrismSnowEnhancerFactory')?.mountHolidaySnowEnhancer?.({ root: W, doc: D }));
 };
 const getThemeKey = () => `${getEffPal()}|${getLightPreset()}|${isDarkTheme() ? 'd' : 'l'}|${thOv()}|${getAccentTone()}|${cfg.ambientIntensity || '100'}|${cfg.darkAura}|${cfg.darkAuraStyle}|${getCornerStyle()}`;
-const CS_BASE_S = 'style|theme|theme-override|palette|light-preset|motion|perf-mode|target-fps|telemetry|telemetry-quota|effort-slider|effort-memory|thought-translate|accent|corners|scroll-bottom|code-font|ligatures|ambient|dark-aura|dark-aura-style|home|composer|logo-ink|sidebar|sidebar-compact|sidebar-glass|sb-fold|lang|telemetry-metrics|telemetry-speed-card|telemetry-card-order';
+const CS_BASE_S = 'style|theme|theme-override|palette|light-preset|motion|perf-mode|target-fps|telemetry|telemetry-quota|effort-slider|effort-memory|accent|corners|scroll-bottom|code-font|ligatures|ambient|dark-aura|dark-aura-style|home|composer|logo-ink|sidebar|sidebar-compact|sidebar-glass|sb-fold|lang|telemetry-metrics|telemetry-speed-card|telemetry-card-order';
 const CS_BASE_K = spB(CS_BASE_S);
 let lastRootSig = '';
 function applyRootAttrs(forceAbsorbed = false) {
 const html = de();
 if (!html) return;
 const lang = getLang(), mLv = getMotLvl(), pm = curPm(), themeOv = thOv(), thStr = isDarkTheme() ? 'dark' : 'light';
-const tel = getTelemetryMode(), cn = getCornerStyle(), cf = cfg.codeFont || 'default', lig = cfg.codeLigatures === true || cfg.codeLigatures === 'on' ? '1' : '0', igRm = !!cfg.ignoreReducedMotion, tvOn = getThoughtTranslateMode() !== 'off', tv = cfg.thoughtView === 'bilingual' ? 'bilingual' : 'immersive', scOn = isCaretOn(), om = onOffMode('omniModule'), lt = cfg.linkTarget === 'external' ? 'external' : 'builtin';
-const csV = ['1', thStr, themeOv, getEffPal(), getLightPreset(), mLv, pm, getTargetFps(), tel, cfg.telemetryQuotaMode, aoMode('effortSliderModule'), onOffMode('effortMemory'), getThoughtTranslateMode(), getAccentTone(), cn, cfg.scrollBottomMotion, cf, lig, String(getAmbientFloat()), cfg.darkAura, cfg.darkAuraStyle, cfg.homeLayout, cfg.composer, cfg.logoInk === 'foreground' ? 'foreground' : 'accent', cfg.sidebar, cfg.sidebarCompact ? 'on' : 'off', cfg.sidebarLiquidGlass === false ? '0' : '1', cfg.sidebarNavFold, lang, String(cfg.telemetryMetrics || ''), cfg.telemetrySpeedCard === true ? '1' : '0', String(cfg.telemetryCardOrder || '')];
+const tel = getTelemetryMode(), cn = getCornerStyle(), cf = cfg.codeFont || 'default', lig = cfg.codeLigatures === true || cfg.codeLigatures === 'on' ? '1' : '0', igRm = !!cfg.ignoreReducedMotion, scOn = isCaretOn(), om = onOffMode('omniModule'), lt = cfg.linkTarget === 'external' ? 'external' : 'builtin';
+const csV = ['1', thStr, themeOv, getEffPal(), getLightPreset(), mLv, pm, getTargetFps(), tel, cfg.telemetryQuotaMode, aoMode('effortSliderModule'), onOffMode('effortMemory'), getAccentTone(), cn, cfg.scrollBottomMotion, cf, lig, String(getAmbientFloat()), cfg.darkAura, cfg.darkAuraStyle, cfg.homeLayout, cfg.composer, cfg.logoInk === 'foreground' ? 'foreground' : 'accent', cfg.sidebar, cfg.sidebarCompact ? 'on' : 'off', cfg.sidebarLiquidGlass === false ? '0' : '1', cfg.sidebarNavFold, lang, String(cfg.telemetryMetrics || ''), cfg.telemetrySpeedCard === true ? '1' : '0', String(cfg.telemetryCardOrder || '')];
 const mtKey = [lang, cfg.chatFont, cfg.chatFontCustom, cfg.uiFontSize, cf, cfg.codeFontCustom, lig, cn, +isCompOn(), pm].join('|');
-const rootSig = [csV, mtKey, om, lt, cfg.sidebarStudio, +igRm, +tvOn, tv, +scOn, +(cfg.sidebarRestyle !== false), +ha(html, BLUR_ATTR), +ha(html, 'data-ag-pp-open'), +!!D.hidden, cfg.customCss || ''].join('|');
+const rootSig = [csV, mtKey, om, lt, cfg.sidebarStudio, +igRm, +scOn, +(cfg.sidebarRestyle !== false), +ha(html, BLUR_ATTR), +ha(html, 'data-ag-pp-open'), +!!D.hidden, cfg.customCss || ''].join('|');
 if (!forceAbsorbed && rootSig === lastRootSig && ga(html, 'data-ag-cs-style') === '1') { syncAbsorbedModules(false); return; }
 lastRootSig = rootSig;
 runGuardedMut(() => {
@@ -759,7 +758,7 @@ safe(() => wMod('__agPrismFontCustomizer')?.applyCustomFonts?.(cfg, D));
 safe(() => wMod('__agPrismCssMgr')?.sync?.(cfg));
 syncSnowEnh();
 syncAbsorbedModules(forceAbsorbed);
-tA(html, 'data-ag-prism-thought-view', tvOn, tv);
+ra(html, 'data-ag-prism-thought-view');
 syncCaretListeners(scOn);
 if (tel !== lastAppliedTelemetry) { const p = lastAppliedTelemetry; lastAppliedTelemetry = tel; if (p) ensurePulseBridge(tel !== 'off'); }
 const rfO = () => { rippleCtl.refreshTheme?.(); convAuraCtl.sync?.(); convAuraCtl.refreshTheme?.(); invRim(); };
@@ -1258,7 +1257,7 @@ for (const el of qa(r, HOST_BTN_QUERY)) if (!isThoughtIsolatedNode(el)) set.add(
     if (!p && (p = mkEl('div'))) {
       p.id = 'ag-prism-overlay-portal';
       sas(p, [['translate', 'no'], ['data-no-translate', 'true'], ['data-ag-no-i18n', '1'], ['data-ag-owned', '1']]);
-      if (p.style) p.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9990;contain:layout style';
+      if (p.style) p.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483510;contain:layout style';
       apCh(D.body, p);
     }
     return p || D.body;
@@ -1804,7 +1803,7 @@ if (hb) dirtyAddedRoots.add(el);
     if (!enhSyncT && !enhancerSyncRaf) enhSyncT = ST(() => { enhSyncT = 0; queueHostEnhancerAsync(); }, mx(32, 200 - elapsed));
   };
   let hadModelPanelOpen = false;
-  const scanTh = () => getThoughtTranslateMode() !== 'off' && safe(() => getTh()?.scan?.());
+  const scanTh = () => false;
 const runSync = (forceFull = false) => {
     if (destroyed) return;
     const t0 = pNow(), sc = scCtl;
@@ -1881,25 +1880,22 @@ return cv;
           const cv = verifyConv(); if (!cv) return;
           runGuardedMut(() => syncHostAnimatedIcons([cv]));
           syncWf();
-          scanTh();
         });
       } else if (deferRoutePostSync) {
         const expCi = ci || '', expHome = inHome, jr = [qsD(S_HM), fc, ...addedRoots].filter(Boolean);
-        const snapTurbo = turboRoots, snapTh = !!(f || l || routeJumped || ((flags.s || flags.g || flags.o) && W.__agPrismThought?.getTranslateTitles?.()));
+        const snapTurbo = turboRoots;
         const snapOff = !!(effectiveFull || s || c || o || r), snapWf = !!(f || routeJumped), snapCol = collapsibleScope;
         getDomBus().scheduleTask('ui:route-post-sync', () => {
           if (destroyed || sc.heroState.wasInHome !== expHome || (expCi && lastFormalCascadeId && lastFormalCascadeId !== expCi)) return;
           runGuardedMut(() => {
             if (snapTurbo) syncHostTurbo(snapTurbo);
             if (jr.length) syncHostAnimatedIcons(jr);
-            if (snapTh) scanTh();
             if (snapOff) syncOffscreenRunningIo();
           });
           if (snapWf) syncWf(); else if (l) syncWf(snapCol);
         }, { priority: 'background' });
       } else {
         if (f || routeJumped || (b && addedRoots.length)) { const jr = routeJumped ? [qsD(S_HM), fc, ...addedRoots].filter(Boolean) : addedRoots; if (f) syncHostAnimatedIcons(null); else if (jr.length) syncHostAnimatedIcons(jr); }
-        if (f || l || routeJumped || ((flags.s || flags.g || flags.o) && W.__agPrismThought?.getTranslateTitles?.())) scanTh();
       }
       if (f || g) ensureSettingsSection();
       if (frc || t) ensurePulseBridge(!!(f || t));
@@ -2053,7 +2049,6 @@ return cv;
     const hitPulse = isPulseHostNode(t) ? t : cl(t, PULSE_HOST_SEL) || (isFn(ev.composedPath) ? ev.composedPath().find(isPulseHostNode) : null);
     if (hitPulse) actPulse(hitPulse);
     if (hitPulse || wasContextCardOpen) ST(() => !destroyed && syncContextCardOpenNotify(), 28);
-    if (cl(t, S_TKT)) ST(scanTh, 25);
     const sendBtn = cl(t, `${_ts('input-send-button')},${_ts('send-button')}`);
     if (sendBtn && !sendBtn.disabled) {
       trackActivePaneFromTarget(sendBtn, false);
@@ -2427,7 +2422,7 @@ getState(){
 const ca=convAuraCtl.getInstance?.(),ac=!!ca?.host?.[K_IC],rm=rippleCtl.getMount?.(),rmOn=!!rm?.canvas?.[K_IC];
 return{
 brand:'Obsidian Prism',version:VERSION,cfg:normCfg(cfg),motionLevel:getMotLvl(),lightPreset:getLightPreset(),
-hasThoughtModule:!!getTh(),hasOmniModule:!!wp('Omni'),hasSidebarStudio:!!wp('Sidebar'),
+hasThoughtModule:false,hasOmniModule:!!wp('Omni'),hasSidebarStudio:!!wp('Sidebar'),
 hasContextMenu:!!getCtx(),hasHostEnhancer:isFn(hostEnhancerCtl?.getDebugState),
 usageRecordsCount:homeStudioCtl.getUsageRecordsCount(),hasPanel:homeStudioCtl.hasConnectedPanel(),
 hasRipple:rmOn,rippleMode:rmOn?rm.mode||'home':'off',rippleSleeping:!rm||!!rm.sleeping,

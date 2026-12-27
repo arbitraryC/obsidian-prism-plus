@@ -9,8 +9,8 @@
  *   thought translation & weather preferences from agy-thought-translator.json if present).
  * - Updates ~/.gemini/config/config.json:
  *   - Enables plugins["obsidian-prism-plus"] = { enabled: true }
- *   - Removes stale plugins["hakimi-pet"] entry
- *   - Preserves gemini-neko-cockpit, hagemi-pet-agy, and agy-thought-translator states
+ *   - Removes stale plugins["hakimi-pet"] and legacy plugins["gemini-neko-cockpit"] entries
+ *   - Preserves hagemi-pet-agy and agy-thought-translator states
  * - Never touches Antigravity app.asar or app.asar.bak.
  */
 
@@ -156,15 +156,6 @@ function seedPluginConfigIfNeeded(targetDir, hostConfigDir) {
   const overrides = {};
   const legacyCfg = readJsonSafe(path.join(hostConfigDir, 'agy-thought-translator.json'));
   if (legacyCfg && typeof legacyCfg === 'object') {
-    if (['off', 'machine', 'ai'].includes(legacyCfg.thoughtTranslate)) {
-      overrides.thoughtTranslate = legacyCfg.thoughtTranslate;
-    }
-    if (['preload', 'expand'].includes(legacyCfg.thoughtTrigger)) {
-      overrides.thoughtTrigger = legacyCfg.thoughtTrigger;
-    }
-    if (['bilingual', 'immersive'].includes(legacyCfg.thoughtView)) {
-      overrides.thoughtView = legacyCfg.thoughtView;
-    }
     if (typeof legacyCfg.showWeather === 'boolean') {
       overrides.showWeather = legacyCfg.showWeather;
     }

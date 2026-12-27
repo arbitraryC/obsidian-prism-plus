@@ -143,7 +143,7 @@ ${CHANNEL_OMNI_SIDEBAR_HOST_GUARD}
           }, timeoutMs);
           pending.set(id, { resolve, timer });
           try {
-            window.${OMNI_BINDING}(JSON.stringify({ id, ...payload, action: act, input: payload }));
+            window.${OMNI_BINDING}(JSON.stringify({ ...payload, id, action: act, input: payload }));
           } catch (err) {
             clearTimeout(timer);
             pending.delete(id);
@@ -192,12 +192,13 @@ ${CHANNEL_OMNI_SIDEBAR_HOST_GUARD}
       const st = prismApi && typeof prismApi.getState === 'function' ? prismApi.getState() : null;
       const cfg = (st && st.cfg) || {};
       const existing = window.__agPrismOmni;
-      const reused = Boolean(existing && existing.codeHash === omniHash && typeof existing.sync === 'function');
+      const reused = Boolean(existing && (existing.__prismCodeHash === omniHash || existing.codeHash === omniHash) && typeof existing.sync === 'function');
       if (!reused) {
         try { existing?.destroy?.(); } catch {}
         ${minCode};
         if (window.__agPrismOmni && typeof window.__agPrismOmni === 'object') {
           window.__agPrismOmni.codeHash = omniHash;
+          window.__agPrismOmni.__prismCodeHash = omniHash;
         }
       }
       if (cfg.omniModule === 'off') {

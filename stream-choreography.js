@@ -58,7 +58,7 @@
     let p = d?.getElementById?.(PO);
     if (!p && d?.body) {
       p = mkOv(d); p.id = PO; sa(p, 'translate', 'no'); sa(p, 'data-no-translate', 'true');
-      if (p.style) p.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9990;contain:layout style';
+      if (p.style) p.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483510;contain:layout style';
       ac(d.body, p);
     }
     return p || d?.body;

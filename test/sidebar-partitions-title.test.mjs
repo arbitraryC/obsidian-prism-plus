@@ -493,11 +493,6 @@ function loadPartitionsInVm(win) {
   return ctx;
 }
 
-function loadThoughtInVm(ctx) {
-  const code = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'thought-translator', 'thought-client.js'), 'utf8');
-  vm.runInContext(code, ctx, { filename: 'thought-client.js' });
-}
-
 test('Issue 1: main-pane inputs inside [data-testid="sidebar-split"] do NOT disable auto-groups, while real sidebar search restores cleanly', () => {
   const h = createDomHarness();
   const { sidebarCol, listEl, mainPane } = buildAntigravity240Layout(h.doc);
@@ -625,147 +620,6 @@ test('Issue 1: auto-groups self-heals after React removes root/hide-style and su
   ctrl.destroy();
 });
 
-test('Issue 2: Ch17 displays Ch5 translated titles (warm cache, cold incremental batch, no double-translate loop, and clean off fallback)', async () => {
-  const h = createDomHarness();
-  const { listEl, nativeVirtWrap } = buildAntigravity240Layout(h.doc);
-  h.doc.documentElement.setAttribute('data-ag-cs-lang', 'zh-CN');
-
-  // Pre-seed Ch5 short title cache (mirrors real localStorage cache with multi-Latin-word Chinese title)
-  h.localStorage.setItem(
-    'ag_prism_short_tr_cache_v1',
-    JSON.stringify({
-      t: {
-        'ai:zh-CN:Host 2.40 Update Details': 'Host 2.40 更新详情',
-        'ai:zh-CN:Obsidian Prism Plus UI Design': 'Obsidian Prism Plus 界面设计',
-      },
-      s: {},
-    })
-  );
-
-  // Add a hidden native row (as hidden by Ch17 display:none) to ensure Ch5 translates visible Ch17 rows instead of skipping
-  nativeVirtWrap.style.display = 'none';
-  const hiddenNativeRow = h.doc.createElement('div');
-  hiddenNativeRow.setAttribute('data-testid', 'conversation-row-sidebar');
-  hiddenNativeRow.setAttribute('data-cascade-id', 'c-cold');
-  const hiddenSpan = h.doc.createElement('span');
-  hiddenSpan.textContent = 'Plugin Gap Analysis';
-  hiddenNativeRow.appendChild(hiddenSpan);
-  nativeVirtWrap.appendChild(hiddenNativeRow);
-
-  // Mock Ch5 daemon bridge for cold batch translation
-  const sentBatches = [];
-  let resolveColdBatch = null;
-  h.win.__agPrismThoughtBridge = {
-    call: async (req) => (req.action === 'get-cache' ? { ok: true, entries: {}, translateTitles: true } : { ok: true }),
-    translateStream: (req) => {
-      const parsed = JSON.parse(req.text);
-      sentBatches.push(parsed.items);
-      return new Promise((resolve) => {
-        resolveColdBatch = () => resolve({
-          ok: true,
-          items: parsed.items.map((s) => (s === 'Plugin Gap Analysis' ? '插件差距分析' : `译:${s}`)),
-        });
-      });
-    },
-  };
-
-  const ctx = loadPartitionsInVm(h.win);
-  loadThoughtInVm(ctx);
-
-  h.win.__agPrismThought.sync({
-    thoughtTranslate: 'ai',
-    translateTitles: true,
-    language: 'zh-CN',
-  });
-
-  const now = Date.now();
-  const mockStore = {
-    getState: () => ({
-      trajectorySummaries: {
-        summaries: {
-          'c-1': { summary: 'Host 2.40 Update Details', annotations: { pinned: true }, lastModifiedTime: now - 1000, workspaces: [] },
-          'c-2': { summary: 'Obsidian Prism Plus UI Design', lastModifiedTime: now - 2000, workspaces: [{ workspaceFolderAbsoluteUri: 'file:///f:/work/obsidian-prism-plus' }] },
-          'c-cold': { summary: 'Plugin Gap Analysis', lastModifiedTime: now - 3000, workspaces: [{ workspaceFolderAbsoluteUri: 'file:///f:/work/obsidian-prism-plus' }] },
-        },
-      },
-    }),
-    subscribe: () => () => {},
-  };
-  const mockServices = {
-    core: {
-      projectManagementService: {
-        projectsStateProvider: {
-          getState: () => [{ id: 'p-opp', name: 'obsidian-prism-plus', path: 'f:/work/obsidian-prism-plus' }],
-        },
-      },
-    },
-  };
-
-  const ctrl = h.win.__agPrismProjectPartitionsFactory.mountProjectPartitions({
-    root: h.win,
-    doc: h.doc,
-    storage: h.localStorage,
-    config: { sidebarFolderGroups: true, projectPartitions: 'on', language: 'zh-CN' },
-    hostStore: mockStore,
-    hostServices: mockServices,
-  });
-
-  const readAutoTitles = () =>
-    Array.from(listEl.querySelectorAll('.ag-prism-auto-groups-root .ag-prism-part-conv-title')).map((el) => ({
-      text: el.textContent,
-      title: el.getAttribute('title'),
-      raw: el.getAttribute('data-raw-title'),
-      tr: el.getAttribute('data-op-title-tr'),
-    }));
-
-  // 1) Warm cache titles MUST render synchronously in Chinese on first frame!
-  let rows = readAutoTitles();
-  assert.deepEqual(
-    rows.map((r) => r.text),
-    ['Host 2.40 更新详情', 'Obsidian Prism Plus 界面设计', 'Plugin Gap Analysis']
-  );
-  assert.equal(rows[0].raw, 'Host 2.40 Update Details');
-  assert.equal(rows[0].tr, '1');
-  assert.equal(rows[1].raw, 'Obsidian Prism Plus UI Design');
-  assert.equal(rows[1].tr, '1');
-  assert.equal(rows[2].tr, null, 'uncached title should not have data-op-title-tr yet');
-
-  // 2) Run Ch5 immediate title scan: ONLY the uncached visible Ch17 title ("Plugin Gap Analysis") must be sent!
-  //    "Obsidian Prism Plus 界面设计" (3 Latin words!) must NOT be re-translated!
-  h.win.__agPrismThought.scanImmediate();
-  assert.equal(sentBatches.length, 1, 'should dispatch exactly 1 cold batch');
-  assert.deepEqual(sentBatches[0], ['Plugin Gap Analysis'], 'must NOT re-translate multi-Latin-word cached Chinese title');
-
-  // 3) Resolve cold batch -> Ch17 must update incrementally to "插件差距分析"
-  resolveColdBatch();
-  await new Promise((r) => setTimeout(r, 15));
-
-  rows = readAutoTitles();
-  assert.deepEqual(
-    rows.map((r) => r.text),
-    ['Host 2.40 更新详情', 'Obsidian Prism Plus 界面设计', '插件差距分析']
-  );
-  assert.equal(rows[2].title, '插件差距分析');
-  assert.equal(rows[2].raw, 'Plugin Gap Analysis');
-  assert.equal(rows[2].tr, '1');
-
-  // Re-scanning after batch completes must NOT trigger another batch (no loop!)
-  h.win.__agPrismThought.scanImmediate();
-  assert.equal(sentBatches.length, 1, 'subsequent scan must not loop or re-translate already translated Ch17 titles');
-
-  // 4) Turning off translateTitles must cleanly revert all Ch17 titles back to raw English!
-  h.win.__agPrismThought.setTranslateTitles(false, { persistDaemon: false });
-  rows = readAutoTitles();
-  assert.deepEqual(
-    rows.map((r) => r.text),
-    ['Host 2.40 Update Details', 'Obsidian Prism Plus UI Design', 'Plugin Gap Analysis']
-  );
-  assert.ok(rows.every((r) => r.tr === null), 'data-op-title-tr must be cleared on raw fallback');
-
-  ctrl.destroy();
-  h.win.__agPrismThought.destroy();
-});
-
 test('partitions-host prioritizes annotations.title and markedAsUnread in groupVisibleConversations', () => {
   const now = Date.now();
   const grouped = partitionsHost.groupVisibleConversations(
@@ -783,83 +637,6 @@ test('partitions-host prioritizes annotations.title and markedAsUnread in groupV
   assert.equal(grouped.nonProject.length, 1);
   assert.equal(grouped.nonProject[0].title, '用户自定义重命名');
   assert.equal(grouped.nonProject[0].unread, true);
-});
-
-test('Verifier regression: detached Ch17 title nodes are unobserved from IntersectionObserver without leaking, and clearLocalCache reverts Ch17 titles', () => {
-  const h = createDomHarness();
-  const { listEl } = buildAntigravity240Layout(h.doc);
-  h.doc.documentElement.setAttribute('data-ag-cs-lang', 'zh-CN');
-
-  const observedSet = new Set();
-  let unobserveCalls = 0;
-  h.win.IntersectionObserver = class MockIO {
-    constructor(cb) { this.cb = cb; }
-    observe(el) { observedSet.add(el); }
-    unobserve(el) { if (observedSet.delete(el)) unobserveCalls++; }
-    disconnect() { observedSet.clear(); }
-  };
-
-  h.localStorage.setItem(
-    'ag_prism_short_tr_cache_v1',
-    JSON.stringify({ t: { 'ai:zh-CN:Cached Title Here': '已缓存标题' }, s: {} })
-  );
-
-  h.win.__agPrismThoughtBridge = {
-    call: async () => ({ ok: true, entries: {}, translateTitles: true }),
-    translateStream: () => new Promise(() => {}),
-  };
-
-  const ctx = loadPartitionsInVm(h.win);
-  loadThoughtInVm(ctx);
-  h.win.__agPrismThought.sync({ thoughtTranslate: 'ai', translateTitles: true, language: 'zh-CN' });
-
-  let ver = 1;
-  const mockStore = {
-    getState: () => ({
-      trajectorySummaries: {
-        summaries: {
-          'c-cached': { summary: 'Cached Title Here', lastModifiedTime: Date.now() - 1000, workspaces: [] },
-          'c-uncached': { summary: `Uncached Long English Title ${ver}`, lastModifiedTime: Date.now() - 2000, workspaces: [] },
-        },
-      },
-    }),
-    subscribe: () => () => {},
-  };
-  const mockServices = { core: { projectManagementService: { projectsStateProvider: { getState: () => [] } } } };
-
-  const ctrl = h.win.__agPrismProjectPartitionsFactory.mountProjectPartitions({
-    root: h.win,
-    doc: h.doc,
-    storage: h.localStorage,
-    config: { sidebarFolderGroups: true, projectPartitions: 'on', language: 'zh-CN' },
-    hostStore: mockStore,
-    hostServices: mockServices,
-  });
-
-  // First scan observes the uncached .ag-prism-part-conv-title via IntersectionObserver (deferIo = true)
-  h.win.__agPrismThought.scanImmediate();
-  assert.equal(observedSet.size, 1, 'uncached Ch17 title should be observed by IO');
-  const firstObservedEl = Array.from(observedSet)[0];
-
-  // Simulate Ch17 replacing DOM children across 5 re-renders (e.g. title/time changes)
-  for (let i = 2; i <= 6; i++) {
-    ver = i;
-    ctrl.renderPartitions();
-    h.win.__agPrismThought.scanImmediate();
-  }
-  assert.equal(observedSet.has(firstObservedEl), false, 'detached Ch17 title node must be unobserved and pruned');
-  assert.equal(observedSet.size, 1, 'only the single currently connected uncached title should remain observed');
-  assert.ok(unobserveCalls >= 5, `expected >= 5 unobserve calls for detached nodes, got ${unobserveCalls}`);
-
-  // clearLocalCache must immediately notify Ch17 to drop stale translated text
-  const beforeClear = Array.from(listEl.querySelectorAll('.ag-prism-part-conv-title')).map((n) => n.textContent);
-  assert.equal(beforeClear[0], '已缓存标题');
-  h.win.__agPrismThought.clearLocalCache();
-  const afterClear = Array.from(listEl.querySelectorAll('.ag-prism-part-conv-title')).map((n) => n.textContent);
-  assert.equal(afterClear[0], 'Cached Title Here', 'clearLocalCache must revert Ch17 cached titles immediately');
-
-  ctrl.destroy();
-  h.win.__agPrismThought.destroy();
 });
 
 test('Verifier regression: sidebar input without explicit type attr works, cleans up on destroy/remount, and custom partitions restore firstChild', () => {
@@ -939,15 +716,12 @@ test('Verifier regression: sidebar input without explicit type attr works, clean
   ctrl.destroy();
 });
 
-test('Channel budgets remain strictly within limits for projectPartitions (<= 104 KB) and thought (<= 160 KB) across modes', () => {
-  for (const mode of ['ai', 'machine', 'auto']) {
-    const rep = cdp.getChannelBudgetReport(
-      { sidebarFolderGroups: true, projectPartitions: 'on', thoughtTranslate: mode, language: 'zh-CN' },
-      { noDiskCache: true }
-    );
-    const pp = rep.channels.find((c) => c.id === 'projectPartitions');
-    const th = rep.channels.find((c) => c.id === 'thought');
-    assert.ok(pp && pp.withinBudget && pp.bytes <= 104 * 1024, `projectPartitions over budget (${mode}): ${pp?.bytes}`);
-    assert.ok(th && th.withinBudget && th.bytes <= 160 * 1024, `thought over budget (${mode}): ${th?.bytes}`);
-  }
+test('Channel budgets remain strictly within limits for projectPartitions (<= 104 KB)', () => {
+  const rep = cdp.getChannelBudgetReport(
+    { sidebarFolderGroups: true, projectPartitions: 'on', language: 'zh-CN' },
+    { noDiskCache: true }
+  );
+  const pp = rep.channels.find((c) => c.id === 'projectPartitions');
+  assert.ok(pp && pp.withinBudget && pp.bytes <= 104 * 1024, `projectPartitions over budget: ${pp?.bytes}`);
+  assert.equal(rep.channels.find((c) => c.id === 'thought'), undefined);
 });

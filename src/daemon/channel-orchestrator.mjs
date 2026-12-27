@@ -77,7 +77,6 @@ export class ChannelOrchestrator {
       pickActiveSidebarHostEntry: () => this.sessionRegistry.pickActiveSidebarHostEntry(),
       omniExecHooks: deps.omniExecHooks || null,
       sidebarService: deps.sidebarService || null,
-      thoughtService: deps.thoughtService || null,
       wallpaperService: deps.wallpaperService || null,
       suggesterService: deps.suggesterService || null,
       promptEnhancerService: deps.promptEnhancerService || null,
@@ -217,7 +216,6 @@ export class ChannelOrchestrator {
     if (!spec) return '';
     const cdp = this.getCdp();
     const cfg = cfgOverride || (typeof cdp?.readConfig === 'function' ? cdp.readConfig() : {}) || {};
-    if (spec.id === 'thought' && !this.isChannelEnabled(spec, cfg)) return '';
     const hash = spec.hashMode !== 'none' ? this.getChannelExprHash(spec, exprOverride) : '';
     return computeSpecCfgSig(spec, cfg, hash);
   }
@@ -461,7 +459,7 @@ export class ChannelOrchestrator {
       return this.setChannelExpr(id, '');
     }
     const isAlwaysOnTrackable = Boolean(spec.tracksSkippedNonHost && !spec.fields?.cdpShouldFn);
-    const needFileGuard = !isAlwaysOnTrackable && id !== 'thought';
+    const needFileGuard = !isAlwaysOnTrackable;
     if ((!isAlwaysOnTrackable && !this.isChannelEnabled(spec, cfg)) || (needFileGuard && !this.hasChannelFile(spec))) {
       return this.setChannelExpr(id, '');
     }
@@ -626,13 +624,13 @@ export class ChannelOrchestrator {
     const current = cdp.readConfig();
     if (count === 0) return { ok: false, config: current, error: 'empty_config_patch' };
     const cfgPath = path.join(this._rootDir, 'config.json');
-    const expandedPatch = typeof cdp.reconcileConfigAliases === 'function' ? cdp.reconcileConfigAliases(validPatch) : validPatch;
-    const next = { ...current, ...expandedPatch };
+    const mergedRaw = { ...current, ...validPatch };
+    const next = typeof cdp.reconcileConfigAliases === 'function' ? cdp.reconcileConfigAliases(mergedRaw) : mergedRaw;
     try {
       this._configFingerprintTracker.recordSelfWrite(next);
       writeFileAtomicSync(cfgPath, JSON.stringify(next, null, 2) + '\n', { mode: 0o600 });
       cdp?.invalidateConfigCache?.();
-      if (Object.prototype.hasOwnProperty.call(expandedPatch, 'autoArchiveOnExit')) {
+      if (Object.prototype.hasOwnProperty.call(validPatch, 'autoArchiveOnExit')) {
         this._deps.onAutoArchiveSettingChanged?.();
       }
       this._configSeq += 1;
@@ -752,7 +750,6 @@ export class ChannelOrchestrator {
   ensureOmniServer() { return typeof this._deps.ensureOmniServer === 'function' ? this._deps.ensureOmniServer() : this.services.ensureOmniServer(); }
   ensureGeminiPetServer() { return typeof this._deps.ensureGeminiPetServer === 'function' ? this._deps.ensureGeminiPetServer() : this.services.ensureGeminiPetServer(); }
   ensureSidebarService() { return typeof this._deps.ensureSidebarService === 'function' ? this._deps.ensureSidebarService() : this.services.ensureSidebarService(); }
-  ensureThoughtService() { return this.services.ensureThoughtService(); }
   ensureWallpaperService() { return this.services.ensureWallpaperService(); }
   ensureSuggesterService() { return this.services.ensureSuggesterService(); }
   ensurePromptEnhancerService() { return this.services.ensurePromptEnhancerService(); }

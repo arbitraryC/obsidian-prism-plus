@@ -217,7 +217,7 @@ return false;
 }
 var STEP_ARG_CLASS_MAP = toLookupMap(['font-mono', 'monospace', 'file-path', 'file-name', 'cmd-arg', 'command-text']);
 var STEP_ARG_ATTRS = ['data-path', 'data-filename', 'data-command', 'data-symbol', 'data-arg'];
-var STEP_VERB_SET = toLookupMap(['Read', 'Edited', 'Analyzed', 'Searched', 'Ran', 'Running', 'Viewed', 'Explored', 'Created', 'Updated', 'Deleted', 'Listed', 'Checked', 'Posted', 'Killed', 'Spawned', 'Spawning', 'Editing', 'Reading', 'Writing', 'Searching', 'Analyzing', 'Viewing', 'Exploring', 'Creating', 'Updating', 'Deleting', 'Listing', 'Checking', 'Fetching', '已读取', '已编辑', '已分析', '已搜索', '已运行', '正在运行', '已查看', '已探索', '已创建', '创建于', '已更新', '更新于', '已删除', '已列出', '已检查', '已发布', '已终止', '已派生', '正在派生', '正在编辑', '正在读取', '正在写入', '正在搜索', '正在分析', '正在查看', '正在探索', '正在创建', '正在更新', '正在删除', '正在列出', '正在检查', '正在获取', 'Okundu', 'Düzenlendi', 'Analiz edildi', 'Arandı', 'Çalıştırıldı', 'Çalışıyor', 'Görüntülendi', 'Keşfedildi', 'Oluşturuldu', 'Güncellendi', 'Silindi', 'Listelendi', 'Kontrol edildi', 'Gönderildi', 'Sonlandırıldı', 'İncelendi']);
+var STEP_VERB_SET = toLookupMap(['Read', 'Edited', 'Analyzed', 'Searched', 'Ran', 'Running', 'Executed', 'Executing', 'Viewed', 'Explored', 'Created', 'Updated', 'Deleted', 'Listed', 'Checked', 'Posted', 'Killed', 'Spawned', 'Spawning', 'Wrote', 'Fetched', 'Called', 'Calling', 'Invoked', 'Invoking', 'Patched', 'Patching', 'Editing', 'Reading', 'Writing', 'Searching', 'Analyzing', 'Viewing', 'Exploring', 'Creating', 'Updating', 'Deleting', 'Listing', 'Checking', 'Fetching', '已读取', '已编辑', '已分析', '已搜索', '已运行', '正在运行', '已执行', '正在执行', '已查看', '已探索', '已创建', '创建于', '已更新', '更新于', '已删除', '已列出', '已检查', '已发布', '已终止', '已派生', '正在派生', '已写入', '已获取', '已调用', '正在调用', '已修补', '正在修补', '正在编辑', '正在读取', '正在写入', '正在搜索', '正在分析', '正在查看', '正在探索', '正在创建', '正在更新', '正在删除', '正在列出', '正在检查', '正在获取', 'Okundu', 'Düzenlendi', 'Analiz edildi', 'Arandı', 'Çalıştırıldı', 'Çalışıyor', 'Görüntülendi', 'Keşfedildi', 'Oluşturuldu', 'Güncellendi', 'Silindi', 'Listelendi', 'Kontrol edildi', 'Gönderildi', 'Sonlandırıldı', 'İncelendi']);
 function isStepPathSegChar(c) {
 return (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c === 95 || c === 46 || c === 45;
 }
@@ -248,7 +248,7 @@ return true;
 return false;
 }
 var STEP_SAFE_SUFFIX_RE = /^(?:Task Log|任务日志|Görev günlüğü|finished|Finished)$|(?:^|\s)finished$|(?:^|\s|·\s*)Exited\s+with\s+code\s+-?\d+$|:\s*Notification\s+timeout\s+reached$|^Notification\s+timeout\s+reached$/;
-var STEP_PLAIN_TEXT_PREFIX_RE = /^(?:(?:Thought|Worked)\s+for\b|Thinking(?:\.\.\.|…)?$|Thought\s+process$|Asking(?:\s|$)|Waiting(?:\s|$)|Explored(?:\s|,|$)|Ran(?:\s|$)|Running(?:\s|$)|Edited(?:\s|$)|Read(?:\s|$)|Analyzed(?:\s|$)|Searched(?:\s|$)|Viewed(?:\s|$)|Listed(?:\s|$)|Checked(?:\s|$)|Deleted(?:\s|$)|Posted(?:\s|$)|Killed(?:\s|$)|Spawned(?:\s|$)|Spawning(?:\s|$)|Editing(?:\s|$)|Reading(?:\s|$)|Writing(?:\s|$)|Searching(?:\s|$)|Analyzing(?:\s|$)|Viewing(?:\s|$)|Exploring(?:\s|$)|Creating(?:\s|$)|Updating(?:\s|$)|Deleting(?:\s|$)|Listing(?:\s|$)|Checking(?:\s|$)|Fetching(?:\s|$)|Worked$|Timed\s+\d+|Timer\s+has\s+expired$|\d+(?:\s*\/\s*\d+)?\s+steps?$|\d+\s+tasks?\s+running$|(?:Outside|Inside)\s+of\s+Project$|Task\s+Logs?$|Agent\s+finished|Process\s+exited|Exited\s+with\s+code\s+-?\d+$|Notification\s+timeout\s+reached$|finished$|Finished$)/;
+var STEP_PLAIN_TEXT_PREFIX_RE = /^(?:(?:Thought|Worked)\s+for\b|Thinking(?:\.\.\.|…)?$|Thought\s+process$|Message\s+from\b|Asking(?:\s|$)|Waiting(?:\s|$)|Explored(?:\s|,|$)|Ran(?:\s|$)|Running(?:\s|$)|Executed(?:\s|$)|Executing(?:\s|$)|Edited(?:\s|$)|Read(?:\s|$)|Analyzed(?:\s|$)|Searched(?:\s|$)|Viewed(?:\s|$)|Created(?:\s|$)|Updated(?:\s|$)|Listed(?:\s|$)|Checked(?:\s|$)|Deleted(?:\s|$)|Posted(?:\s|$)|Killed(?:\s|$)|Spawned(?:\s|$)|Spawning(?:\s|$)|Wrote(?:\s|$)|Fetched(?:\s|$)|Called(?:\s|$)|Calling(?:\s|$)|Invoked(?:\s|$)|Invoking(?:\s|$)|Patched(?:\s|$)|Patching(?:\s|$)|Editing(?:\s|$)|Reading(?:\s|$)|Writing(?:\s|$)|Searching(?:\s|$)|Analyzing(?:\s|$)|Viewing(?:\s|$)|Exploring(?:\s|$)|Creating(?:\s|$)|Updating(?:\s|$)|Deleting(?:\s|$)|Listing(?:\s|$)|Checking(?:\s|$)|Fetching(?:\s|$)|Worked$|Timed\s+\d+|Timer\s+has\s+expired$|\d+(?:\s*\/\s*\d+)?\s+steps?$|\d+\s+tasks?\s+running$|(?:Outside|Inside)\s+of\s+Project$|Task\s+Logs?$|Agent\s+finished|Process\s+exited|Exited\s+with\s+code\s+-?\d+$|Notification\s+timeout\s+reached$|finished$|Finished$)/;
 var STEP_TAIL_EXITED_RE = /^\s*Exited\s+with\s+code\s+-?\d+$/;
 var STEP_TAIL_TIMEOUT_RE = /^\s*Notification\s+timeout\s+reached$/;
 function isStepPlainTextAllowed(trimmed) {
@@ -1213,6 +1213,7 @@ for (var k in exactDict) if (hasOwn.call(exactDict, k)) { exactLookup[k] = exact
 dictData = engineOptions = engOpts = data = exactDict = rawPatterns = revModule = revExactOverrides = null;
 var MAX_UNIT_CACHE_SIZE = 2048, unitCache = _cnbc(MAX_UNIT_CACHE_SIZE);
 function cacheAndReturn(key, value) { unitCache.set(key, value); return value; }
+var DATE_POSTPROC_RE = /(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d+日|\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)\b|\b(?:AM|PM)\s+\d{1,2}:\d{2}/;
 function applyPatterns(text) {
 if (!text || patterns.length === 0) return null;
 var cands = getCandidatesForText(text);
@@ -1224,9 +1225,12 @@ if (pat.regex.test(text)) {
 pat.regex.lastIndex = 0;
 var result = text.replace(pat.regex, pat.replacement);
 if (!result) return result;
+// 仅对需要月份/AM-PM 后处理的日期时间命中执行二段替换，避免动作句型中的文件路径或命令行参数被误翻
+if (!DATE_POSTPROC_RE.test(result)) return result;
 var cands2 = getCandidatesForText(result), c2Idx = 0;
 while (c2Idx < cands2.length) {
 var pat2 = cands2[c2Idx];
+if (pat2.order <= pat.order) { c2Idx++; continue; }
 if (!matchesPatternAnchors(result, pat2)) { c2Idx++; continue; }
 pat2.regex.lastIndex = 0;
 if (pat2.regex.test(result)) {
@@ -1605,24 +1609,70 @@ if (mapRec) attrCount += mapRec.count;
 });
 return textCount + attrCount;
 }
-var busDomUnsub = null, _onDomMut = null, _scObs = [], _scEls = new WeakSet(), _pendingScAttach = new WeakSet();
-var _SC_SEL = '[data-testid="worked-for-collapsible"],[data-testid="step-plan-chip"],[data-testid="thinking-collapsible-trigger"],[data-testid="tool-group-collapsible"],[data-testid="pane-titlebar-toolbar"],[data-testid="title-menu-bar"],[data-testid="status-loading-spinner"]';
-function _clrScChar() { while (_scObs.length) { try { _scObs.pop().disconnect(); } catch (e) {} } _scEls = new WeakSet(); _pendingScAttach = new WeakSet(); }
+var busDomUnsub = null, _onDomMut = null, _scObs = [], _scEls = new WeakSet(), _pendingScAttach = new WeakSet(), _scPaused = false;
+var _SC_SEL = '[data-testid="worked-for-collapsible"],[data-testid="step-plan-chip"],[data-testid="thinking-collapsible-trigger"],[data-testid="tool-group-collapsible"],[data-step-rows],[data-testid="pane-titlebar-toolbar"],[data-testid="title-menu-bar"],[data-testid="status-loading-spinner"]';
+function _clrScChar() { while (_scObs.length) { try { _scObs.pop().obs.disconnect(); } catch (e) {} } _scEls = new WeakSet(); _pendingScAttach = new WeakSet(); _scPaused = false; }
+function _pruneScChar() {
+var write = 0;
+for (var i = 0; i < _scObs.length; i++) {
+var rec = _scObs[i];
+if (rec && rec.el && rec.el.isConnected !== false) {
+_scObs[write++] = rec;
+} else {
+try { rec && rec.obs && rec.obs.disconnect(); } catch (e) {}
+if (rec && rec.el) { try { _scEls.delete(rec.el); } catch (e) {} }
+}
+}
+_scObs.length = write;
+}
+function _hasObservedScAncestor(el) {
+var cur = el && el.parentElement;
+while (cur) {
+if (_scEls.has(cur)) return true;
+cur = cur.parentElement;
+}
+return false;
+}
 function _attachScChar(root) {
-if (!root || !_onDomMut || state.destroyed || !state.active || state.mode === 'off' || _scObs.length >= 48) return;
+if (!root || !_onDomMut || state.destroyed || !state.active || state.mode === 'off') return;
+if (_scObs.length >= 32) _pruneScChar();
+if (_scObs.length >= 48) return;
 var MO = customMutationObserver || (win && win.MutationObserver) || (typeof MutationObserver !== 'undefined' ? MutationObserver : null);
 if (!MO) return;
 var addOne = function (el) {
-if (!el || el.nodeType !== 1 || el.isConnected === false || _scEls.has(el) || _scObs.length >= 48) return;
+if (!el || el.nodeType !== 1 || el.isConnected === false || _scEls.has(el) || _hasObservedScAncestor(el)) return;
+if (_scObs.length >= 48) _pruneScChar();
+if (_scObs.length >= 48) return;
 _scEls.add(el);
-try { var m = new MO(_onDomMut); m.observe(el, { childList: true, characterData: true, subtree: true }); _scObs.push(m); } catch (e) {}
+try {
+var m = new MO(function (muts) { if (!_scPaused && _onDomMut) _onDomMut(muts); });
+if (!_scPaused) m.observe(el, { characterData: true, subtree: true });
+_scObs.push({ obs: m, el: el });
+} catch (e) { try { _scEls.delete(el); } catch (_) {} }
 };
 if (isFn(root.matches) && root.matches(_SC_SEL)) addOne(root);
 if (hasElementChild(root) && !STREAM_PROSE_TAGS[tagOf(root)] && isFn(root.querySelectorAll)) { try { var ls = root.querySelectorAll(_SC_SEL); for (var i = 0; i < ls.length && _scObs.length < 48; i++) addOne(ls[i]); } catch (e) {} }
 }
 function getHostDomBus() { return (!customMutationObserver && win && (win.__agDomBus || win.__agPrismDomBus)) || null; }
-function _dObs(hard) { if (observer && (observing || hard)) { try { observer.disconnect(hard); } catch (e) {} observing = false; } if (hard) { _clrScChar(); lastFastPassAt = 0; lastFastPassCount = 0; sBC = new WeakMap(); } }
-function _rObs() { if (!state.destroyed && state.active && observer && !observing && doc && doc.documentElement) { try { observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label', 'data-tooltip', 'aria-description'] }); observing = true; } catch (e) {} } }
+function _dObs(hard) {
+if (observer && (observing || hard)) { try { observer.disconnect(hard); } catch (e) {} observing = false; }
+if (hard) { _clrScChar(); lastFastPassAt = 0; lastFastPassCount = 0; sBC = new WeakMap(); }
+else {
+_scPaused = true;
+for (var i = 0; i < _scObs.length; i++) { try { _scObs[i].obs.disconnect(); } catch (e) {} }
+}
+}
+function _rObs() {
+if (!state.destroyed && state.active && observer && !observing && doc && doc.documentElement) { try { observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label', 'data-tooltip', 'aria-description'] }); observing = true; } catch (e) {} }
+if (!state.destroyed && state.active && state.mode !== 'off' && _scPaused) {
+_scPaused = false;
+_pruneScChar();
+for (var i = 0; i < _scObs.length; i++) {
+var rec = _scObs[i];
+try { rec.obs.takeRecords && rec.obs.takeRecords(); rec.obs.observe(rec.el, { characterData: true, subtree: true }); } catch (e) {}
+}
+}
+}
 function _dDrt() { if (dirtyObserver && _dpa) { try { dirtyObserver.disconnect(); } catch (e) {} } _dpa = false; }
 function _aDrt() {
 if (state.destroyed || !state.active || _dpa || !doc || !doc.documentElement) return;
@@ -2644,7 +2694,7 @@ if (!el || el.nodeType !== 1) return false;
 if (memo.has(el)) return memo.get(el);
 var startTag = forChild && tagOf(el);
 var cur = el, hop = 0, sawCtl = false, res = false;
-while (cur && cur.nodeType === 1 && hop < 12) {
+while (cur && cur.nodeType === 1 && hop < 16) {
 var tg = tagOf(cur);
 if (IGNORED_TAGS[tg] || isEdEl(cur) || hasAttr(cur, 'data-prism-i18n') || hasAttr(cur, 'data-ag-owned') || hasAttr(cur, 'data-ag-no-i18n') || hasAttr(cur, 'data-markdown-root')) { res = true; break; }
 var toks = getClassTokens(cur);
@@ -2692,18 +2742,21 @@ return wrote;
 function _fep(roots) {
 if (!roots.length || !activeEngine || !activeEngine.exactDict) return null;
 var deadline = perfNowFn() + 1.5, done = 0, handled = new Set();
-var tryText = function (tn) {
+var tryText = function (tn, needStepAllow) {
 if (!tn || tn.nodeType !== 3 || exemptNodes.has(tn) || textSnapshots.has(tn)) return false;
-var raw = tn.nodeValue, tr = _fel(raw);
+var raw = tn.nodeValue;
+if (needStepAllow && !isStepPlainTextAllowed(String(raw || '').trim())) return false;
+var tr = _fel(raw);
 if (!tr) return false;
 var ed = sliceEdgeWhitespace(raw);
 _wrTx(tn, raw, ed.leading + tr + ed.trailing);
 return true;
 };
 var walk = function (el, ctx, depth) {
-if (!el || done >= 40 || depth > 5 || perfNowFn() >= deadline) return false;
+var maxDepth = ctx && ctx.inStep ? 14 : 5;
+if (!el || done >= 40 || depth > maxDepth || perfNowFn() >= deadline) return false;
 if (el.nodeType === 3) {
-if (ctx && !ctx.blocked && ctx.state !== 3 && (!ctx.inStep || ctx.inStepControl) && tryText(el)) done++;
+if (ctx && !ctx.blocked && ctx.state !== 3 && tryText(el, Boolean(ctx.inStep && !ctx.inStepControl))) done++;
 return true;
 }
 if (el.nodeType !== 1 || el.isConnected === false || exemptElements.has(el)) return true;
@@ -2720,8 +2773,8 @@ var allLeaf = true;
 for (var ch = el.firstChild; ch; ch = ch.nextSibling) {
 if (done >= 40 || perfNowFn() >= deadline) return false;
 if (ch.nodeType === 3) {
-if (ctx && !ctx.blocked && ctx.state !== 3 && (!ctx.inStep || ctx.inStepControl)) {
-if (tryText(ch)) done++;
+if (ctx && !ctx.blocked && ctx.state !== 3) {
+if (tryText(ch, Boolean(ctx.inStep && !ctx.inStepControl))) done++;
 else if (ch.nodeValue && ch.nodeValue.trim()) allLeaf = false;
 }
 } else if (ch.nodeType === 1) {
@@ -2745,7 +2798,7 @@ if (!r || r.isConnected === false) continue;
 var rTag = r.nodeType === 1 && tagOf(r);
 var rCtx = (r.nodeType === 3 || rTag === 'INPUT' || rTag === 'TEXTAREA') ? measureSafeBoundaryDepth(r.parentElement || r.parentNode) : measureSafeBoundaryDepth(r);
 if (!rCtx || rCtx.state === -1 || rCtx.state === 3) continue;
-if (r.nodeType === 3) { if (!rCtx.blocked && (!rCtx.inStep || rCtx.inStepControl) && tryText(r)) { done++; handled.add(r); } }
+if (r.nodeType === 3) { if (!rCtx.blocked && tryText(r, Boolean(rCtx.inStep && !rCtx.inStepControl))) { done++; handled.add(r); } }
 else if (walk(r, rCtx, 0)) handled.add(r);
 }
 } catch (e) {}

@@ -82,7 +82,7 @@ function createNekoPetChannelBuilder({ rootDir, readConfig, bundleCache }) {
   function buildNekoPetExpression(config = null, opts = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     if (!shouldEnableNekoPet(cfg)) {
-      return NEKO_PET_REMOVE_EXPRESSION;
+      return '';
     }
     const { minRuntime, codeHash } = readCompiledNekoPetAssets(opts);
     if (!minRuntime || !codeHash) {
@@ -113,7 +113,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const effectiveCfg = getLiveCfg() || bootCfg;
       if (effectiveCfg && effectiveCfg.nekoPetEnabled === false) {
         try { (window.__agPrismNekoPet || globalThis.__agPrismNekoPet)?.destroy?.(); } catch {}
-        return { ok: true, status: 'off' };
+        return { ok: true, status: 'off', skippedByLiveCfg: true };
       }
       const existing = window.__agPrismNekoPet || globalThis.__agPrismNekoPet;
       if (existing && !existing.getState?.()?.destroyed && existing.__prismCodeHash === targetHash && typeof existing.sync === 'function') {

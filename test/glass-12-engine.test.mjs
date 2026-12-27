@@ -251,8 +251,21 @@ test('glass-12-engine hollows top-right window-controls-reserve, toggle-aux-side
   assert.match(css, /\[data-testid="window-controls-reserve"\]/);
   assert.match(css, /div:has\(> \[data-testid="toggle-aux-sidebar"\]\)/);
   assert.match(css, /\[data-testid="pane-titlebar-toolbar"\]/);
+  assert.match(css, /\[data-opp-g12-tb="1"\] \[data-testid="pane-titlebar-toolbar"\][^{]*\{[^}]*border:\s*0 !important;[^}]*box-shadow:\s*none !important;/);
+  assert.match(css, /\[data-opp-g12-tb="1"\] \[data-testid="pane-titlebar-toolbar"\][^}]*::before\s*\{[^}]*border-radius:\s*var\(--prism-r-topbar-pill\) !important;/);
+  assert.match(css, /\[data-opp-g12-tb="1"\]\[data-opp-g12-wco="1"\] \[data-testid="pane-titlebar-toolbar"\]:has\(\[data-testid="toggle-aux-sidebar"\]\):not\(\[data-opp-g12-no-wco-pad="1"\]\)[^}]*::before\s*\{\s*right:\s*98px !important;\s*\}/);
+  assert.doesNotMatch(css, /html\[data-opp-glass12="1"\]:not\(#_opp\):has\(/);
+  assert.doesNotMatch(css, /html\[data-opp-glass12="1"\]:not\(#_opp\):not\(:has\(/);
   assert.match(css, /#opp-topbar-group[\s\S]*?-webkit-app-region:\s*no-drag !important/);
   assert.match(css, /\[data-testid="custom-window-controls"\]/);
+  assert.match(css, /\[data-testid="custom-window-controls"\][^{]*\{[^}]*background:\s*transparent !important;[^}]*border:\s*0 !important;/);
   assert.match(css, /\.ag-prism-ag-header/);
   assert.match(css, /\.ag-prism-ag-folder-head/);
+
+  // Explicit custom wco region still renders custom surface and borders
+  const customCfg = engine.sanitizeGlass12Config({ regions: { wco: { opacity: 0.85, borderOpacity: 0.4 } } });
+  const customTok = engine.computeSkinTokens(customCfg, { themeOverride: 'dark' }, 'dark');
+  assert.equal(customTok.wcoIsAuto, false);
+  const customCss = engine.buildGlass12Css(customCfg, { themeOverride: 'dark' }, customTok);
+  assert.match(customCss, /\[data-testid="custom-window-controls"\][^{]*\{[^}]*background-color:\s*var\(--prism-surface-wco\) !important;[^}]*border-width:\s*var\(--prism-bw-wco-top\)/);
 });

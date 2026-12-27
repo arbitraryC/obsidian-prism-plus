@@ -9,7 +9,6 @@ import {
   DEFAULT_ROOT_DIR,
   METRICS_BINDING,
   REPO_BINDING,
-  THOUGHT_BINDING,
   USAGE_BINDING,
   INLINE_DIFF_BINDING,
   SIDEBAR_BINDING,
@@ -101,7 +100,6 @@ export class PrismDaemon extends PrismDaemonCompatBase {
       pollIntervalMs = 3000,
       enabledCheck = () => isPluginEnabledInHostConfig(),
       metricsProvider = null,
-      thoughtService = null,
       wallpaperService = null,
       wallpaperStudioServer = null,
       studioWebPort = null,
@@ -207,7 +205,6 @@ export class PrismDaemon extends PrismDaemonCompatBase {
       bundleCachePath,
       omniExecHooks,
       sidebarService,
-      thoughtService,
       wallpaperService,
       suggesterService,
       sessionRegistry: this.sessionRegistry,
@@ -378,7 +375,6 @@ export class PrismDaemon extends PrismDaemonCompatBase {
   _isOmniEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('omni', cfg); }
   _isSidebarStudioEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('sidebar', cfg); }
   _isHostI18nEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('hostI18n', cfg); }
-  _isThoughtEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('thought', cfg); }
   _isInlineDiffEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('inlineDiff', cfg); }
   _isWallpaperEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('wallpaper', cfg); }
   _isSuggesterEnabled(cfg) { return this._s().channelOrchestrator.isChannelEnabled('suggester', cfg); }
@@ -392,8 +388,6 @@ export class PrismDaemon extends PrismDaemonCompatBase {
   _getWallpaperCodeHash(expr) { return this._getChannelCodeHash('wallpaper', expr); }
   _getWallpaperExprHash(expr) { return this._getChannelCodeHash('wallpaper', expr); }
   _getWallpaperCfgSig(cfg, expr) { return this._getChannelCfgSig('wallpaper', cfg, expr); }
-  _getThoughtCodeHash(expr) { return this._getChannelCodeHash('thought', expr); }
-  _getThoughtCfgSig(cfg, expr) { return this._getChannelCfgSig('thought', cfg, expr); }
   _getInlineDiffCodeHash(expr) { return this._getChannelCodeHash('inlineDiff', expr); }
   _getInlineDiffCfgSig(cfg, expr) { return this._getChannelCfgSig('inlineDiff', cfg, expr); }
   _getSuggesterCodeHash(expr) { return this._getChannelCodeHash('suggester', expr); }
@@ -422,7 +416,6 @@ export class PrismDaemon extends PrismDaemonCompatBase {
   ensureOmniServer() { return this._s().channelOrchestrator.services.ensureOmniServer(); }
   ensureGeminiPetServer() { return this._s().channelOrchestrator.services.ensureGeminiPetServer(); }
   ensureSidebarService() { return this._s().channelOrchestrator.services.ensureSidebarService(); }
-  ensureThoughtService() { return this._s().channelOrchestrator.services.ensureThoughtService(); }
   ensureWallpaperService() { return this._s().channelOrchestrator.services.ensureWallpaperService(); }
   ensureSuggesterService() { return this._s().channelOrchestrator.services.ensureSuggesterService(); }
 
@@ -610,7 +603,6 @@ export {
   copyUpdatedRuntimeFromRepo,
   METRICS_BINDING,
   REPO_BINDING,
-  THOUGHT_BINDING,
   USAGE_BINDING,
   INLINE_DIFF_BINDING,
   SIDEBAR_BINDING,

@@ -142,8 +142,6 @@ const CONFIG_SCHEMA = {
   effortSliderModule: Object.freeze({ type: 'enum', values: AUTO_ON_OFF_VALUES, default: 'auto', coerceBoolToOnOff: true }),
   effortMemory: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true }),
   periodicModelPicker: Object.freeze({ type: 'enum', values: Object.freeze(['standard', 'keyboard3d', 'off']), default: 'off', legacyMap: Object.freeze({ on: 'standard', '2d': 'standard', '3d': 'keyboard3d', lowpower: 'standard' }) }),
-  thoughtTranslate: Object.freeze({ type: 'enum', values: Object.freeze(['off', 'machine', 'ai']), default: 'off' }),
-  thoughtTrigger: Object.freeze({ type: 'enum', values: Object.freeze(['preload', 'expand']), default: 'preload' }),
   homeLayout: Object.freeze({ type: 'enum', values: Object.freeze(['studio', 'classic', 'off']), default: 'classic', aliasPair: 'homeMode', aliasKind: 'string' }),
   homeMode: Object.freeze({ type: 'enum', values: Object.freeze(['studio', 'classic', 'off']), default: 'classic', aliasOf: 'homeLayout' }),
   homeRipple: Object.freeze({ type: 'boolean', default: false, aliasPair: 'ripple', aliasKind: 'boolOnOff' }),
@@ -178,7 +176,6 @@ const CONFIG_SCHEMA = {
   codeLigatures: Object.freeze({ type: 'boolean', default: false, stringBoolMode: 'strictOn' }),
   ambientIntensity: Object.freeze({ type: 'enum', values: Object.freeze(['0', '35', '70', '100']), default: '100' }),
   darkAura: Object.freeze({ type: 'enum', values: Object.freeze(['subtle', 'balanced', 'vivid']), default: 'subtle' }),
-  thoughtView: Object.freeze({ type: 'enum', values: Object.freeze(['immersive', 'bilingual']), default: 'immersive' }),
   omniModule: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'on', coerceBoolToOnOff: true }),
   linkTarget: Object.freeze({ type: 'enum', values: Object.freeze(['builtin', 'external']), default: 'builtin' }),
   sidebarStudio: Object.freeze({ type: 'enum', values: ON_OFF_VALUES, default: 'off', coerceBoolToOnOff: true }),
@@ -255,6 +252,8 @@ for (const [key, spec] of Object.entries(CONFIG_SCHEMA)) {
       VALIDATORS[key] = [...spec.values];
     } else if (spec.type === 'string') {
       VALIDATORS[key] = 'string';
+    } else if (spec.type === 'integer') {
+      VALIDATORS[key] = Object.freeze({ type: 'integer', min: spec.min, max: spec.max });
     }
   }
   if (spec.aliasPair && spec.aliasKind === 'string') {
@@ -314,6 +313,9 @@ function wasPerformanceModeAuto(config) {
 
 function reconcileConfigAliases(raw) {
   const out = raw && typeof raw === 'object' ? { ...raw } : {};
+  delete out.thoughtTranslate;
+  delete out.thoughtTrigger;
+  delete out.thoughtView;
   const has = (k) => Object.prototype.hasOwnProperty.call(out, k);
   if (has('features') && out.features && typeof out.features === 'object' && !Array.isArray(out.features)) {
     out.features = { ...out.features };
@@ -439,6 +441,28 @@ function reconcileConfigAliases(raw) {
           : '';
       out[listKey] = strVal.replace(/[\0\r\n]/g, '').slice(0, maxLen);
     }
+  }
+
+  if (
+    has('capsuleCacheWarnMin') &&
+    has('capsuleCacheColdMin') &&
+    Number.isInteger(out.capsuleCacheWarnMin) &&
+    Number.isInteger(out.capsuleCacheColdMin) &&
+    out.capsuleCacheWarnMin >= out.capsuleCacheColdMin
+  ) {
+    out.capsuleCacheColdMin = Math.min(CONFIG_SCHEMA.capsuleCacheColdMin.max, out.capsuleCacheWarnMin + 1);
+  }
+  if (
+    has('capsuleContextWarnPct') &&
+    has('capsuleContextCriticalPct') &&
+    Number.isInteger(out.capsuleContextWarnPct) &&
+    Number.isInteger(out.capsuleContextCriticalPct) &&
+    out.capsuleContextWarnPct >= out.capsuleContextCriticalPct
+  ) {
+    out.capsuleContextCriticalPct = Math.max(
+      CONFIG_SCHEMA.capsuleContextCriticalPct.min,
+      Math.min(CONFIG_SCHEMA.capsuleContextCriticalPct.max, out.capsuleContextWarnPct + 1)
+    );
   }
 
   if (rawPerfAuto) _autoPerfModeConfigs.add(out);

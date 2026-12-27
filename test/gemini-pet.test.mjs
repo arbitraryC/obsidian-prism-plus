@@ -135,8 +135,8 @@ test('builders-gemini-pet: compiles valid JS, injects dynamic assetBaseUrl, and 
 
   // Disabled expression
   const offExpr = builder.buildGeminiPetExpression({ geminiPetEnabled: false });
-  assert.equal(offExpr, GEMINI_PET_REMOVE_EXPRESSION);
-  assert.doesNotThrow(() => new vm.Script(offExpr, { filename: 'gemini-pet-off.js' }));
+  assert.equal(offExpr, '');
+  assert.doesNotThrow(() => new vm.Script(GEMINI_PET_REMOVE_EXPRESSION, { filename: 'gemini-pet-off.js' }));
 
   // Enabled with serverMeta (3-arg)
   const assetBaseUrl = 'http://127.0.0.1:45678/api/suite/pet-assets';

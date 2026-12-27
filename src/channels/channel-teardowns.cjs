@@ -157,27 +157,6 @@ const SWARM_I18N_REMOVE_EXPRESSION = `(() => {
   return { ok: true, status: 'off' };
 })()`;
 
-const THOUGHT_REMOVE_EXPRESSION = `(() => {
-  try { window.__agPrismThought?.destroy?.(); } catch {}
-  try {
-    document.querySelectorAll?.('[data-testid="prism-thought-ai-config"], [data-testid="prism-thought-general-config"]')?.forEach?.((el) => {
-      if (!el.closest?.('#opp-settings-backdrop')) el.remove();
-    });
-  } catch {}
-  try { delete window.__agPrismThought; } catch {}
-  try { delete globalThis.__agPrismThought; } catch {}
-  try { delete window.__agPrismToolStepVerbs; } catch {}
-  try { delete globalThis.__agPrismToolStepVerbs; } catch {}
-  try {
-    const sec = document.getElementById?.('ag-cs-settings-sec') || document.getElementById?.('ag-prism-settings-sec');
-    if (sec) {
-      sec.__prismThoughtUiHandle = null;
-      sec.__prismMountThoughtUi?.();
-    }
-  } catch {}
-  return { ok: true, status: 'off' };
-})()`;
-
 const INLINE_DIFF_REMOVE_EXPRESSION = `(() => {
   try { window.__agPrismInlineDiff?.destroy?.(); } catch {}
   try { document.getElementById?.('ag-prism-inline-diff-css')?.remove?.(); } catch {}
@@ -277,7 +256,7 @@ const EFFORT_SLIDER_REMOVE_EXPRESSION = `(() => {
   try { document.querySelector?.('#ag-codex-effort-slider-styles[data-ag-prism-slider="1"]')?.remove?.(); } catch {}
   try { document.getElementById?.('ag-prism-effort-slider-hide')?.remove?.(); } catch {}
   try { document.documentElement?.removeAttribute?.('data-ces-slider-ready'); } catch {}
-  for (const k of ['__agCrystalPrismCore','__agOrchCrystalPanel','__agEffortSliderI18n','__agPrismEffortSlider','AntigravityCodexEffortSlider','__agCodexEffortSliderDisableAutoBoot']) {
+  for (const k of ['__agCrystalPrismCore','__agOrchCrystalPanel','__agEffortSliderI18n','__agPrismEffortSlider','__agPrismSparkEffort','AntigravityCodexEffortSlider','__agCodexEffortSliderDisableAutoBoot']) {
     try { delete window[k]; } catch {}
     try { delete globalThis[k]; } catch {}
   }
@@ -322,7 +301,6 @@ const CHANNEL_TEARDOWN_MAP = Object.freeze({
   omni: OMNI_REMOVE_EXPRESSION,
   hostI18n: HOST_I18N_REMOVE_EXPRESSION,
   swarmI18n: SWARM_I18N_REMOVE_EXPRESSION,
-  thought: THOUGHT_REMOVE_EXPRESSION,
   inlineDiff: INLINE_DIFF_REMOVE_EXPRESSION,
   periodicPicker: PERIODIC_PICKER_REMOVE_EXPRESSION,
   mascot: MASCOT_REMOVE_EXPRESSION,
@@ -345,7 +323,6 @@ module.exports = {
   ISOLATED_HOST_I18N_PAUSE_EXPRESSION,
   ISOLATED_HOST_I18N_RESUME_EXPRESSION,
   SWARM_I18N_REMOVE_EXPRESSION,
-  THOUGHT_REMOVE_EXPRESSION,
   INLINE_DIFF_REMOVE_EXPRESSION,
   PERIODIC_PICKER_REMOVE_EXPRESSION,
   MASCOT_REMOVE_EXPRESSION,
@@ -359,5 +336,6 @@ module.exports = {
   PRISM_PLUS_REMOVE_EXPRESSION,
   NEKO_PET_REMOVE_EXPRESSION,
   BOOKMARKS_REMOVE_EXPRESSION,
+  GEMINI_PET_REMOVE_EXPRESSION,
   CHANNEL_TEARDOWN_MAP,
 };

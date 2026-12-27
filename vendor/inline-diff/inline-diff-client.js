@@ -40,7 +40,7 @@ const INLINE_DIFF_CSS=[
 '& $Csign{flex:none;width:22px;text-align:center;user-select:none;opacity:.76;}& $Ccode{flex:1 1 auto;min-width:0;$P:0 16px 0 2px;}',
 '& $Cloading{display:flex;$A;gap:10px;height:30px;$P:0 14px;$F;font-size:11.5px;$M;&::before{content:"";width:38px;height:2.5px;$R999px;$Zcolor-mix(in srgb,var(--primary) 46%,var(--ag-cs-border-2));animation:ag-cs-diff-pulse 1.2s ease-in-out infinite;}}',
 '& $Cempty{$P:10px 14px;$F;font-size:12px;line-height:1.5;$M;}',
-'& $Dmenu{position:fixed;z-index:9999;min-width:184px;$P:4px;$R10px;$Brgba(14,16,22,.96);background-image:linear-gradient(rgba(164,196,255,.05) 0%,$T 44%);backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(214,226,255,.12);$Sinset 0 1px 0 rgba(232,240,255,.12),0 18px 40px -10px rgba(0,0,0,.64);display:flex;flex-direction:column;gap:2px;animation:ag-cs-diff-in 110ms var(--ag-ease-out,ease-out);}',
+'& $Dmenu{position:fixed;z-index:2147483515;min-width:184px;$P:4px;$R10px;$Brgba(14,16,22,.96);background-image:linear-gradient(rgba(164,196,255,.05) 0%,$T 44%);backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(214,226,255,.12);$Sinset 0 1px 0 rgba(232,240,255,.12),0 18px 40px -10px rgba(0,0,0,.64);display:flex;flex-direction:column;gap:2px;animation:ag-cs-diff-in 110ms var(--ag-ease-out,ease-out);}',
 '& $Ditem{appearance:none;width:100%;height:28px;$P:0 9px;border:0;$R7px;$Z$T;color:var(--secondary-foreground);$F;font-size:12px;font-weight:450;display:flex;$A;gap:8px;cursor:pointer;text-align:left;white-space:nowrap;$Nbackground-color 110ms ease,color 110ms ease;& svg{width:13px;height:13px;flex-shrink:0;opacity:.78;}&:hover{$Brgba(164,196,255,.09);color:$G;& svg{opacity:1;}}}',
 '}',
 '$H[data-ag-cs-theme="light"],$H>body:is(.theme-light,.light-theme,.light){',
@@ -319,7 +319,7 @@ let cr=null;mut(()=>{cr=doc.createElement('style');cr.id=INLINE_DIFF_STYLE_ID;ma
 function ensurePortal(){
 if(!doc?.body)return null;
 let p=byId(PORTAL_ID)||qs(doc.body,'#'+PORTAL_ID);
-if(!p&&isFn(doc.createElement)){p=markNoTrOwned(doc.createElement('div'));p.id=PORTAL_ID;sa(p,'id',PORTAL_ID);if(p.style)p.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9990;contain:layout style';doc.body.appendChild(p);}
+if(!p&&isFn(doc.createElement)){p=markNoTrOwned(doc.createElement('div'));p.id=PORTAL_ID;sa(p,'id',PORTAL_ID);if(p.style)p.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483510;contain:layout style';doc.body.appendChild(p);}
 return p||doc.body;
 }
 function onResolve(id,resp){const e=pending.get(id);if(!e)return;pending.delete(id);if(e.timer)clearTimeout(e.timer);try{e.resolve(resp||null);}catch{}}
@@ -492,7 +492,7 @@ const menu=markNoTrOwned(mk('div','ag-cs-diff-ctx-menu'));sa(menu,'role','menu')
 const addItem=(ic,lbl,fn)=>{const b=mk('button','ag-cs-diff-ctx-item',null,mkSvg(ic,13),mk('span','',lbl));b.type='button';sa(b,'role','menuitem');b.addEventListener('click',(e)=>{stopEv(e);closeCtxMenu();fn();});menu.appendChild(b);};
 addItem(isOpen?'close':'chevDown',isOpen?getUiText('inlineDiffMenuCollapse'):getUiText('inlineDiffMenuExpand'),()=>toggleInlineDiffPreview(badgeEl));
 addItem('external',getUiText('inlineDiffOpenSidebar'),()=>{allowNative=true;try{badgeEl.click?.();}finally{allowNative=false;}});
-if(payload.uri)addItem('moreDots',getUiText('inlineDiffMenuCopyPath'),()=>{try{win?.navigator?.clipboard?.writeText?.(String(payload.uri).replace(/^file:\/\/\/?/i,''));}catch{}});
+if(payload.uri)addItem('moreDots',getUiText('inlineDiffMenuCopyPath'),()=>{try{let cp=String(payload.uri).replace(/^file:\/\/\/?/i,'');try{cp=decodeURIComponent(cp);}catch{}const p=win?.navigator?.clipboard?.writeText?.(cp);if(p&&typeof p.then==='function')p.catch(()=>{});}catch{}});
 const vw=Number(win?.innerWidth)||1280,vh=Number(win?.innerHeight)||800;
 if(menu.style){menu.style.left=`${Math.max(8,Math.min(vw-208,Math.round(Number(ev?.clientX)||0)))}px`;menu.style.top=`${Math.max(8,Math.min(vh-124,Math.round(Number(ev?.clientY)||0)))}px`;menu.style.pointerEvents='auto';menu.style.contain='layout style';}
 mut(()=>{const host=ensurePortal();if(host)host.appendChild(menu);});ctxMenu=menu;return true;

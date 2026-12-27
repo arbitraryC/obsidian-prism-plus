@@ -50,7 +50,7 @@
     适合大多数深度推理与复杂问题: 'For most deep reasoning and complex problems',
     适合最具挑战性的长周期任务: 'For your hardest, long-horizon tasks',
     兼顾执行任务的速度与效率: 'For speed and efficiency in execution tasks',
-    网页: 'Web',
+    网页: 'Web', 等待中: 'Waiting',
   });
 
   var REVERSE_PATTERNS = [
@@ -132,8 +132,104 @@
       replacement: 'Worked for $1s',
     },
     {
+      regex: '^(?:已思考|思考了)\\s*<\\s*(\\d+)\\s*秒$',
+      replacement: 'Thought for <$1s',
+    },
+    {
+      regex: '^(?:已思考|思考了)不足\\s*1\\s*秒$',
+      replacement: 'Thought for less than a second',
+    },
+    {
+      regex: '^(?:已运行|已用时|已工作)\\s*<\\s*(\\d+)\\s*秒$',
+      replacement: 'Worked for <$1s',
+    },
+    {
       regex: '^已运行\\s*(\\d+(?:\\.\\d+)?)\\s*秒$',
       replacement: 'Worked for $1s',
+    },
+    {
+      regex: '^已编辑\\s+(.+)$',
+      replacement: 'Edited $1',
+    },
+    {
+      regex: '^正在编辑\\s+(.+)$',
+      replacement: 'Editing $1',
+    },
+    {
+      regex: '^已运行\\s+(.+)$',
+      replacement: 'Ran $1',
+    },
+    {
+      regex: '^正在运行\\s+(.+)$',
+      replacement: 'Running $1',
+    },
+    {
+      regex: '^已执行\\s+(.+)$',
+      replacement: 'Executed $1',
+    },
+    {
+      regex: '^正在执行\\s+(.+)$',
+      replacement: 'Executing $1',
+    },
+    {
+      regex: '^已读取\\s+(.+)$',
+      replacement: 'Read $1',
+    },
+    {
+      regex: '^正在读取\\s+(.+)$',
+      replacement: 'Reading $1',
+    },
+    {
+      regex: '^已分析\\s+(.+)$',
+      replacement: 'Analyzed $1',
+    },
+    {
+      regex: '^正在分析\\s+(.+)$',
+      replacement: 'Analyzing $1',
+    },
+    {
+      regex: '^已创建\\s+(.+)$',
+      replacement: 'Created $1',
+    },
+    {
+      regex: '^已更新\\s+(.+)$',
+      replacement: 'Updated $1',
+    },
+    {
+      regex: '^已派生\\s+(.+)$',
+      replacement: 'Spawned $1',
+    },
+    {
+      regex: '^正在派生\\s+(.+)$',
+      replacement: 'Spawning $1',
+    },
+    {
+      regex: '^已写入\\s+(.+)$',
+      replacement: 'Wrote $1',
+    },
+    {
+      regex: '^正在写入\\s+(.+)$',
+      replacement: 'Writing $1',
+    },
+    {
+      regex: '^已获取\\s+(.+)$',
+      replacement: 'Fetched $1',
+    },
+    {
+      regex: '^已调用\\s+(.+)$',
+      replacement: 'Called $1',
+    },
+    {
+      regex: '^正在调用\\s+(.+)$',
+      replacement: 'Calling $1',
+    },
+    {
+      regex: '^已修补\\s+(.+)$',
+      replacement: 'Patched $1',
+    },
+    {
+      regex: '^正在修补\\s+(.+)$',
+      replacement: 'Patching $1',
     },
     {
       regex: '^在\\s*(\\d+)\\s*天\\s*(\\d+)\\s*小时\\s*(\\d+)\\s*分(?:钟)?后停止$',

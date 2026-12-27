@@ -12,7 +12,7 @@ function serializeSafeJson(val) {
 }
 
 const BANNER_CSS = [
-  `#${STORAGE_GUARD_ROOT_ID}{position:fixed;right:18px;bottom:76px;z-index:2147483000;max-width:392px;width:calc(100vw - 36px);`,
+  `#${STORAGE_GUARD_ROOT_ID}{position:fixed;right:18px;bottom:76px;z-index:2147483050;max-width:392px;width:calc(100vw - 36px);`,
   'padding:13px 15px;border-radius:12px;font-family:inherit;font-size:12px;line-height:1.45;',
   'background:var(--card,rgba(22,23,28,.96));color:var(--foreground,#f3f4f6);',
   'border:1px solid rgba(245,158,11,.42);box-shadow:0 12px 34px rgba(0,0,0,.38);backdrop-filter:blur(10px);',

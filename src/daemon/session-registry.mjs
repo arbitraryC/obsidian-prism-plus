@@ -3,7 +3,6 @@ import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
   METRICS_BINDING,
   REPO_BINDING,
-  THOUGHT_BINDING,
   USAGE_BINDING,
   INLINE_DIFF_BINDING,
   SIDEBAR_BINDING,
@@ -307,6 +306,10 @@ export class SessionRegistry {
         this._managedTimers.delete(entry._healTimer);
         entry._healTimer = null;
       }
+      if (entry._isoPauseTimers) {
+        for (const tid of entry._isoPauseTimers) clearTimeout(tid);
+        entry._isoPauseTimers.clear();
+      }
       transitionEntryState(entry, ENTRY_FSM_STATES.DETACHED, 'session-closed');
       if (this.sessions.get(wsUrl) === entry) {
         this.sessions.delete(wsUrl);
@@ -494,7 +497,6 @@ export class SessionRegistry {
         addUniqueBinding(liveCdp.LEGACY_SETTING_BINDING, true),
         addUniqueBinding(METRICS_BINDING),
         addUniqueBinding(REPO_BINDING),
-        addUniqueBinding(THOUGHT_BINDING),
         addUniqueBinding(USAGE_BINDING),
         addUniqueBinding(INLINE_DIFF_BINDING),
         addUniqueBinding(PRISM_PLUS_BINDING),
@@ -502,7 +504,6 @@ export class SessionRegistry {
         sidebarEnabled ? addUniqueBinding(SIDEBAR_BINDING) : null,
       ].filter(Boolean);
       await Promise.all(handshakeTasks);
-      entry.thoughtBindingAdded = true;
       entry.inlineDiffBindingAdded = true;
       entry.prismPlusBindingAdded = true;
       if (omniEnabled) entry.omniBindingAdded = true;

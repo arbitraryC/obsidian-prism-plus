@@ -789,8 +789,8 @@ test('builders-bookmarks.cjs: shouldEnableBookmarks, compile, syntax validity & 
   assert.equal(builder.shouldEnableBookmarks({ bookmarksEnabled: false }), false);
 
   const offExpr = builder.buildBookmarksExpression({ bookmarksEnabled: false }, { noDiskCache: true });
-  assert.equal(offExpr, BOOKMARKS_REMOVE_EXPRESSION);
-  assert.doesNotThrow(() => new Function(offExpr), 'Remove expression must be syntactically valid');
+  assert.equal(offExpr, '');
+  assert.doesNotThrow(() => new Function(BOOKMARKS_REMOVE_EXPRESSION), 'Remove expression must be syntactically valid');
 
   const onExpr = builder.buildBookmarksExpression({ bookmarksEnabled: true }, { noDiskCache: true });
   assert.ok(typeof onExpr === 'string' && onExpr.length > 1000);

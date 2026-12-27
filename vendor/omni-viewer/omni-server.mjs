@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-function readPackageVersion(fallback = '2.2.2') {
+function readPackageVersion(fallback = '2.3.0') {
   try {
     const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -35,22 +35,51 @@ const KIND_BY_EXT = Object.freeze({
   '.mmd': 'mermaid', '.mermaid': 'mermaid',
 });
 
-const BLOCKED_EXTERNAL_EXEC_EXTS = new Set([
+export const BLOCKED_EXTERNAL_EXEC_EXTS = new Set([
   '.bat', '.cmd', '.ps1', '.psm1', '.psd1', '.vbs', '.vbe', '.wsf', '.wsh', '.ws', '.sct',
   '.hta', '.scr', '.pif', '.com', '.msi', '.msp', '.reg', '.lnk', '.url', '.scf', '.exe',
   '.dll', '.cpl', '.msc', '.jar', '.jse', '.js', '.cjs', '.mjs', '.appref-ms', '.search-ms',
   '.library-ms', '.app', '.command', '.terminal', '.chm', '.iso', '.img', '.vhd', '.vhdx', '.inf',
 ]);
 
+function loadSharedSensitiveRules() {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const rulesPath = path.resolve(here, '..', '..', 'sidecars', 'daemon', 'sensitive-path-rules.json');
+    if (!fs.existsSync(rulesPath)) return null;
+    return JSON.parse(fs.readFileSync(rulesPath, 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+const SHARED_SENSITIVE_RULES = loadSharedSensitiveRules();
+
 const SENSITIVE_BASENAMES = new Set([
   'keys.txt', 'secrets.json', '.npmrc', '.pypirc', '.git-credentials', '.netrc', '.envrc',
   '.pgpass', '.bash_history', 'consolehost_history.txt', 'hosts.yml', 'logins.json', 'key4.db',
-  'obsidian-prism-sidebar.json', 'credentials.json', 'kubeconfig', 'cookies', 'cookies-journal',
-  'login data', 'login data-journal', 'local state', 'web data',
+  'obsidian-prism-sidebar.json', 'obsidian-prism-plus-sidebar.json', 'credentials.json', 'kubeconfig',
+  'cookies', 'cookies-journal', 'login data', 'login data-journal', 'local state', 'web data',
+  'config.json', 'daemon.log', 'state.vscdb', 'oauth_creds.json', 'mcp_config.json',
+  'llm-profiles.json', 'agy-thought-translator-profiles.json',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.basenames) ? SHARED_SENSITIVE_RULES.basenames.map((s) => String(s).toLowerCase()) : []),
 ]);
 
-const SENSITIVE_EXTS = new Set(['.pem', '.key', '.pfx', '.p12', '.kdbx', '.jks', '.keystore', '.ppk', '.ovpn']);
-const SENSITIVE_DIR_SEGMENTS = new Set(['.ssh', '.aws', '.gnupg', '.kube']);
+const SENSITIVE_EXTS = new Set([
+  '.pem', '.key', '.pfx', '.p12', '.kdbx', '.jks', '.keystore', '.ppk', '.ovpn',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.extensions) ? SHARED_SENSITIVE_RULES.extensions.map((s) => String(s).toLowerCase()) : []),
+]);
+
+const SENSITIVE_DIR_SEGMENTS = new Set([
+  '.ssh', '.aws', '.gnupg', '.kube',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.directories) ? SHARED_SENSITIVE_RULES.directories.map((s) => String(s).toLowerCase()) : []),
+]);
+
+const SENSITIVE_SSH_NAMES = new Set(
+  Array.isArray(SHARED_SENSITIVE_RULES?.sshKeyNames)
+    ? SHARED_SENSITIVE_RULES.sshKeyNames.map((s) => String(s).toLowerCase())
+    : ['id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa', 'id_ed25519_sk', 'id_ecdsa_sk']
+);
 
 export function getDefaultSidebarQueuePath() {
   return process.env.AG_PRISM_SIDEBAR_QUEUE_PATH
@@ -100,11 +129,11 @@ export function isSensitiveFilePath(filePath) {
   const base = path.posix.basename(normalized).toLowerCase();
   if (!base) return false;
   if (base === '.env' || base.startsWith('.env.')) return true;
-  if (/^obsidian-prism-thought.*\.json(?:\.tmp)?$/i.test(base)) return true;
+  if (/^obsidian-prism(?:-plus)?-(?:thought|sidebar|usage-rollup|storage-guard).*\.json(?:\.tmp)?$/i.test(base)) return true;
   if (SENSITIVE_BASENAMES.has(base)) return true;
   const ext = path.posix.extname(base);
   if (ext && SENSITIVE_EXTS.has(ext)) return true;
-  if (/^id_(?:rsa|ed25519|ecdsa|dsa)(?:\.pem|\.key)?$/.test(base)) return true;
+  if (SENSITIVE_SSH_NAMES.has(base) || /^id_(?:rsa|ed25519|ecdsa|dsa)(?:_sk)?(?:\.pem|\.key)?$/.test(base)) return true;
   const segs = normalized.toLowerCase().split('/');
   for (let i = 0; i < segs.length; i++) {
     if (SENSITIVE_DIR_SEGMENTS.has(segs[i])) return true;

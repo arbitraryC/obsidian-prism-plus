@@ -7,7 +7,7 @@ import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import { readGitBranch } from '../capsule/git-branch.mjs';
 import { sanitizeSecretText } from '../../sidecars/daemon/redact.mjs';
 import {
-  METRICS_BINDING, REPO_BINDING, THOUGHT_BINDING, USAGE_BINDING, INLINE_DIFF_BINDING,
+  METRICS_BINDING, REPO_BINDING, USAGE_BINDING, INLINE_DIFF_BINDING,
   SIDEBAR_BINDING, WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, PRISM_PLUS_BINDING,
   WALLPAPER_MAX_PAYLOAD_BYTES, WALLPAPER_ALLOWED_ACTIONS, SUGGESTER_MAX_PAYLOAD_BYTES, SUGGESTER_ALLOWED_ACTIONS,
 } from './constants.mjs';
@@ -159,117 +159,6 @@ async function handleMetricsBinding(rpc, entry, payload, executionContextId) {
   await sendFireAndForgetEval(entry.session, `window.__agPrismMetricsResolve && window.__agPrismMetricsResolve(${Number(reqId) | 0}, ${formatJsonArgForEval(result)})`, executionContextId);
 }
 
-function logThoughtFailure(rpc, action, res) {
-  if (res?.ok !== false || res?.cancelled) return;
-  const host = typeof rpc?.log === 'function' ? rpc : typeof rpc?.channelOrchestrator?.log === 'function' ? rpc.channelOrchestrator : typeof rpc?.updateStorageSubsystem?.log === 'function' ? rpc.updateStorageSubsystem : null;
-  if (!host) return;
-  const err = sanitizeSecretText(res.error || res.reason || res.code || 'unknown').replace(/\s+/g, ' ').slice(0, 160);
-  const now = typeof rpc._now === 'function' ? rpc._now() : Date.now();
-  const key = `${action}|${err}`, prev = rpc._thoughtErrLog;
-  if (prev && prev.key === key && now - prev.at < 15000) { prev.suppressed += 1; return; }
-  const sup = prev && prev.key === key && prev.suppressed > 0 ? ` (+${prev.suppressed} suppressed)` : '';
-  rpc._thoughtErrLog = { key, at: now, suppressed: 0 };
-  host.log(`[!] thought:${action} failed: ${err}${sup}`);
-}
-
-async function handleThoughtBinding(rpc, entry, payload, executionContextId) {
-  if (typeof payload !== 'string' || payload.length > 131072) return;
-  let parsed;
-  try { parsed = JSON.parse(payload); } catch { return; }
-  const reqId = parsed && Number.isSafeInteger(parsed.id) ? parsed.id : null;
-  if (reqId === null) return;
-  const input = parsed?.input && typeof parsed.input === 'object' ? parsed.input : {};
-  const action = parsed?.action || input.action || 'get-config';
-
-  let result;
-  try {
-    const svc = await rpc.channelOrchestrator.ensureThoughtService();
-    if (!svc) result = { ok: false, error: 'thought_service_unavailable' };
-    else if (action === 'get-config') result = svc.getSanitizedConfig();
-    else if (action === 'save-config') result = svc.saveConfig(input);
-    else if (action === 'get-cache') {
-      if (typeof svc._ensureCacheLoadedAsync === 'function') await svc._ensureCacheLoadedAsync();
-      result = svc.getWarmCacheSnapshot(Number(input.limit) > 0 ? Number(input.limit) : 40, Number(input.maxChars) > 0 ? Number(input.maxChars) : 80000);
-    } else if (action === 'cache-stats') {
-      if (typeof svc._ensureCacheLoadedAsync === 'function') await svc._ensureCacheLoadedAsync();
-      result = svc.getCacheStats();
-    } else if (action === 'clear-cache') result = svc.clearCache();
-    else if (action === 'cancel-translate') result = svc.cancelPending(input.requestId !== undefined || input.key !== undefined ? input : parsed?.requestId ?? parsed?.key ?? input);
-    else if (action === 'fetch-models') result = await svc.fetchModels(input);
-    else if (action === 'test-connection') result = await svc.testConnection(input);
-    else if (action === 'diagnose') result = typeof svc.diagnose === 'function' ? await svc.diagnose(input) : { ok: false, error: 'diagnose_not_supported' };
-    else if (action === 'translate-stream') {
-      const THOUGHT_STREAM_FRAME_MS = 56;
-      let lastSent = '', pendingPartial = null, sendingPartial = false, lastFrameAt = 0, frameTimer = null, streamDone = false;
-      const clearFrameTimer = () => { if (frameTimer !== null) { rpc._clearTimeout(frameTimer); frameTimer = null; } };
-      const scheduleFlushPartial = () => {
-        if (streamDone || sendingPartial || pendingPartial === null || !entry || entry.session.closed) return;
-        const elapsed = lastFrameAt > 0 ? rpc._now() - lastFrameAt : THOUGHT_STREAM_FRAME_MS;
-        if (elapsed >= THOUGHT_STREAM_FRAME_MS) { clearFrameTimer(); void flushPartial(); return; }
-        if (frameTimer === null) {
-          frameTimer = rpc._setTimeout(() => { frameTimer = null; if (!streamDone && pendingPartial !== null) void flushPartial(); }, THOUGHT_STREAM_FRAME_MS - elapsed);
-          frameTimer?.unref?.();
-        }
-      };
-      const flushPartial = async () => {
-        if (sendingPartial) return;
-        sendingPartial = true;
-        try {
-          while (pendingPartial !== null) {
-            if (streamDone || !entry || entry.session.closed) { pendingPartial = null; break; }
-            const target = pendingPartial;
-            pendingPartial = null;
-            if (target === lastSent) continue;
-            const frame = lastSent.length > 0 && target.startsWith(lastSent) ? { a: target.slice(lastSent.length), o: lastSent.length } : target;
-            const safeId = Number(reqId) | 0;
-            const chunkExpr = `window.__agPrismThoughtOnChunk && window.__agPrismThoughtOnChunk(${safeId}, ${serializeJsonForEval(frame)})`;
-            try {
-              await sendFireAndForgetEval(entry.session, chunkExpr, executionContextId, 0, { rethrow: true });
-              lastSent = target;
-              lastFrameAt = rpc._now();
-            } catch { lastSent = ''; }
-            if (pendingPartial !== null && !streamDone && rpc._now() - lastFrameAt < THOUGHT_STREAM_FRAME_MS) break;
-          }
-        } finally {
-          sendingPartial = false;
-          if (!streamDone && pendingPartial !== null) scheduleFlushPartial();
-        }
-      };
-      try {
-        result = await svc.translateThought({
-          text: input.text || '', mode: input.mode || 'ai', priority: Number(input.priority || 0),
-          requestId: input.requestId ? String(input.requestId) : '', force: Boolean(input.force),
-          bypassCache: Boolean(input.bypassCache), targetLang: input.targetLang || input.lang || '',
-          onPartial: (partialText) => {
-            if (streamDone || !entry || entry.session.closed) return;
-            pendingPartial = String(partialText || '');
-            scheduleFlushPartial();
-          },
-        });
-      } finally { streamDone = true; pendingPartial = null; clearFrameTimer(); }
-    } else {
-      result = { ok: false, error: `Unknown thought action: ${action}` };
-    }
-  } catch (err) {
-    result = { ok: false, error: sanitizeSecretText(err?.message || err) };
-  }
-  logThoughtFailure(rpc, action, result);
-  const saved = action === 'save-config' && result?.ok;
-  if (!entry.session.closed) {
-    await sendFireAndForgetEval(entry.session, `window.__agPrismThoughtResolve && window.__agPrismThoughtResolve(${Number(reqId) | 0}, ${formatJsonArgForEval(result)})`, executionContextId);
-  }
-  if (saved) {
-    const peerExpr = `(() => { try { (document.getElementById?.('opp-thought-slot') || document.getElementById?.('ag-cs-settings-sec') || document.getElementById?.('ag-prism-settings-sec'))?.__prismThoughtUiHandle?.reloadConfig?.(); } catch {} })()`;
-    const tasks = [];
-    for (const other of rpc.sessionRegistry.sessions.values()) {
-      if (!other || other === entry) continue;
-      const target = resolveTrustedBroadcastContextId(other);
-      if (target.ok) tasks.push(sendFireAndForgetEval(other.session, peerExpr, target.contextId, 2000));
-    }
-    if (tasks.length > 0) await Promise.allSettled(tasks);
-  }
-}
-
 async function handleUsageBinding(rpc, entry, payload, executionContextId) {
   if (typeof payload !== 'string' || payload.length > 65536) return;
   let parsed;
@@ -418,34 +307,16 @@ async function handleSidebarBinding(rpc, entry, payload, executionContextId) {
 const PARTITIONS_RPC_HELPERS = Object.freeze({ isTrustedHostContext, resolveTrustedBroadcastContextId, sendFireAndForgetEval });
 const dispatchProjectPartitionsBinding = (rpc, entry, payload, ctxId) => handleProjectPartitionsBinding(rpc, entry, payload, ctxId, PARTITIONS_RPC_HELPERS);
 
-async function executeNonStreamThoughtAction(svc, action, input) {
-  if (!svc) return { ok: false, error: 'thought_service_unavailable' };
-  if (action === 'get-config') return svc.getSanitizedConfig();
-  if (action === 'save-config') return svc.saveConfig(input);
-  if (action === 'get-cache') {
-    if (typeof svc._ensureCacheLoadedAsync === 'function') await svc._ensureCacheLoadedAsync();
-    return svc.getWarmCacheSnapshot(Number(input.limit) > 0 ? Number(input.limit) : 40, Number(input.maxChars) > 0 ? Number(input.maxChars) : 80000);
-  }
-  if (action === 'cache-stats') {
-    if (typeof svc._ensureCacheLoadedAsync === 'function') await svc._ensureCacheLoadedAsync();
-    return svc.getCacheStats();
-  }
-  if (action === 'clear-cache') return svc.clearCache();
-  if (action === 'fetch-models') return svc.fetchModels(input);
-  if (action === 'test-connection') return svc.testConnection(input);
-  if (action === 'diagnose') return typeof svc.diagnose === 'function' ? svc.diagnose(input) : { ok: false, error: 'diagnose_not_supported' };
-  return { ok: false, error: `Unknown thought action: ${action}` };
-}
-
 const DEFAULT_PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ALLOWED_SPLASH_ACTIONS = new Set(['preview', 'open-folder', 'install-shortcut', 'uninstall-shortcut']);
 
 function resolveSplashLauncherPaths(rpc) {
   const cdp = rpc?.getCdp?.();
   const cfgPath = typeof cdp?.CONFIG_FILE === 'string' && cdp.CONFIG_FILE.trim() ? path.resolve(cdp.CONFIG_FILE) : '';
+  const orchRootDir = rpc?.channelOrchestrator?._rootDir || rpc?.channelOrchestrator?.rootDir;
   const rootDir =
-    (typeof rpc?.channelOrchestrator?.rootDir === 'string' && rpc.channelOrchestrator.rootDir.trim()
-      ? path.resolve(rpc.channelOrchestrator.rootDir)
+    (typeof orchRootDir === 'string' && orchRootDir.trim()
+      ? path.resolve(orchRootDir)
       : '') ||
     (typeof cdp?.ROOT_DIR === 'string' && cdp.ROOT_DIR.trim() ? path.resolve(cdp.ROOT_DIR) : '') ||
     (cfgPath ? path.dirname(cfgPath) : '') ||
@@ -497,7 +368,6 @@ async function handlePrismPlusBinding(rpc, entry, payload, executionContextId) {
     return;
   }
   let result;
-  let thoughtSaved = false;
   try {
     const svcs = rpc.channelOrchestrator?.services;
     if (action === 'get-weather') {
@@ -512,12 +382,6 @@ async function handlePrismPlusBinding(rpc, entry, payload, executionContextId) {
       const store = svcs?.getHakimiAssetStore?.();
       if (!store) result = { ok: false, error: 'hakimi_store_unavailable' };
       else result = store.getOutfitBundle(parsed.outfit || parsed.mode);
-    } else if (action === 'thought-rpc') {
-      const sub = parsed.payload && typeof parsed.payload === 'object' ? parsed.payload : {};
-      const subAction = sub.action || 'get-config';
-      const svc = await rpc.channelOrchestrator?.ensureThoughtService?.();
-      result = await executeNonStreamThoughtAction(svc, subAction, sub);
-      thoughtSaved = subAction === 'save-config' && Boolean(result?.ok);
     } else if (action === 'get-hakimi-metrics') {
       const tel = rpc.telemetrySubsystem;
       if (!tel || (!tel._customMetricsProvider && tel.isDisabled?.())) {
@@ -687,23 +551,10 @@ async function handlePrismPlusBinding(rpc, entry, payload, executionContextId) {
   if (!entry.session.closed && (expectedDocGen === null || entry.sidebarDocument === expectedDocGen)) {
     await sendFireAndForgetEval(entry.session, `window.__agPrismPlusResolve && window.__agPrismPlusResolve(${Number(reqId) | 0}, ${formatJsonArgForEval(result)})`, executionContextId);
   }
-  if (thoughtSaved) {
-    const peerExpr = `(() => { try { (document.getElementById?.('opp-thought-slot') || document.getElementById?.('ag-cs-settings-sec') || document.getElementById?.('ag-prism-settings-sec'))?.__prismThoughtUiHandle?.reloadConfig?.(); } catch {} })()`;
-    const tasks = [];
-    const sessions = rpc.sessionRegistry?.sessions;
-    if (sessions && typeof sessions.values === 'function') {
-      for (const other of sessions.values()) {
-        if (!other || other === entry) continue;
-        const target = resolveTrustedBroadcastContextId(other);
-        if (target.ok) tasks.push(sendFireAndForgetEval(other.session, peerExpr, target.contextId, 2000));
-      }
-    }
-    if (tasks.length > 0) await Promise.allSettled(tasks);
-  }
 }
 
 const STATIC_BINDING_TABLE = Object.freeze({
-  [REPO_BINDING]: handleRepoBinding, [METRICS_BINDING]: handleMetricsBinding, [THOUGHT_BINDING]: handleThoughtBinding,
+  [REPO_BINDING]: handleRepoBinding, [METRICS_BINDING]: handleMetricsBinding,
   [USAGE_BINDING]: handleUsageBinding, [INLINE_DIFF_BINDING]: handleInlineDiffBinding, [OMNI_BINDING]: handleOmniBinding,
   [SIDEBAR_BINDING]: handleSidebarBinding, [PARTITIONS_BINDING]: dispatchProjectPartitionsBinding,
   [PRISM_PLUS_BINDING]: handlePrismPlusBinding,

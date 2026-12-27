@@ -364,6 +364,7 @@
   let prefs = loadPrefs();
   let assetManifest = { sprites: {}, webm: {}, sounds: {} };
   const blobCache = new Map();
+  const MAX_BLOB_CACHE = 24;
   const pendingBlobs = new Map();
   const audioBufferCache = new Map();
   let assetsReady = false;
@@ -455,6 +456,13 @@
   let alignQueued = false;
   let periodicTimer = null;
   let quotaPollTimer = null;
+  let workspaceReady = false;
+  let lastReadyCheckAt = 0;
+  let lastComposerTarget = null;
+  let lastComposerTargetAt = 0;
+  const COMPOSER_TARGET_CACHE_MS = 400;
+  const WORKSPACE_READY_RECHECK_MS = 2000;
+  const pendingTimers = new Set();
   const cleanups = [];
 
   function isZh() {
@@ -659,10 +667,37 @@
     return `${LOOPBACK_API}/api/suite/pet-assets`;
   }
 
-  // ---- 素材清单扫描 + fetch->Blob URL 预加载缓存（复刻 dsh-pet 零闪烁双缓冲秘诀） ----
+  // ---- 素材清单扫描 + fetch->Blob URL 预加载缓存（复刻 dsh-pet 零闪烁双缓冲秘诀 + LRU 上限防泄漏） ----
+  function getProtectedBlobUrls() {
+    const protectedUrls = new Set();
+    for (const slot of slotEls) {
+      if (slot?.video?.src) protectedUrls.add(slot.video.src);
+      if (slot?.video?.currentSrc) protectedUrls.add(slot.video.currentSrc);
+      if (slot?.img?.src) protectedUrls.add(slot.img.src);
+      if (slot?.img?.currentSrc) protectedUrls.add(slot.img.currentSrc);
+    }
+    return protectedUrls;
+  }
+
+  function evictBlobCacheIfNeeded(keepKey = null) {
+    if (blobCache.size <= MAX_BLOB_CACHE) return;
+    const protectedUrls = getProtectedBlobUrls();
+    for (const [k, url] of blobCache) {
+      if (blobCache.size <= MAX_BLOB_CACHE) break;
+      if (k === keepKey || protectedUrls.has(url)) continue;
+      blobCache.delete(k);
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+  }
+
   async function fetchAssetBlobUrl(relOrUrl) {
     if (!relOrUrl) return '';
-    if (blobCache.has(relOrUrl)) return blobCache.get(relOrUrl);
+    if (blobCache.has(relOrUrl)) {
+      const hitUrl = blobCache.get(relOrUrl);
+      blobCache.delete(relOrUrl);
+      blobCache.set(relOrUrl, hitUrl);
+      return hitUrl;
+    }
     if (pendingBlobs.has(relOrUrl)) return pendingBlobs.get(relOrUrl);
     const fullUrl = relOrUrl.startsWith('http') || relOrUrl.startsWith('blob:') || relOrUrl.startsWith('data:')
       ? relOrUrl
@@ -676,6 +711,7 @@
         if (disposed) return '';
         const url = URL.createObjectURL(blob);
         blobCache.set(relOrUrl, url);
+        evictBlobCacheIfNeeded(relOrUrl);
         return url;
       })
       .catch(() => '')
@@ -770,11 +806,21 @@
       bonk: () => playSynthTone(460, 150, 0.14, 'triangle', 0.28),
       palm: () => {
         playSynthTone(180, 55, 0.34, 'sawtooth', 0.35);
-        setTimeout(() => playSynthTone(120, 42, 0.28, 'sine', 0.4), 70);
+        const tid = setTimeout(() => {
+          pendingTimers.delete(tid);
+          if (disposed) return;
+          playSynthTone(120, 42, 0.28, 'sine', 0.4);
+        }, 70);
+        pendingTimers.add(tid);
       },
       alert: () => {
         playSynthTone(660, 880, 0.12, 'sine', 0.22);
-        setTimeout(() => playSynthTone(880, 1046, 0.14, 'sine', 0.2), 110);
+        const tid = setTimeout(() => {
+          pendingTimers.delete(tid);
+          if (disposed) return;
+          playSynthTone(880, 1046, 0.14, 'sine', 0.2);
+        }, 110);
+        pendingTimers.add(tid);
       },
       land: () => playSynthTone(220, 120, 0.08, 'sine', 0.18),
     };
@@ -1530,8 +1576,8 @@
       /* 全能互动、随机动作池与设置浮层菜单（z-index: 9940，侧向避让绝不盖住猫娘） */
       #agy-gemini-pet-menu {
         position: fixed;
-        width: 316px;
-        max-width: calc(100vw - 24px);
+        width: 260px;
+        max-width: min(260px, calc(100vw - 24px));
         max-height: min(520px, calc(100vh - 28px));
         display: none;
         flex-direction: column;
@@ -1930,11 +1976,14 @@
       nextSlot.wrap.classList.add('is-front');
       if (prevSlot && prevSlot !== nextSlot) {
         prevSlot.wrap.classList.remove('is-front');
-        setTimeout(() => {
+        const swapTimer = setTimeout(() => {
+          pendingTimers.delete(swapTimer);
+          if (disposed) return;
           if (prevSlot && !prevSlot.wrap.classList.contains('is-front')) {
             try { prevSlot.video.pause(); } catch {}
           }
         }, 210);
+        pendingTimers.add(swapTimer);
       }
       activeSlot = nextIdx;
     };
@@ -1950,8 +1999,15 @@
         nextSlot.video.load();
       }
       const tryPlay = () => {
+        if (disposed || mediaKey !== shownMediaKey) return;
+        if (nextSlot.video.src !== blobUrl) return;
         syncVideoAspect(nextSlot.video);
-        nextSlot.video.play().then(commitSwap).catch(commitSwap);
+        const playRes = nextSlot.video.play?.();
+        if (playRes && typeof playRes.then === 'function') {
+          playRes.then(commitSwap, commitSwap);
+        } else {
+          commitSwap();
+        }
       };
       if (nextSlot.video.readyState >= 2) tryPlay();
       else nextSlot.video.addEventListener('canplay', tryPlay, { once: true });
@@ -1960,7 +2016,10 @@
       nextSlot.video.classList.remove('is-active');
       nextSlot.img.classList.add('is-active');
       if (nextSlot.img.src !== blobUrl) {
-        nextSlot.img.onload = commitSwap;
+        nextSlot.img.onload = () => {
+          if (disposed || mediaKey !== shownMediaKey) return;
+          commitSwap();
+        };
         nextSlot.img.src = blobUrl;
         if (nextSlot.img.complete) commitSwap();
       } else {
@@ -2332,7 +2391,16 @@
   }
 
   // ---- 停靠定位（始终自动贴合聊天输入框顶边：粘贴图片/多行输入变高/侧栏伸缩时零延迟跟随对齐） ----
-  function findComposerTarget() {
+  function findComposerTarget(force = false) {
+    const now = Date.now();
+    if (
+      !force &&
+      lastComposerTargetAt > 0 &&
+      now - lastComposerTargetAt < COMPOSER_TARGET_CACHE_MS &&
+      (!lastComposerTarget || (lastComposerTarget.boxEl && lastComposerTarget.boxEl.isConnected))
+    ) {
+      return lastComposerTarget;
+    }
     const selectors = [
       '[data-testid="agent-input-box"]',
       '#antigravity\\.agentSidePanelInputBox',
@@ -2342,6 +2410,7 @@
       '.chat-input-box',
       'textarea',
     ];
+    let found = null;
     for (const sel of selectors) {
       const nodes = document.querySelectorAll(sel);
       for (const el of nodes) {
@@ -2362,23 +2431,28 @@
             const right = validCard ? cr.right : br.right;
             const bottom = validCard ? cr.bottom : br.bottom;
             const hostEl = boxEl.closest?.('[data-testid="conversation-view"]') || boxEl.parentElement || null;
-            return {
+            found = {
               boxEl,
               cardEl,
               hostEl,
               rect: { left, top, right, bottom, width: right - left, height: bottom - top },
             };
+          } else {
+            found = {
+              boxEl: el,
+              cardEl: null,
+              hostEl: el.parentElement || null,
+              rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
+            };
           }
-          return {
-            boxEl: el,
-            cardEl: null,
-            hostEl: el.parentElement || null,
-            rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
-          };
+          break;
         }
       }
+      if (found) break;
     }
-    return null;
+    lastComposerTarget = found;
+    lastComposerTargetAt = now;
+    return found;
   }
 
   function findComposerRect() {
@@ -2428,6 +2502,7 @@
     queueMicrotask(() => {
       alignQueued = false;
       if (disposed) return;
+      lastComposerTargetAt = 0;
       syncPositionForResize();
     });
   }
@@ -2459,15 +2534,15 @@
   function clampCoords(nx, ny) {
     const sz = prefs.sizePx;
     const pad = 6;
-    // 宽画幅 16:9 实测 95%+ 实体道具最大右溢出 <= 0.58*sz（work_tool 仅 0.25*sz）：
-    // 视口右沿保留 0.58*sz 防裁切安全区，贴边满宽模式下亦不截断工具/画笔/气球等道具
+    // 宽画幅 16:9 实测左右均需留出安全区防裁切
+    const leftMin = hasLoadedWebms() ? Math.round(sz * 0.45) : pad;
     const rightAllow = hasLoadedWebms()
       ? -Math.round(sz * 0.58)
       : (prefs.showBubbles === false ? Math.round(sz * 0.12) : -8);
-    const maxX = Math.max(pad, window.innerWidth - sz + rightAllow);
+    const maxX = Math.max(leftMin, window.innerWidth - sz + rightAllow);
     const maxY = Math.max(pad, window.innerHeight - sz - pad);
     return {
-      x: Math.max(pad, Math.min(maxX, nx)),
+      x: Math.max(leftMin, Math.min(maxX, nx)),
       y: Math.max(pad, Math.min(maxY, ny)),
     };
   }
@@ -2489,6 +2564,7 @@
   }
 
   function dockToComposer(announce = false, options = {}) {
+    lastComposerTargetAt = 0;
     const persist = options.persist !== false;
     const resetOffset = options.resetOffset !== false;
     if (persist) {
@@ -2543,15 +2619,26 @@
     return true;
   }
 
-  function syncPageReadyVisibility() {
+  function syncPageReadyVisibility(force = false) {
     if (!rootEl) return false;
+    if (!force && workspaceReady) {
+      if (prefs.positionMode !== 'composer') return true;
+      if (
+        Date.now() - lastReadyCheckAt < WORKSPACE_READY_RECHECK_MS &&
+        (!lastComposerTarget?.boxEl || lastComposerTarget.boxEl.isConnected)
+      ) {
+        return true;
+      }
+    }
     const ready = isFormalWorkspaceReady();
+    workspaceReady = ready;
+    lastReadyCheckAt = Date.now();
     rootEl.classList.toggle('agp-awaiting-page', !ready);
     return ready;
   }
 
-  function syncPositionForResize() {
-    syncPageReadyVisibility();
+  function syncPositionForResize(force = false) {
+    syncPageReadyVisibility(force);
     if (isDragging || isFalling) return;
     if (prefs.positionMode === 'composer') {
       ensureComposerObserver();
@@ -2980,7 +3067,7 @@
   function positionMenu() {
     if (!menuEl || !rootEl) return;
     const r = rootEl.getBoundingClientRect();
-    const mw = 316;
+    const mw = Math.min(260, Math.max(180, window.innerWidth - 24));
     const mh = Math.min(500, window.innerHeight - 28);
     // 优先放在宠物左侧，避免盖住右侧边缘或猫娘本体
     let left = r.left - mw - 12;
@@ -3004,6 +3091,9 @@
   function renderStudioTabInto(body, tabName, rerender) {
     if (!body) return;
     const totalReady = getAvailableActionIds('all', false).length;
+    const totalWebmCount = Object.keys(assetManifest.webm || {}).length;
+    const randomEligibleCount = RANDOM_ACTION_IDS.filter((id) => !assetsReady || hasActionWebm(id)).length;
+    const totalCatalog = Object.keys(ACTIONS).length - 2;
 
     const buildCatChips = () => {
       return ACTION_CATEGORIES.map((cat) => {
@@ -3034,11 +3124,11 @@
 
       body.innerHTML = `
         <div class="agp-switch-row">
-          <span>🎲 ${escHtml(t(`启用随机自主动作（当前随机池 ${enabledCount} 个）`, `Random idle actions (${enabledCount} in pool)`))}</span>
+          <span>🎲 ${escHtml(t(`启用随机自主动作（当前随机池 ${enabledCount} / 可随机 ${randomEligibleCount}，WebM 共 ${totalWebmCount} 个）`, `Random idle actions (${enabledCount} / ${randomEligibleCount} eligible, ${totalWebmCount} WebM total)`))}</span>
           <input type="checkbox" data-agp-opt="random" ${prefs.randomEnabled ? 'checked' : ''} />
         </div>
         <div class="agp-switch-row">
-          <span>✨ ${escHtml(t(`随机播放全部已有动作（共 ${totalReady} 个真 720p 动画，新增自动纳入）`, `Randomly play ALL available (${totalReady} HD clips)`))}</span>
+          <span>✨ ${escHtml(t(`随机播放全部已有动作（${totalReady} 个非核心动作 / ${totalWebmCount} 个 WebM，新增自动纳入）`, `Randomly play ALL available (${totalReady} clips / ${totalWebmCount} WebM total)`))}</span>
           <input type="checkbox" data-agp-opt="randomAll" ${isAllMode ? 'checked' : ''} />
         </div>
         <div class="agp-switch-row">
@@ -3132,7 +3222,7 @@
         </div>`).join('');
 
       body.innerHTML = `
-        <div class="agp-m-section-label">${escHtml(t(`🎬 全量新拍 720p 真动画点播（已就绪 ${totalReady} / 104 个）`, `🎬 Live 720p Animations (${totalReady} ready)`))}</div>
+        <div class="agp-m-section-label">${escHtml(t(`🎬 全量新拍 720p 真动画点播（可点播 ${totalReady} / ${totalCatalog} · WebM 共 ${totalWebmCount} 个）`, `🎬 Live 720p Animations (${totalReady}/${totalCatalog} ready · ${totalWebmCount} WebM)`))}</div>
         <div class="agp-m-chip-bar">${buildCatChips()}</div>
         <div class="agp-btn-grid" style="max-height:220px;overflow:auto;">${gridBtns}</div>
 
@@ -3415,17 +3505,35 @@
       '#agy-notifier-backdrop.open',
       '#agy-network-doctor-backdrop.open',
       '#agy-reverse-proxy-backdrop.open',
+      '#opp-settings-backdrop:not([hidden])',
+      '#opp-bookmarks-drawer.opp-bm-open',
     ];
     for (const sel of highSelectors) {
       const el = document.querySelector(sel);
       if (el && el.offsetParent !== null) return true;
     }
+    const PERSISTENT_NON_MODAL_IDS = new Set([
+      'opp-neko-pet-root',
+      'opp-bookmarks-fab',
+      'opp-bookmarks-root',
+      'opp-hakimi-stage',
+      'opp-capsule-strip',
+      'hagemi-pet-host',
+      'ag-prism-overlay-portal',
+    ]);
     const all = document.querySelectorAll('body > div, body > section, body > aside');
     for (const el of all) {
       if (el === rootEl || el === menuEl || el === fxCanvas || el === particlesLayerEl) continue;
+      if (PERSISTENT_NON_MODAL_IDS.has(el.id)) continue;
       if (el.getAttribute('role') === 'status') continue;
       const cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || cs.pointerEvents === 'none') continue;
+      const isModalLike =
+        el.getAttribute('aria-modal') === 'true' ||
+        el.getAttribute('role') === 'dialog' ||
+        el.getAttribute('role') === 'alertdialog' ||
+        el.classList.contains('open');
+      if (!isModalLike) continue;
       const z = parseInt(cs.zIndex, 10);
       if (Number.isFinite(z) && z >= 9950) return true;
     }
@@ -3433,32 +3541,50 @@
   }
 
   // ---- Antigravity 实时场景感知（深度思考 / 拿一堆工具 / 搜索查资料 / 编辑代码 / 流式打字 / 等待审批 / 完成庆祝） ----
-  function detectLiveWorkState() {
+  let lastLiveStateAt = 0;
+  let lastLiveStateVal = 'idle';
+  function isElLikelyVisible(el) {
+    return Boolean(
+      el &&
+      el.isConnected !== false &&
+      !el.hidden &&
+      el.getAttribute?.('aria-hidden') !== 'true' &&
+      el.style?.display !== 'none' &&
+      el.style?.visibility !== 'hidden' &&
+      !el.closest?.('[hidden],[aria-hidden="true"]')
+    );
+  }
+  function detectLiveWorkState(force = false) {
     if (disposed || !prefs.autoReact) return 'idle';
     const now = Date.now();
+    if (!force && now - lastLiveStateAt < 900) return lastLiveStateVal;
+    lastLiveStateAt = now;
+    const ret = (v) => { lastLiveStateVal = v; return v; };
 
     // 1. 最高优先级：等待人工审批 / 允许执行按钮
     const directApprove = document.querySelector(
       'button[data-testid*="approve" i], button[data-testid*="accept" i], button[data-testid*="allow" i], button[aria-label*="Accept" i], button[aria-label*="Allow" i], button[aria-label*="Approve" i]'
     );
-    if (directApprove && directApprove.offsetParent !== null) return 'wait';
+    if (isElLikelyVisible(directApprove)) return ret('wait');
 
     const agentResps = document.querySelectorAll('[data-testid="agent-response"]');
     const lastResp = agentResps.length ? agentResps[agentResps.length - 1] : null;
     if (lastResp) {
       const respBtns = lastResp.querySelectorAll('button');
-      for (const b of respBtns) {
-        if (b.offsetParent === null) continue;
+      const startIdx = Math.max(0, respBtns.length - 12);
+      for (let i = startIdx; i < respBtns.length; i += 1) {
+        const b = respBtns[i];
+        if (!isElLikelyVisible(b)) continue;
         const bt = `${b.textContent || ''} ${b.getAttribute('aria-label') || ''}`.trim();
         if (/^(允许|批准|同意|接受|继续执行|运行命令|Allow|Accept|Approve|Run command|Proceed)\b/i.test(bt)) {
-          return 'wait';
+          return ret('wait');
         }
       }
     }
 
     // 2. 第三方中转流式事件（最近 4 秒活跃）
     if (relayStreamState !== 'idle' && now - relayStreamAt < 4500) {
-      return relayStreamState;
+      return ret(relayStreamState);
     }
 
     // 3. 官方 Antigravity 是否处于活跃运行中（精准识别 input-cancel-button 与 agent-response sr-only 状态）
@@ -3467,14 +3593,14 @@
     );
     const srStatus = (lastResp?.querySelector('h6.sr-only')?.textContent || '').trim();
     const isRunning =
-      (!!cancelBtn && cancelBtn.offsetParent !== null) ||
+      isElLikelyVisible(cancelBtn) ||
       !!window.__AGY_MODEL_SWITCHER?.getState?.()?.isSendingCustomChat ||
       /(运行中|running|working)/i.test(srStatus);
 
     if (!isRunning) {
       lastPlannerTextLen = 0;
       lastPlannerGrowAt = 0;
-      return 'idle';
+      return ret('idle');
     }
 
     // 4. 在活跃运行中进一步区分具体场景（流式敲字 / 检索搜索 / 读写代码 / 命令与综合工具 / 深度思考）
@@ -3487,27 +3613,37 @@
       }
       lastPlannerTextLen = pLen;
       if (pLen > 0 && now - lastPlannerGrowAt < 1800) {
-        return 'writing';
+        return ret('writing');
       }
 
-      // 读取最新一轮活动尾段（精准捕获当前正在执行的工具卡片，即使本轮之前已输出过阶段性文字）
-      const activeText = (lastResp.textContent || '').trim().slice(-240);
+      // 仅读取末尾子节点文本，避免长对话拼接数百 KB 全量 textContent
+      const respKids = lastResp.children || [];
+      let tailText = '';
+      if (respKids.length > 0) {
+        const fromIdx = Math.max(0, respKids.length - 3);
+        for (let i = fromIdx; i < respKids.length; i += 1) {
+          tailText += ' ' + (respKids[i]?.textContent || '');
+        }
+      } else {
+        tailText = lastResp.textContent || '';
+      }
+      const activeText = tailText.trim().slice(-240);
       const hasToolIndicator =
         /(运行中|Running|Executing|Command|Terminal|PowerShell|Shell|Checking|Verifying|Building|Testing|Installing|Downloading|Syncing|Cloning|执行|命令|终端|验证|构建|安装|测试|下载|检查|热重载|run_command)/i.test(activeText) ||
         !!lastResp.querySelector('[data-testid="changed-files-card"], [data-testid="step-plan-chip"]');
 
       if (/(Searching|Search|Web|Browsing|Grep|Finding|Reading|Inspecting|Listing|Locate|read_file|搜索|检索|查询|查找|浏览|读取|查看)/i.test(activeText)) {
-        return 'tool_search';
+        return ret('tool_search');
       }
       if (/(Editing|Writing|Creating|Updating|Patching|Modifying|Refactoring|Diff|edit_file|write_file|编辑|修改|写入|创建文件|更新文件|重构|补丁)/i.test(activeText)) {
-        return 'tool_code';
+        return ret('tool_code');
       }
       if (hasToolIndicator) {
-        return 'tool';
+        return ret('tool');
       }
     }
 
-    return 'think';
+    return ret('think');
   }
 
   function syncLiveWorkState() {
@@ -3618,13 +3754,15 @@
     // 轻量节流 DOM 监听（感知浅/深主题切换、输入框位置变化与实时思考/工具/输出/审批阶段）
     let mutTimer = null;
     observer = new MutationObserver((mutations) => {
-      if (disposed) return;
+      if (disposed || document.hidden) return;
       const onlySelf = mutations.every((m) => {
         const tNode = m.target;
+        const elNode = tNode?.closest ? tNode : tNode?.parentElement;
         return (
           (rootEl && rootEl.contains(tNode)) ||
           (menuEl && menuEl.contains(tNode)) ||
-          (particlesLayerEl && particlesLayerEl.contains(tNode))
+          (particlesLayerEl && particlesLayerEl.contains(tNode)) ||
+          Boolean(elNode?.closest?.('#opp-topbar-group, #opp-hakimi-stage, #opp-neko-pet-root, #opp-capsule-strip, .ag-cs-ripple-host, #hagemi-pet-host, [data-opp-owned="1"], [id^="opp-capsule-pop-"], #opp-bookmarks-fab, #opp-settings-backdrop, .opp-neko-particle, [data-testid="model-selector-panel"], .ces-ag-section'))
         );
       });
       if (onlySelf) return;
@@ -3638,13 +3776,13 @@
       if (mutTimer) return;
       mutTimer = setTimeout(() => {
         mutTimer = null;
-        if (disposed) return;
+        if (disposed || document.hidden) return;
         rootEl?.classList.toggle('is-dark', isDarkTheme());
         if (prefs.positionMode === 'composer' && !isDragging && !isFalling && roamMode !== 'walk') {
           syncPositionForResize();
         }
         syncLiveWorkState();
-      }, 220);
+      }, 500);
     });
     if (document.body) {
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-theme', 'data-claude-theme'] });
@@ -3833,6 +3971,7 @@
       }
       if (!thrown) {
         // 轻拖放哪停哪；若停在输入框顶边附近则保持 composer 自动高度跟随并记住相对水平位置
+        lastComposerTargetAt = 0;
         const cr = findComposerRect();
         const dockY = cr ? cr.top - prefs.sizePx * FEET_RATIO + 4 : -9999;
         const onComposerRim =
@@ -3908,21 +4047,30 @@
     cleanups.push(() => document.removeEventListener('keydown', onKeyDown, false));
 
     const onResize = () => {
+      lastComposerTargetAt = 0;
       resizeFxCanvas();
-      syncPositionForResize();
+      syncPositionForResize(true);
       if (menuOpen) positionMenu();
     };
     window.addEventListener('resize', onResize);
     cleanups.push(() => window.removeEventListener('resize', onResize));
 
-    // 输入/粘贴图片/拖拽附件/图片加载完成/布局过渡时立即对齐聊天框顶边
-    const onComposerLayoutSignal = () => {
+    // 输入/粘贴图片/拖拽附件/布局过渡时防抖对齐聊天框顶边，避免每次无关 CSS 过渡反复建定时器
+    let layoutAlignTimer = null;
+    const onComposerLayoutSignal = (e) => {
       if (disposed || prefs.positionMode !== 'composer') return;
-      scheduleComposerAlign();
-      setTimeout(() => {
+      if (e?.type === 'transitionend') {
+        const prop = String(e.propertyName || '');
+        if (prop && !/^(?:width|height|left|right|top|bottom|transform|flex-basis|max-width|min-width)$/.test(prop)) return;
+        if (rootEl && e.target && rootEl.contains(e.target)) return;
+      }
+      if (layoutAlignTimer) clearTimeout(layoutAlignTimer);
+      layoutAlignTimer = setTimeout(() => {
+        layoutAlignTimer = null;
         if (!disposed && prefs.positionMode === 'composer') scheduleComposerAlign();
       }, 120);
     };
+    cleanups.push(() => { if (layoutAlignTimer) { clearTimeout(layoutAlignTimer); layoutAlignTimer = null; } });
     for (const evtName of ['input', 'paste', 'drop', 'transitionend']) {
       document.addEventListener(evtName, onComposerLayoutSignal, true);
       cleanups.push(() => document.removeEventListener(evtName, onComposerLayoutSignal, true));
@@ -3961,7 +4109,7 @@
 
     // 后台低频定时器（持续保障输入框对齐 + 眨眼 + 用户自定义随机动作池调度 + 待办到期检测）
     periodicTimer = setInterval(() => {
-      if (disposed) return;
+      if (disposed || document.hidden) return;
       const now = Date.now();
       if (prefs.positionMode === 'composer' && !isDragging && !isFalling) {
         syncPositionForResize();
@@ -3971,8 +4119,10 @@
         overrideAction = null;
         syncVisualMedia();
       }
-      // 静帧自然眨眼刷新
-      const pageReady = syncPageReadyVisibility();
+      // free 模式下且已就绪时跳过重量级 workspace/composer 布局检测
+      const pageReady = (prefs.positionMode !== 'composer' && workspaceReady)
+        ? true
+        : syncPageReadyVisibility();
       if (!sleeping && !overrideAction && workState === 'idle' && roamMode === 'idle' && !isDragging) {
         syncVisualMedia();
       }
@@ -3996,6 +4146,10 @@
       checkTodosDue();
     }, 360);
     cleanups.push(() => clearInterval(periodicTimer));
+    cleanups.push(() => {
+      for (const tid of pendingTimers) clearTimeout(tid);
+      pendingTimers.clear();
+    });
 
     // 低频额度感知（每 5 分钟静默同步一次，仅在跌入低额度档位时自动提醒）
     quotaPollTimer = setInterval(() => {
@@ -4084,6 +4238,20 @@
     while (cleanups.length) {
       try { cleanups.pop()?.(); } catch {}
     }
+    for (const tid of pendingTimers) clearTimeout(tid);
+    pendingTimers.clear();
+    for (const slot of slotEls) {
+      if (slot?.video) {
+        try { slot.video.pause?.(); } catch {}
+        try { slot.video.removeAttribute?.('src'); } catch {}
+        try { slot.video.load?.(); } catch {}
+      }
+      if (slot?.img) {
+        try { slot.img.onload = null; } catch {}
+        try { slot.img.removeAttribute?.('src'); } catch {}
+      }
+    }
+    slotEls = [];
     for (const url of blobCache.values()) {
       try { URL.revokeObjectURL(url); } catch {}
     }

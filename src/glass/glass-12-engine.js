@@ -1078,6 +1078,7 @@
 
     return {
       isLight,
+      wcoIsAuto,
       layoutMode: cfg.layoutMode,
       sidebarListStyle: cfg.sidebarListStyle,
       assistantBlurActive: Boolean(assistantBlurPx > 0 && assistantRes.alpha < 0.98 && assistantBackdropCss !== 'none'),
@@ -1135,7 +1136,7 @@
         ? 'radial-gradient(68% 54% at 12% 16%, rgba(56, 189, 248, 0.24), transparent 70%), radial-gradient(60% 56% at 88% 84%, rgba(20, 184, 166, 0.18), transparent 72%), radial-gradient(52% 48% at 52% 38%, rgba(37, 99, 235, 0.14), transparent 74%), linear-gradient(155deg, #f4f8ff 0%, #e7effb 52%, #edf5ff 100%)'
         : 'radial-gradient(68% 54% at 12% 16%, rgba(56, 189, 248, 0.22), transparent 70%), radial-gradient(58% 54% at 88% 84%, rgba(45, 212, 191, 0.16), transparent 72%), radial-gradient(50% 44% at 50% 42%, rgba(59, 130, 246, 0.14), transparent 74%), linear-gradient(155deg, #070b12 0%, #0b1322 50%, #09101c 100%)'} !important;\n}`,
       `#${STAGE_ID} * { pointer-events: none !important; }`,
-      `${G12}:has([data-has-browser-hole="true"]) #${STAGE_ID},\nhtml[data-has-browser-hole="true"] #${STAGE_ID} { display: none !important; }`,
+      `${G12}[data-opp-has-hole="1"] #${STAGE_ID},\nhtml[data-has-browser-hole="true"] #${STAGE_ID} { display: none !important; }`,
       `html[data-has-browser-hole="true"],\nhtml[data-has-browser-hole="true"] body,\nbody[data-has-browser-hole="true"],\n${G12} [data-has-browser-hole="true"]${SIBLING_EXCLUDE} {\n  background-color: transparent !important;\n  background-image: none !important;\n}`
     );
 
@@ -1163,10 +1164,15 @@
     // 2. Topbar & WCO (preserving -webkit-app-region: no-drag !important on #opp-topbar-group / #opp-launcher-btn / #opp-weather-btn)
     out.push(
       `${G12} [data-testid="title-menu-bar"]${NOT_HOLE},\n${G12} .monaco-workbench .part.titlebar${NOT_HOLE} {\n  position: relative !important;\n  isolation: isolate;\n  overflow: visible !important;\n  background: transparent !important;\n  background-color: transparent !important;\n  background-image: none !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n  border-radius: var(--prism-r-topbar-pill) !important;\n  border-style: solid !important;\n  border-color: var(--prism-border-topbar) !important;\n  border-width: var(--prism-bw-topbar-top) var(--prism-bw-topbar-right) var(--prism-bw-topbar-bottom) var(--prism-bw-topbar-left) !important;\n  box-shadow: var(--prism-box-shadow-topbar) !important;\n  -webkit-app-region: drag;\n}`,
-      `${G12} [data-testid="title-menu-bar"]${NOT_HOLE}::before,\n${G12} .monaco-workbench .part.titlebar${NOT_HOLE}::before {\n  content: "" !important;\n  position: absolute !important;\n  inset: 0 !important;\n  z-index: -1 !important;\n  border-radius: inherit !important;\n  pointer-events: none !important;\n  background-color: var(--prism-surface-topbar) !important;\n  background-image: var(--prism-sheen-topbar) !important;\n  backdrop-filter: var(--prism-topbar-backdrop) !important;\n  -webkit-backdrop-filter: var(--prism-topbar-backdrop) !important;\n  box-shadow: inset 0 1px 0 var(--prism-specular-topbar) !important;\n}`,
+      `${G12}[data-opp-g12-tb="1"] [data-testid="pane-titlebar-toolbar"]${NOT_HOLE} {\n  position: relative !important;\n  isolation: isolate;\n  overflow: visible !important;\n  background: transparent !important;\n  background-color: transparent !important;\n  background-image: none !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n  border: 0 !important;\n  box-shadow: none !important;\n}`,
+      `${G12} [data-testid="title-menu-bar"]${NOT_HOLE}::before,\n${G12} .monaco-workbench .part.titlebar${NOT_HOLE}::before,\n${G12}[data-opp-g12-tb="1"] [data-testid="pane-titlebar-toolbar"]${NOT_HOLE}::before {\n  content: "" !important;\n  position: absolute !important;\n  inset: 0 !important;\n  z-index: -1 !important;\n  border-radius: inherit !important;\n  pointer-events: none !important;\n  background-color: var(--prism-surface-topbar) !important;\n  background-image: var(--prism-sheen-topbar) !important;\n  backdrop-filter: var(--prism-topbar-backdrop) !important;\n  -webkit-backdrop-filter: var(--prism-topbar-backdrop) !important;\n  box-shadow: inset 0 1px 0 var(--prism-specular-topbar) !important;\n}`,
+      `${G12}[data-opp-g12-tb="1"] [data-testid="pane-titlebar-toolbar"]${NOT_HOLE}::before {\n  border-radius: var(--prism-r-topbar-pill) !important;\n  border-style: solid !important;\n  border-color: var(--prism-border-topbar) !important;\n  border-width: var(--prism-bw-topbar-top) var(--prism-bw-topbar-right) var(--prism-bw-topbar-bottom) var(--prism-bw-topbar-left) !important;\n  box-shadow: var(--prism-box-shadow-topbar) !important;\n}`,
+      `${G12}[data-opp-g12-tb="1"][data-opp-g12-wco="1"] [data-testid="pane-titlebar-toolbar"]:has([data-testid="toggle-aux-sidebar"]):not([data-opp-g12-no-wco-pad="1"])${NOT_HOLE}::before {\n  right: 98px !important;\n}`,
       `${G12} #opp-topbar-group, ${G12} #opp-topbar-group *, ${G12} #opp-launcher-btn, ${G12} #opp-launcher-btn *, ${G12} #opp-weather-btn, ${G12} #opp-weather-btn *,\n${G12} [data-testid="title-menu-bar"] :is(button, a, input, [role="button"], [role="menuitem"], [role="tab"], [data-testid="title-menu-bar-item"]),\n${G12} [data-testid="pane-titlebar-toolbar"] :is(button, a, [role="button"]),\n${G12} [data-testid="custom-window-controls"] :is(button, [role="button"]) {\n  -webkit-app-region: no-drag !important;\n  app-region: no-drag !important;\n}`,
       `${G12} :is(.window-controls-container, [data-testid="window-controls"], .monaco-workbench .part.titlebar > .titlebar-container > .titlebar-right .window-controls-container)${NOT_HOLE} {\n  position: relative !important;\n  isolation: isolate;\n  background-color: var(--prism-surface-wco) !important;\n  background-image: var(--prism-sheen-wco) !important;\n  backdrop-filter: var(--prism-wco-backdrop) !important;\n  -webkit-backdrop-filter: var(--prism-wco-backdrop) !important;\n  border-radius: var(--prism-r-wco) !important;\n  border-style: solid !important;\n  border-color: var(--prism-border-wco) !important;\n  border-width: var(--prism-bw-wco-top) var(--prism-bw-wco-right) var(--prism-bw-wco-bottom) var(--prism-bw-wco-left) !important;\n  box-shadow: var(--prism-box-shadow-wco) !important;\n  -webkit-app-region: no-drag;\n}`,
-      `${G12} [data-testid="custom-window-controls"]${NOT_HOLE} {\n  background-color: var(--prism-surface-wco) !important;\n  background-image: var(--prism-sheen-wco) !important;\n  backdrop-filter: var(--prism-wco-backdrop) !important;\n  -webkit-backdrop-filter: var(--prism-wco-backdrop) !important;\n  border-bottom-left-radius: var(--prism-r-wco) !important;\n  border-left: var(--prism-bw-wco-left, 1px) solid var(--prism-border-wco) !important;\n  border-bottom: var(--prism-bw-wco-bottom, 1px) solid var(--prism-border-wco) !important;\n  box-shadow: var(--prism-box-shadow-wco) !important;\n  -webkit-app-region: no-drag;\n}`
+      tok.wcoIsAuto
+        ? `${G12} [data-testid="custom-window-controls"]${NOT_HOLE} {\n  background: transparent !important;\n  background-color: transparent !important;\n  background-image: none !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n  border: 0 !important;\n  border-radius: 0 !important;\n  box-shadow: none !important;\n  -webkit-app-region: no-drag;\n}`
+        : `${G12} [data-testid="custom-window-controls"]${NOT_HOLE} {\n  background-color: var(--prism-surface-wco) !important;\n  background-image: var(--prism-sheen-wco) !important;\n  backdrop-filter: var(--prism-wco-backdrop) !important;\n  -webkit-backdrop-filter: var(--prism-wco-backdrop) !important;\n  border-radius: var(--prism-r-wco) !important;\n  border-style: solid !important;\n  border-color: var(--prism-border-wco) !important;\n  border-width: var(--prism-bw-wco-top) var(--prism-bw-wco-right) var(--prism-bw-wco-bottom) var(--prism-bw-wco-left) !important;\n  box-shadow: var(--prism-box-shadow-wco) !important;\n  -webkit-app-region: no-drag;\n}`
     );
 
     // 3. Left Sidebar ::before Carrier + Sticky Headers + Project Cards + 4 List Styles
@@ -1397,6 +1403,41 @@
       } catch {}
     };
 
+    const setRootFlag = (rootEl, name, on) => {
+      if (!rootEl) return;
+      if (on) {
+        if (rootEl.getAttribute?.(name) !== '1') rootEl.setAttribute?.(name, '1');
+      } else if (rootEl.hasAttribute?.(name)) {
+        rootEl.removeAttribute?.(name);
+      }
+    };
+    const syncRootLayoutFlags = () => {
+      const rootEl = doc && doc.documentElement;
+      if (!rootEl || !doc?.querySelector) return;
+      setRootFlag(rootEl, 'data-opp-g12-tb', !doc.querySelector('[data-testid="title-menu-bar"]'));
+      const hasWco = Boolean(doc.querySelector('[data-testid="custom-window-controls"]'));
+      setRootFlag(rootEl, 'data-opp-g12-wco', hasWco);
+      setRootFlag(rootEl, 'data-opp-has-hole', Boolean(doc.querySelector('[data-has-browser-hole="true"]')));
+      if (hasWco && typeof doc.querySelectorAll === 'function') {
+        const curWin = (doc && doc.defaultView) || win || G;
+        const winW = Number(curWin?.innerWidth) || 0;
+        const tbs = doc.querySelectorAll('[data-testid="pane-titlebar-toolbar"]');
+        for (let i = 0; i < tbs.length; i += 1) {
+          const tb = tbs[i];
+          let notNextToWco = false;
+          try {
+            const r = tb.getBoundingClientRect?.();
+            const cs = curWin?.getComputedStyle?.(tb);
+            const pr = cs ? parseFloat(cs.paddingRight) || 0 : 0;
+            if (r && r.width > 0 && winW > 0 && (winW - r.right > 140 || pr < 48)) {
+              notNextToWco = true;
+            }
+          } catch {}
+          setRootFlag(tb, 'data-opp-g12-no-wco-pad', notNextToWco);
+        }
+      }
+    };
+
     function apply(glassCfg, globalCfg) {
       if (destroyed) return getState();
       curGlobalCfg = isPlainObj(globalCfg) ? { ...globalCfg } : {};
@@ -1409,6 +1450,9 @@
           rootEl.removeAttribute?.('data-opp-glass12');
           rootEl.removeAttribute?.('data-prism-layout');
           rootEl.removeAttribute?.('data-prism-sidebar-style');
+          rootEl.removeAttribute?.('data-opp-g12-tb');
+          rootEl.removeAttribute?.('data-opp-g12-wco');
+          rootEl.removeAttribute?.('data-opp-has-hole');
         }
         doc?.getElementById?.(STYLE_ID)?.remove?.();
         doc?.getElementById?.(STAGE_ID)?.remove?.();
@@ -1421,10 +1465,11 @@
       const sig = `${curTokens.isLight ? 'L' : 'D'}:${css.length}:${JSON.stringify(curTokens.vars)}`;
 
       if (rootEl) {
-        rootEl.setAttribute('data-opp-glass12', '1');
-        rootEl.setAttribute('data-prism-layout', curGlassCfg.layoutMode);
-        rootEl.setAttribute('data-prism-sidebar-style', curGlassCfg.sidebarListStyle);
+        if (rootEl.getAttribute?.('data-opp-glass12') !== '1') rootEl.setAttribute('data-opp-glass12', '1');
+        if (rootEl.getAttribute?.('data-prism-layout') !== curGlassCfg.layoutMode) rootEl.setAttribute('data-prism-layout', curGlassCfg.layoutMode);
+        if (rootEl.getAttribute?.('data-prism-sidebar-style') !== curGlassCfg.sidebarListStyle) rootEl.setAttribute('data-prism-sidebar-style', curGlassCfg.sidebarListStyle);
       }
+      syncRootLayoutFlags();
 
       ensureStage();
       const st = ensureStyleEl();
@@ -1461,6 +1506,9 @@
         rootEl.removeAttribute?.('data-opp-glass12');
         rootEl.removeAttribute?.('data-prism-layout');
         rootEl.removeAttribute?.('data-prism-sidebar-style');
+        rootEl.removeAttribute?.('data-opp-g12-tb');
+        rootEl.removeAttribute?.('data-opp-g12-wco');
+        rootEl.removeAttribute?.('data-opp-has-hole');
       }
       doc?.getElementById?.(STYLE_ID)?.remove?.();
       doc?.getElementById?.(STAGE_ID)?.remove?.();
@@ -1468,6 +1516,7 @@
 
     return {
       apply,
+      syncLayoutFlags: syncRootLayoutFlags,
       getState,
       destroy,
     };

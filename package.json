@@ -1,7 +1,7 @@
 {
   "name": "obsidian-prism-plus",
-  "version": "2.2.2",
-  "description": "Obsidian Prism Plus — Deep Space Obsidian optical UI, telemetry vial, effort slider, zh-CN host localization, Omni viewer & inline diff, thought translator, docked Hakimi pet, categorized model selector, and menu bar weather.",
+  "version": "2.3.0",
+  "description": "Obsidian Prism Plus — Deep Space Obsidian optical UI, telemetry vial, effort slider, zh-CN host localization, Omni viewer & inline diff, docked Hakimi pet, categorized model selector, and menu bar weather.",
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
@@ -22,7 +22,6 @@
     "optical-ui",
     "telemetry",
     "effort-slider",
-    "thought-translator",
     "hakimi-pet",
     "model-selector",
     "weather"

@@ -29,7 +29,6 @@ export class ChannelServiceManager {
     onSidebarServiceStarted = null,
     omniExecHooks = null,
     sidebarService = null,
-    thoughtService = null,
     wallpaperService = null,
     wallpaperStudioServer = null,
     suggesterService = null,
@@ -60,10 +59,6 @@ export class ChannelServiceManager {
     this.sidebarService = sidebarService;
     this._sidebarServicePromise = null;
     this._sidebarStopped = false;
-    this._lazyThoughtService = thoughtService;
-    this._thoughtServicePromise = null;
-    this._thoughtStopped = false;
-    this._suggesterTranslator = null;
     this._lazyWallpaperService = wallpaperService;
     this._wallpaperServicePromise = null;
     this._wallpaperStopped = false;
@@ -151,7 +146,6 @@ export class ChannelServiceManager {
   markStarted() {
     this._disposing = false;
     this._sidebarStopped = false;
-    this._thoughtStopped = false;
     this._wallpaperStopped = true;
     this._suggesterStopped = true;
     this._promptEnhancerStopped = true;
@@ -160,7 +154,6 @@ export class ChannelServiceManager {
   markStopping() {
     this._disposing = true;
     this._sidebarStopped = true;
-    this._thoughtStopped = true;
     this._wallpaperStopped = true;
     this._suggesterStopped = true;
     this._promptEnhancerStopped = true;
@@ -179,56 +172,14 @@ export class ChannelServiceManager {
     };
   }
 
-  async loadTranslator() {
-    const { ThoughtTranslatorService } = await import('../../vendor/thought-translator/translator-service.mjs');
-    return ThoughtTranslatorService;
-  }
-
-  async ensureThoughtService() {
-    if (this._disposing) return null;
-    if (this._lazyThoughtService) return this._lazyThoughtService;
-    if (this._thoughtServicePromise) return this._thoughtServicePromise;
-    this._thoughtServicePromise = (async () => {
-      const ThoughtTranslatorService = await this.loadTranslator();
-      if (this._disposing) return null;
-      this._lazyThoughtService = new ThoughtTranslatorService({
-        getLanguage: () => this._getCdp?.()?.readConfig?.()?.language || '',
-        allowInsecureHttp: false,
-        allowPrivateIp: false,
-      });
-      return this._lazyThoughtService;
-    })();
-    try {
-      return await this._thoughtServicePromise;
-    } finally {
-      this._thoughtServicePromise = null;
-    }
-  }
-
-  async stopThoughtService() {
-    this._thoughtStopped = true;
-    await this._thoughtServicePromise?.catch(() => null);
-    const service = this._lazyThoughtService;
-    this._lazyThoughtService = null;
-    await disposeService(service);
-  }
-
   reloadLlmConfig() {
-    if (this._lazyThoughtService) this._lazyThoughtService._config = null;
-    if (this._suggesterTranslator) this._suggesterTranslator._config = null;
     if (this._lazySuggesterService) this._lazySuggesterService._configCache = null;
     this._lazyPromptEnhancerService?.reloadConfig?.();
     this._weatherService?.clearProxyCache?.();
   }
 
   async resolveSuggesterTranslator() {
-    if (this._suggesterStopped) return null;
-    if (!this._thoughtStopped) return this.ensureThoughtService();
-    if (this._suggesterTranslator) return this._suggesterTranslator;
-    const ThoughtTranslatorService = await this.loadTranslator();
-    if (this._suggesterStopped) return null;
-    if (!this._thoughtStopped) return this.ensureThoughtService();
-    return (this._suggesterTranslator ||= new ThoughtTranslatorService({ allowInsecureHttp: false, allowPrivateIp: false }));
+    return null;
   }
 
   async stopWallpaperService() {
@@ -241,15 +192,12 @@ export class ChannelServiceManager {
     await this.stopWallpaperStudioServer();
   }
 
-  syncOptionalServices(cfg) {
-    this._thoughtStopped = cfg.thoughtTranslate === 'off' || cfg.thoughtTranslate === false;
+  syncOptionalServices() {
     this._suggesterStopped = true;
     this._promptEnhancerStopped = true;
     this._sidebarStopped = true;
     this._wallpaperStopped = true;
-    return Promise.all([
-      this._thoughtStopped && this.stopThoughtService(),
-    ]);
+    return Promise.resolve();
   }
 
   async ensureWallpaperService() {
@@ -315,11 +263,16 @@ export class ChannelServiceManager {
   }
 
   async ensureOmniServer() {
+    if (this._disposing) return null;
     if (this.omniServer && this.omniServer.running) return this.omniServer;
     if (this._omniServerPromise) return this._omniServerPromise;
     this._omniServerPromise = (async () => {
       const srv = new OmniServer({ rootDir: this._rootDir, execHooks: this._omniExecHooks });
       await srv.start();
+      if (this._disposing) {
+        await srv.stop?.().catch?.(() => {});
+        return null;
+      }
       this.omniServer = srv;
       this._onOmniServerStarted?.(srv);
       return srv;
@@ -340,11 +293,16 @@ export class ChannelServiceManager {
   }
 
   async ensureGeminiPetServer() {
+    if (this._disposing) return null;
     if (this.geminiPetServer && this.geminiPetServer.running) return this.geminiPetServer;
     if (this._geminiPetServerPromise) return this._geminiPetServerPromise;
     this._geminiPetServerPromise = (async () => {
       const srv = new GeminiPetService({ rootDir: this._rootDir });
       await srv.start();
+      if (this._disposing) {
+        await srv.stop?.().catch?.(() => {});
+        return null;
+      }
       this.geminiPetServer = srv;
       this._onGeminiPetServerStarted?.(srv);
       return srv;
@@ -428,7 +386,6 @@ export class ChannelServiceManager {
 
   async disposeAll() {
     this.markStopping();
-    await this.stopThoughtService();
     await this.stopOmniServer();
     await this.stopGeminiPetServer();
     await this.stopWallpaperStudioServer();

@@ -100,7 +100,7 @@ function createGeminiPetChannelBuilder({ rootDir, readConfig, bundleCache }) {
     const opts = isServerMeta ? maybeOpts : serverMetaOrOpts;
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     if (!shouldEnableGeminiPet(cfg)) {
-      return GEMINI_PET_REMOVE_EXPRESSION;
+      return '';
     }
     const { minRuntime, codeHash } = readCompiledGeminiPetAssets(opts);
     if (!minRuntime || !codeHash) {
@@ -140,7 +140,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const effectiveCfg = getLiveCfg() || bootCfg;
       if (effectiveCfg && effectiveCfg.geminiPetEnabled === false) {
         try { (window.__agyGeminiPetCleanup || globalThis.__agyGeminiPetCleanup)?.(); } catch {}
-        return { ok: true, status: 'off' };
+        return { ok: true, status: 'off', skippedByLiveCfg: true };
       }
       const existing = window.__agyGeminiPet || globalThis.__agyGeminiPet;
       if (existing && existing.__prismCodeHash === targetHash && (!assetBase || existing.__prismAssetBase === assetBase)) {

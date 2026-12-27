@@ -575,6 +575,10 @@ html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-
   transition: opacity 130ms ease, transform 140ms var(--ag-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) !important;
 }
 
+html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"][data-ag-vtabs-collapsed="1"] [data-ag-vtabs-tab="1"] .ag-cs-vtabs-ord {
+  display: none !important;
+}
+
 html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"]:not([data-ag-vtabs-collapsed="1"]) [data-ag-vtabs-tab="1"]:is(:hover, :focus-visible) .ag-cs-vtabs-ord,
 html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"]:not([data-ag-vtabs-collapsed="1"]) [data-ag-vtabs-tab="1"] .agy-hover-actions:focus-within ~ .ag-cs-vtabs-ord,
 html[data-ag-cs-style][data-ag-cs-side-panel-vertical-tabs="on"] [data-ag-vtabs-strip="1"]:not([data-ag-vtabs-collapsed="1"]) [data-ag-vtabs-tab="1"] > [data-ag-vtabs-close="1"]:focus-visible ~ .ag-cs-vtabs-ord {

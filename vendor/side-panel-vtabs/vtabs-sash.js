@@ -313,6 +313,7 @@
         if (!target) return 0;
         const rect = safe(() => target.getBoundingClientRect?.());
         if (rect && Number.isFinite(rect.left) && Number.isFinite(rect.right) && rect.right > winW + 1) {
+          if (rect.width >= 80 && rect.left >= winW - 36) return 0;
           return Math.max(1, Math.floor(winW - rect.left));
         }
         return 0;

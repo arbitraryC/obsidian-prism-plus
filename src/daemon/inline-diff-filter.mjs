@@ -152,7 +152,6 @@ export function isSensitiveInlineDiffPath(filePath) {
     }
     if (INLINE_DIFF_SENSITIVE_DIRS.has(seg)) return true;
     if (seg === '.git') return true;
-    if (seg === 'thought-translator' && basesToCheck.some((b) => b.endsWith('.json'))) return true;
   }
   for (const suffix of INLINE_DIFF_SENSITIVE_SYS_SUFFIXES) {
     if (

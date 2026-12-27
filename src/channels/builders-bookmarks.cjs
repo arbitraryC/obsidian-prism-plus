@@ -83,7 +83,7 @@ function createBookmarksChannelBuilder({ rootDir, readConfig, bundleCache }) {
   function buildBookmarksExpression(config = null, opts = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     if (!shouldEnableBookmarks(cfg)) {
-      return BOOKMARKS_REMOVE_EXPRESSION;
+      return '';
     }
     const { minRuntime, codeHash } = readCompiledBookmarksAssets(opts);
     if (!minRuntime || !codeHash) {
@@ -117,7 +117,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const effectiveCfg = getLiveCfg() || bootCfg;
       if (effectiveCfg && effectiveCfg.bookmarksEnabled === false) {
         try { (window.__agPrismBookmarks || globalThis.__agPrismBookmarks)?.destroy?.(); } catch {}
-        return { ok: true, status: 'off' };
+        return { ok: true, status: 'off', skippedByLiveCfg: true };
       }
       const existing = window.__agPrismBookmarks || globalThis.__agPrismBookmarks;
       if (existing && !existing.getState?.()?.destroyed && existing.__prismCodeHash === targetHash && typeof existing.sync === 'function') {

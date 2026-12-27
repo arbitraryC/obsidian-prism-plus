@@ -6,7 +6,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { OmniServer, WORKSPACE_SIDEBAR_URI } from '../vendor/omni-viewer/omni-server.mjs';
+import { BLOCKED_EXTERNAL_EXEC_EXTS as OMNI_BLOCKED_EXTS, OmniServer, WORKSPACE_SIDEBAR_URI } from '../vendor/omni-viewer/omni-server.mjs';
+import { BLOCKED_EXTERNAL_EXEC_EXTS as SIDEBAR_BLOCKED_EXTS } from '../sidecars/workspace_sidebar/core.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -409,4 +410,203 @@ test('office_preview.py parses Chinese + emoji .xlsx cleanly without PYTHONUTF8 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('Security & UI regressions: openExternal blocklist, omni click stopImmediatePropagation, resolve-open 403, z-index ladder, tooltips, vtabs', async () => {
+  // 1. BLOCKED_EXTERNAL_EXEC_EXTS parity & main.mjs guards
+  assert.deepEqual(Array.from(SIDEBAR_BLOCKED_EXTS).sort(), Array.from(OMNI_BLOCKED_EXTS).sort());
+  const mainSrc = fs.readFileSync(path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'main.mjs'), 'utf8');
+  assert.ok(mainSrc.includes('isBlockedExternalExecPath(target)'));
+  assert.ok(!mainSrc.includes('registerRoot(dirname(target))'));
+  assert.ok(mainSrc.includes('resolveInsideRegisteredRoot'));
+  assert.match(mainSrc, /status:\s*res\.status\s*\|\|\s*403/);
+
+  // 2. omni-client.js never falls back to openExternal for script/exec exts and stops immediate propagation on handled file click
+  const omniClient = require(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'));
+  const rpcCalls = [];
+  const docListeners = {};
+  const fakeDoc = {
+    documentElement: { lang: 'zh-CN', getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {} },
+    getElementById: () => null,
+    createElement: () => ({ id: '', textContent: '', setAttribute: () => {}, remove: () => {} }),
+    addEventListener: (t, fn) => { docListeners[t] = fn; },
+    removeEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const fakeWin = {
+    document: fakeDoc,
+    navigator: { language: 'zh-CN' },
+    __agPrismOmniBridge: {
+      call: async (req) => {
+        rpcCalls.push(req);
+        if (req.action === 'openInWorkspaceSidebar') return { ok: false, error: 'not found' };
+        return { ok: true };
+      },
+    },
+  };
+  const inst = omniClient.createOmniClient({ window: fakeWin, document: fakeDoc });
+  inst.sync({ omniModule: 'on' });
+
+  for (const bad of ['F:\\demo\\neko-pet-client.js', 'C:\\x\\a.vbs', 'C:\\x\\b.bat', 'C:\\x\\c.ps1', 'C:\\x\\d.exe']) {
+    const rFallback = await inst.openFile(bad);
+    assert.equal(rFallback.ok, false);
+    const rExternal = await inst.openFile(bad, { mode: 'external' });
+    assert.equal(rExternal.ok, false);
+    assert.equal(rExternal.blocked, true);
+  }
+  assert.equal(rpcCalls.filter((c) => c.action === 'openExternal').length, 0);
+
+  let prevented = false;
+  let stopped = false;
+  let stoppedImmediate = false;
+  const target = {
+    tagName: 'BUTTON',
+    nodeType: 1,
+    textContent: 'neko-pet-client.js',
+    getAttribute: (k) => (k === 'title' ? 'F:\\插件\\obsidian-prism-plus\\src\\plus\\neko-pet-client.js' : null),
+    closest: (sel) => (sel === 'button[title]' ? target : null),
+  };
+  docListeners.click({
+    target,
+    ctrlKey: false,
+    metaKey: false,
+    clientX: 10,
+    clientY: 10,
+    preventDefault: () => { prevented = true; },
+    stopPropagation: () => { stopped = true; },
+    stopImmediatePropagation: () => { stoppedImmediate = true; },
+  });
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
+  assert.equal(stoppedImmediate, true);
+  inst.destroy();
+
+  // 3. z-index ladder & Bookmarks FAB clearance
+  const omniSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'), 'utf8');
+  assert.match(omniSrc, /\.ag-omni-menu\{[^}]*z-index:2147483520/);
+  assert.match(omniSrc, /\.ag-omni-lightbox\{[^}]*z-index:2147483525/);
+  assert.match(omniSrc, /\.ag-omni-toast\{[^}]*z-index:2147483530/);
+
+  const bmSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'bookmarks', 'bookmarks-client.js'), 'utf8');
+  assert.match(bmSrc, /#\$\{FAB_ID\}\{[^}]*bottom:148px;[^}]*z-index:9928;/);
+
+  // 4. IS_MAC-aware tooltips in workspace_sidebar/app.js
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'sidecars', 'workspace_sidebar', 'app.js'), 'utf8');
+  assert.ok(!appSrc.includes("'复制 @相对路径（Cmd+V 粘贴到对话框）'"));
+  assert.ok(!appSrc.includes("finderBtn.title = '在 Finder 中显示';"));
+  assert.ok(appSrc.includes("IS_MAC ? '在 Finder 中显示' : '在文件资源管理器中显示'"));
+  assert.ok(appSrc.includes("IS_MAC ? 'Cmd+V' : 'Ctrl+V'"));
+
+  // 5. vtabs CAT_PLUGIN_RE recognizes AGY Market, Hagemi, and 文件工作台
+  const vtabsConstSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'side-panel-vtabs', 'vtabs-constants.js'), 'utf8');
+  const m = vtabsConstSrc.match(/const CAT_PLUGIN_RE = (\/.*\/[a-z]*);/);
+  assert.ok(m, 'CAT_PLUGIN_RE not found');
+  const catPluginRe = eval(m[1]);
+  assert.equal(catPluginRe.test('AGY Market'), true);
+  assert.equal(catPluginRe.test('Hagemi Pet'), true);
+  assert.equal(catPluginRe.test('文件工作台'), true);
+});
+
+test('Ch2 omni exposes omniCodeHash (hashMode targetHash) and session-heal-channels flags hashMismatch', async () => {
+  const cdp = require(path.join(ROOT_DIR, 'cdp.js'));
+  const { CHANNEL_STATIC_SPECS, extractTargetCodeHash } = await import('../src/daemon/channel-coordinator.mjs');
+  const { planChannelsForHeal } = await import('../src/daemon/session-heal-channels.mjs');
+
+  const omniSpec = CHANNEL_STATIC_SPECS.find((s) => s.id === 'omni');
+  assert.ok(omniSpec);
+  assert.equal(omniSpec.hashMode, 'targetHash');
+  assert.equal(omniSpec.probeHashKey, 'omniCodeHash');
+  assert.equal(omniSpec.fields.probeHashField, 'omniCodeHash');
+
+  const probeExpr = cdp.buildPageHealthProbeExpression();
+  assert.match(probeExpr, /omniCodeHash:/);
+  assert.match(probeExpr, /__agPrismOmni\?\.__prismCodeHash/);
+
+  const omniExpr = cdp.buildOmniClientExpression(
+    { baseUrl: 'http://127.0.0.1:19800', token: 'tok' },
+    null,
+    { noDiskCache: true }
+  );
+  const expectedHash = extractTargetCodeHash(omniExpr);
+  assert.ok(expectedHash, 'omni expression carries tagged hash');
+  assert.match(omniExpr, /__agPrismOmni\.__prismCodeHash\s*=\s*omniHash/);
+
+  const fakeOrch = {
+    isChannelEnabled: () => true,
+    hasChannelFile: () => true,
+    getChannelExpr: (id) => (id === 'omni' ? omniExpr : ''),
+    buildChannelExpr: () => omniExpr,
+    getChannelExprHash: (s, e) => extractTargetCodeHash(e),
+    getChannelCfgSig: () => 'on',
+    swarmManager: { getMainFrameIsolatedContextIds: () => [] },
+  };
+  const baseProbe = {
+    hasOmniBridge: true,
+    hasOmniServerMeta: true,
+    hasOmni: true,
+    omniMode: 'on',
+  };
+  const stalePlan = planChannelsForHeal(fakeOrch, {}, {}, { ...baseProbe, omniCodeHash: 'stale0' }, 1000);
+  const staleOmni = stalePlan.items.find((it) => it.spec.id === 'omni');
+  assert.ok(staleOmni);
+  assert.equal(staleOmni.hashMismatch, true);
+  assert.equal(staleOmni.needsHeal, true);
+
+  const freshPlan = planChannelsForHeal(fakeOrch, {}, {}, { ...baseProbe, omniCodeHash: expectedHash }, 1000);
+  const freshOmni = freshPlan.items.find((it) => it.spec.id === 'omni');
+  assert.ok(freshOmni);
+  assert.equal(freshOmni.hashMismatch, false);
+  assert.equal(freshOmni.needsHeal, false);
+});
+
+test('sendOmniRpc keeps numeric RPC id intact when payload carries string openId', () => {
+  const buildersCoreSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'channels', 'builders-core.cjs'), 'utf8');
+  assert.match(buildersCoreSrc, /JSON\.stringify\(\{\s*\.\.\.payload,\s*id,\s*action:\s*act,\s*input:\s*payload\s*\}\)/);
+  assert.doesNotMatch(buildersCoreSrc, /JSON\.stringify\(\{\s*id,\s*\.\.\.payload,\s*action:\s*act,\s*input:\s*payload\s*\}\)/);
+
+  const vm = require('node:vm');
+  const cdp = require(path.join(ROOT_DIR, 'cdp.js'));
+  const expr = cdp.buildOmniClientExpression(
+    { baseUrl: 'http://127.0.0.1:19800', token: 'tok' },
+    null,
+    { noDiskCache: true }
+  );
+  const sentPayloads = [];
+  const win = {
+    location: { protocol: 'http:', hostname: '127.0.0.1', href: 'http://127.0.0.1:1218/' },
+    __agPrismOmniCall: (raw) => { sentPayloads.push(JSON.parse(raw)); },
+    setTimeout,
+    clearTimeout,
+  };
+  win.window = win;
+  win.globalThis = win;
+  win.self = win;
+  win.top = win;
+  win.document = {
+    readyState: 'complete',
+    title: 'Antigravity',
+    documentElement: { getAttribute: () => null, setAttribute: () => {}, removeAttribute: () => {} },
+    head: { appendChild: () => {} },
+    body: { appendChild: () => {}, classList: { contains: (c) => c === 'theme-standalone' } },
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {}, remove: () => {} }),
+  };
+  vm.runInNewContext(expr, { window: win, globalThis: win, self: win, top: win, document: win.document, setTimeout, clearTimeout, console });
+
+  const openPromise = win.__agPrismOmniBridge.call({ id: 'op_test_123', action: 'openInWorkspaceSidebar', path: 'F:\\demo.md' }, 5000);
+  assert.equal(sentPayloads.length, 1);
+  assert.equal(Number.isSafeInteger(sentPayloads[0].id), true, 'top-level RPC id must stay numeric');
+  assert.equal(sentPayloads[0].input.id, 'op_test_123', 'string openId must be preserved in input.id');
+  win.__agPrismOmniBridge.resolve(sentPayloads[0].id, { ok: true, id: 'op_test_123' });
+  return openPromise.then((res) => {
+    assert.equal(res.ok, true);
+    assert.equal(res.id, 'op_test_123');
+  });
 });

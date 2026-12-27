@@ -19,7 +19,8 @@
     const readActiveOrchModelName = (panel) => {
       try {
         const apiState = G.AntigravityCodexEffortSlider?.getOrchestratorState?.();
-        if (apiState?.activeModelName) return String(apiState.activeModelName).trim();
+        const apiModel = apiState?.modelName || apiState?.activeModelName;
+        if (apiModel) return String(apiModel).trim();
         const sub = qs(panel || docOf(), '[data-testid="model-selector-orchestrator-model"], [data-testid="model-selector-trigger"]');
         const txt = String(sub?.textContent || '').trim();
         if (txt) return txt;
@@ -257,7 +258,7 @@
     const cSt = { prismStrength: 1 };
     const stepCrystalLoop = (now) => {
       mRaf = 0; if (isDestroyed() || !mInst || !mPanel?.[K_IC]) return;
-      const mg = Math.max(getMinFrameGapMs(), mInst.isMotionHot?.() === false ? 32 : 0);
+      const mg = Math.max(0, Number(getMinFrameGapMs()) || 0);
       if (mg > 0 && mLastMs > 0 && now - mLastMs < mg) { if (!motionReduced() && !isHid()) mRaf = rAF(stepCrystalLoop); return; }
       const dt = mLastMs > 0 ? Math.min(0.05, Math.max(0.002, (now - mLastMs) / 1000)) : 0.016; mLastMs = now;
       mStepFillRatio = -1;
@@ -297,11 +298,19 @@
           let toggled = false;
           try {
             const res = G.AntigravityCodexEffortSlider?.toggleOrchestrator?.();
-            toggled = Boolean(res?.ok);
+            toggled = res === true || Boolean(res?.ok);
           } catch {}
           if (!toggled) {
-            const targetRow = isO
-              ? qs(p, '[data-testid="model-selector-model-item"], [data-testid^="model-selector-item-"]')
+            const ms = qs(p, `[${A_MS}="true"]`);
+            let curIsO;
+            if (ms) {
+              curIsO = ga(ms, 'data-testid') === 'model-selector-orchestrator' || Boolean(qs(ms, '[data-testid="model-selector-orchestrator"]')) || isOrchRowLbl(ms);
+            } else {
+              const selRow = Array.from(qa(p, '[role="menuitem"], [role="option"]')).find(isPanelRowSelected);
+              curIsO = selRow ? isOrchRowLbl(selRow) : btn.getAttribute('aria-checked') === 'true';
+            }
+            const targetRow = curIsO
+              ? qs(p, '[data-testid="model-selector-item"], [data-testid="model-selector-model-item"], [data-testid^="model-selector-item-"], [data-testid="model-selector-effort-group-row"]')
               : qs(p, '[data-testid="model-selector-orchestrator"]');
             targetRow?.click?.();
           }

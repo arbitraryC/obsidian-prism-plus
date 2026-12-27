@@ -26,11 +26,14 @@ import {
   TRUNCATED_TEXT_BYTES,
   atomicWriteTextFile,
   buildUntrackedUnifiedDiff,
+  isBlockedExternalExecPath,
   isValidBranchName,
   looksBinary,
   parseNumstatOutput,
   readTextPreviewSafe,
+  getRegisteredRoot,
   registerRoot,
+  resolveInsideRegisteredRoot,
   resolveInsideRoot,
   searchWorkspace,
 } from './core.mjs';
@@ -314,11 +317,12 @@ function setPdfCache(key, buf) {
 }
 
 function resolvePdfTarget(rootInput, pathInput) {
-  const resolved = resolveInsideRoot(rootInput, pathInput);
+  const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
   if (!resolved || !existsSync(resolved.target)) {
+    const unregistered = !getRegisteredRoot(rootInput);
     return {
-      errorResp: new Response(JSON.stringify({ error: 'PDF 文件不存在或超出工作区范围' }), {
-        status: 404,
+      errorResp: new Response(JSON.stringify({ error: unregistered ? '工作区目录未注册或无权限访问' : 'PDF 文件不存在或超出工作区范围' }), {
+        status: unregistered ? 403 : 404,
         contentType: 'application/json',
       }),
     };
@@ -401,11 +405,12 @@ function setImageCache(key, buf) {
 }
 
 function resolveImageTarget(rootInput, pathInput) {
-  const resolved = resolveInsideRoot(rootInput, pathInput);
+  const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
   if (!resolved || !existsSync(resolved.target)) {
+    const unregistered = !getRegisteredRoot(rootInput);
     return {
-      errorResp: new Response(JSON.stringify({ error: '图片文件不存在或超出工作区范围' }), {
-        status: 404,
+      errorResp: new Response(JSON.stringify({ error: unregistered ? '工作区目录未注册或无权限访问' : '图片文件不存在或超出工作区范围' }), {
+        status: unregistered ? 403 : 404,
         contentType: 'application/json',
       }),
     };
@@ -983,10 +988,10 @@ app.api(
     const showHidden = data.showHidden === '1' || data.showHidden === 'true';
     const forceGit = data.force === '1' || data.force === 'true';
 
-    const resolved = resolveInsideRoot(rootInput, dirInput);
+    const resolved = resolveInsideRoot(rootInput, dirInput, { registerRootFn: getRegisteredRoot });
     if (!resolved) {
-      return new Response(JSON.stringify({ error: '工作区目录不存在或无权限访问' }), {
-        status: 400,
+      return new Response(JSON.stringify({ error: '工作区目录未注册或无权限访问' }), {
+        status: 403,
         contentType: 'application/json',
       });
     }
@@ -1012,10 +1017,10 @@ app.api(
   '/api/git/status',
   async (data) => {
     const rootInput = typeof data.root === 'string' ? data.root : '';
-    const validRoot = registerRoot(rootInput);
+    const validRoot = getRegisteredRoot(rootInput);
     if (!validRoot) {
-      return new Response(JSON.stringify({ error: '工作区目录不存在或无权限访问' }), {
-        status: 400,
+      return new Response(JSON.stringify({ error: '工作区目录未注册或无权限访问' }), {
+        status: 403,
         contentType: 'application/json',
       });
     }
@@ -1031,20 +1036,20 @@ app.api(
   async (data) => {
     const rootInput = typeof data.root === 'string' ? data.root : '';
     const pathInput = typeof data.path === 'string' ? data.path.trim() : '';
-    const validRoot = registerRoot(rootInput);
+    const validRoot = getRegisteredRoot(rootInput);
     if (!validRoot) {
-      return new Response(JSON.stringify({ error: '工作区目录不存在或无权限访问' }), {
-        status: 400,
+      return new Response(JSON.stringify({ error: '工作区目录未注册或无权限访问' }), {
+        status: 403,
         contentType: 'application/json',
       });
     }
 
     let relPath = '';
     if (pathInput) {
-      const resolved = resolveInsideRoot(validRoot, pathInput);
+      const resolved = resolveInsideRoot(validRoot, pathInput, { registerRootFn: getRegisteredRoot });
       if (!resolved) {
         return new Response(JSON.stringify({ error: '路径超出工作区范围' }), {
-          status: 400,
+          status: 403,
           contentType: 'application/json',
         });
       }
@@ -1061,10 +1066,10 @@ app.api(
   async (data) => {
     const rootInput = typeof data.root === 'string' ? data.root : '';
     const targetBranch = typeof data.branch === 'string' ? data.branch.trim() : '';
-    const validRoot = registerRoot(rootInput);
+    const validRoot = getRegisteredRoot(rootInput);
     if (!validRoot) {
-      return new Response(JSON.stringify({ error: '工作区目录不存在或无权限访问' }), {
-        status: 400,
+      return new Response(JSON.stringify({ error: '工作区目录未注册或无权限访问' }), {
+        status: 403,
         contentType: 'application/json',
       });
     }
@@ -1111,9 +1116,12 @@ app.api(
     const rootInput = typeof data.root === 'string' ? data.root : '';
     const query = typeof data.q === 'string' ? data.q : '';
     const showHidden = data.showHidden === '1' || data.showHidden === 'true';
-    const validRoot = registerRoot(rootInput);
+    const validRoot = getRegisteredRoot(rootInput);
     if (!validRoot) {
-      return { items: [] };
+      return new Response(JSON.stringify({ items: [], error: '工作区目录未注册或无权限访问' }), {
+        status: 403,
+        contentType: 'application/json',
+      });
     }
     return { items: searchWorkspace(validRoot, query, showHidden) };
   },
@@ -1125,10 +1133,11 @@ app.api(
   async (data) => {
     const rootInput = typeof data.root === 'string' ? data.root : '';
     const pathInput = typeof data.path === 'string' ? data.path : '';
-    const resolved = resolveInsideRoot(rootInput, pathInput);
+    const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
     if (!resolved || !existsSync(resolved.target)) {
-      return new Response(JSON.stringify({ error: '文件不存在或超出工作区范围' }), {
-        status: 404,
+      const unregistered = !getRegisteredRoot(rootInput);
+      return new Response(JSON.stringify({ error: unregistered ? '工作区目录未注册或无权限访问' : '文件不存在或超出工作区范围' }), {
+        status: unregistered ? 403 : 404,
         contentType: 'application/json',
       });
     }
@@ -1232,9 +1241,9 @@ app.api(
   async (data) => {
     const rootInput = typeof data.root === 'string' ? data.root : '';
     const pathInput = typeof data.path === 'string' ? data.path : '';
-    const resolved = resolveInsideRoot(rootInput, pathInput);
+    const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
     if (!resolved || !existsSync(resolved.target)) {
-      return new Response('Not found', { status: 404 });
+      return new Response('Not found', { status: !getRegisteredRoot(rootInput) ? 403 : 404 });
     }
     const st = statSync(resolved.target);
     const ext = extname(resolved.target).toLowerCase();
@@ -1520,9 +1529,9 @@ app.api(
     if (content === null) {
       return new Response(JSON.stringify({ error: '缺少文件内容' }), { status: 400, contentType: 'application/json' });
     }
-    const resolved = resolveInsideRoot(rootInput, pathInput);
+    const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
     if (!resolved) {
-      return new Response(JSON.stringify({ error: '非法路径' }), { status: 400, contentType: 'application/json' });
+      return new Response(JSON.stringify({ error: '非法路径或工作区未注册' }), { status: 403, contentType: 'application/json' });
     }
     try {
       atomicWriteTextFile(resolved.target, content, { allowedRoot: resolved.root });
@@ -1566,10 +1575,10 @@ app.api(
       }
     }
 
-    const resolved = resolveInsideRoot(rootInput, pathInput);
+    const resolved = resolveInsideRoot(rootInput, pathInput, { registerRootFn: getRegisteredRoot });
     if (!resolved) {
-      return new Response(JSON.stringify({ error: '路径超出工作区范围' }), {
-        status: 400,
+      return new Response(JSON.stringify({ error: '路径超出已注册工作区范围' }), {
+        status: 403,
         contentType: 'application/json',
       });
     }
@@ -1586,6 +1595,15 @@ app.api(
       return { ok: true };
     }
     if (action === 'openExternal') {
+      if (isBlockedExternalExecPath(target)) {
+        const blockedExt = extname(target).toLowerCase() || (() => {
+          try { return extname(realpathSync(target)).toLowerCase(); } catch { return ''; }
+        })();
+        return new Response(JSON.stringify({ error: `出于安全考虑，禁止通过系统默认应用直接运行脚本或可执行文件 (${blockedExt || 'blocked'})` }), {
+          status: 403,
+          contentType: 'application/json',
+        });
+      }
       if (process.platform === 'darwin') {
         await execFileAsync('open', [target]);
       } else if (process.platform === 'win32') {
@@ -1640,44 +1658,52 @@ app.api(
 );
 
 function resolvePendingTarget(rawPath, workspaceRoot = '', lineStartRaw = null, lineEndRaw = null, idRaw = '', titleRaw = '') {
-  if (!rawPath || typeof rawPath !== 'string') return null;
+  if (!rawPath || typeof rawPath !== 'string') return { ok: false, status: 400, error: 'Missing path', pending: null };
   const target = resolve(String(rawPath));
-  if (!existsSync(target)) return null;
+  const checked = resolveInsideRegisteredRoot(target, typeof workspaceRoot === 'string' ? workspaceRoot.trim() : '');
+  if (!checked || !checked.root || !checked.target) {
+    return { ok: false, status: 403, error: '路径超出已登记工作区范围或命中敏感文件限制', pending: null };
+  }
+  if (!existsSync(checked.target)) {
+    return { ok: false, status: 404, error: '文件不存在', pending: null };
+  }
   let st;
   try {
-    st = statSync(target);
+    st = statSync(checked.target);
   } catch {
-    return null;
+    return { ok: false, status: 404, error: '无法读取文件状态', pending: null };
   }
-  if (!st.isFile()) return null;
-  let checked = null;
-  if (typeof workspaceRoot === 'string' && workspaceRoot.trim()) {
-    checked = resolveInsideRoot(workspaceRoot.trim(), target);
+  if (!st.isFile()) {
+    return { ok: false, status: 400, error: '目标不是普通文件', pending: null };
   }
-  if (!checked) {
-    const regRoot = registerRoot(dirname(target)) || '';
-    if (regRoot) checked = resolveInsideRoot(regRoot, target);
-  }
-  if (!checked || !checked.root || !checked.target) return null;
   const lineStart = Number.isInteger(lineStartRaw) && lineStartRaw > 0 ? lineStartRaw : null;
   const lineEnd = Number.isInteger(lineEndRaw) && lineEndRaw > 0
     ? Math.max(lineStart || lineEndRaw, lineEndRaw)
     : lineStart;
   return {
-    id: String(idRaw || `${Date.now()}`),
-    path: checked.target,
-    root: checked.root,
-    lineStart,
-    lineEnd,
-    title: String(titleRaw || basename(checked.target)),
+    ok: true,
+    status: 200,
+    pending: {
+      id: String(idRaw || `${Date.now()}`),
+      path: checked.target,
+      root: checked.root,
+      lineStart,
+      lineEnd,
+      title: String(titleRaw || basename(checked.target)),
+    },
   };
 }
 
 app.api(
   '/api/resolve-open',
   async (data) => {
-    if (!data || typeof data !== 'object' || !data.path) return { pending: null };
-    const pending = resolvePendingTarget(
+    if (!data || typeof data !== 'object' || !data.path) {
+      return new Response(JSON.stringify({ pending: null, error: 'Missing path' }), {
+        status: 400,
+        contentType: 'application/json',
+      });
+    }
+    const res = resolvePendingTarget(
       data.path,
       typeof data.workspaceRoot === 'string' ? data.workspaceRoot : '',
       data.lineStart,
@@ -1685,7 +1711,13 @@ app.api(
       data.id,
       data.title
     );
-    return { pending };
+    if (!res.ok) {
+      return new Response(JSON.stringify({ pending: null, error: res.error }), {
+        status: res.status || 403,
+        contentType: 'application/json',
+      });
+    }
+    return { pending: res.pending };
   },
   'POST'
 );
@@ -1717,7 +1749,7 @@ app.api(
     if (ts > 0 && Date.now() - ts > 60000) {
       return { pending: null };
     }
-    const pending = resolvePendingTarget(
+    const res = resolvePendingTarget(
       item.path,
       typeof item.workspaceRoot === 'string' ? item.workspaceRoot : '',
       item.lineStart,
@@ -1725,7 +1757,7 @@ app.api(
       item.id,
       item.title
     );
-    return { pending };
+    return { pending: res.ok ? res.pending : null, error: res.ok ? '' : (res.error || '') };
   },
   'GET'
 );

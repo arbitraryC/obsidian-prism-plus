@@ -22,7 +22,7 @@ const CH1_RUNTIME_UI_KEYS = Object.freeze([
   'kpiCacheHit', 'kpiCalls', 'kpiDays', 'kpiFavModel', 'kpiSessions', 'kpiTokens',
   'noModelUsage',
   'optHost', 'optLightAlabaster', 'optLightCrystal', 'optMotionOff', 'optMotionStandard', 'optMotionSubtle',
-  'optMotionUltra', 'optObsidian', 'optThoughtBilingual', 'optThoughtImmersive', 'optWarm',
+  'optMotionUltra', 'optObsidian', 'optWarm',
   'quotaEmptyHint', 'quotaJustNow', 'quotaLoading', 'quotaPoolsTitle', 'refreshBtnTitle', 'sessionsUnit',
   'showLess', 'sidebarLessLabel', 'sidebarMoreLabel', 'studioPlaceholder', 'subagentsUnit', 'swarmBadge',
   'tabModels', 'tabOverview', 'tabQuotas', 'thinkingEllipsis', 'tokenUnit', 'tokensInShort', 'tokensOutShort',
@@ -195,7 +195,7 @@ function createCh1Templates({
         T(() => (off(e?.telemetryModule) ? (api.detachTelemetry?.(), P('Telemetry')?.destroy?.()) : (P('Telemetry')?.sync?.(e), api.syncTelemetry?.())));
         sy('EffortSlider', !off(e?.effortSliderModule), e);
         if (off(e?.contextMenu)) sy('ContextMenu', 0);
-        for (const k of 'Thought|InlineDiff|VisualAccents|Dock'.split('|')) sy(k, 1, e);
+        for (const k of 'InlineDiff|VisualAccents|Dock'.split('|')) sy(k, 1, e);
         sy('Omni', e?.omniModule !== 'off', e, P('OmniServerMeta') || null);
         sy('Sidebar', 1, e, P('SidebarMeta') || null);
         if (e?.sidebarStudio !== 'on') { sy('Sidebar', 0); delete W.__agPrismSidebar; ra('data-ag-prism-mode,data-ag-prism-chat-kind,data-ag-prism-chat-telemetry,data-ag-cs-space,data-ag-cs-space-palette,data-ag-cs-space-accent'); }
@@ -225,7 +225,7 @@ function createCh1Templates({
         }
         sy('ProjectPartitions', e?.projectPartitions === 'on' || e?.projectPartitions === true, e);
         sy('SidePanelVtabs', e?.sidePanelVerticalTabs === 'on' || e?.sidePanelVerticalTabs === true, e);
-        de && (e?.thoughtTranslate && e.thoughtTranslate !== 'off' ? de.setAttribute('data-ag-prism-thought-view', e.thoughtView === 'bilingual' ? 'bilingual' : 'immersive') : ra('data-ag-prism-thought-view'), de.setAttribute('data-ag-prism-sidebar-studio', e?.sidebarStudio === 'on' ? 'on' : 'off'));
+        de && (ra('data-ag-prism-thought-view'), de.setAttribute('data-ag-prism-sidebar-studio', e?.sidebarStudio === 'on' ? 'on' : 'off'));
         T(() => {
           const pm = e?.performanceMode;
           if (P('DomBus')?.applyPerformanceMode) P('DomBus').applyPerformanceMode(pm, D, W);
@@ -400,32 +400,6 @@ function createCh1Templates({
           w('Repo', n, c.resolve);
         });
         T(() => {
-          const u = W.__agPrismThoughtBridge;
-          if (u?.__prismBridgeReady && f(u.cacheStats) && f(u.cancelTranslate)) return;
-          T(() => u?.dispose?.());
-          const k = '__agPrismThoughtCall', l = p('cancel-translate,cache-stats,clear-cache'), c = R(k, 64, () => F({ timeout: !0, error: 'Request timed out' }));
-          const r = (o, h, d = 48000) => {
-            const a = o?.action || 'get-config';
-            return f(W[k]) ? c.s((i) => ({ id: i, action: a, input: o }), d, h ? { h, b: '' } : null, l.includes(a)).then((x) => (x && !x.action && !x.ok ? { ...x, action: a } : x)) : P(F({ offline: !0, action: a, error: U }));
-          };
-          const e = (o) => r(o, null, 8000), b = {
-            ...c.b,
-            call: (i) => r(O(i) ? { ...i } : { action: String(i || '') }, null, 25000),
-            translateStream: (o, h) => r({ ...(O(o) ? o : {}), action: 'translate-stream', text: o?.text || '', mode: o?.mode || 'ai' }, h, Math.min(180000, 90000 + Math.max(0, c.d.size - 2) * 30000)),
-            cancelTranslate: (v) => e(O(v) ? { ...v, action: l[0] } : { action: l[0], requestId: v, key: v }),
-            cacheStats: () => e({ action: l[1] }),
-            clearCache: () => e({ action: l[2] }),
-            onChunk: (i, h) => {
-              const t = c.d.get(i); if (!t || !f(t.h)) return;
-              let x = null;
-              if (S(h)) t.b = x = h;
-              else if (O(h) && S(h.a)) { const s = S(t.b) ? t.b : ''; if ((h.o | 0) == s.length) t.b = x = s + h.a; }
-              x !== null && (T(() => t.a?.(60000)), T(() => t.h(x)));
-            },
-          };
-          w('Thought', b, c.resolve); W.__agPrismThoughtOnChunk = b.onChunk;
-        });
-        T(() => {
           const u = W.__agPrismUsageBridge;
           if (u?.__prismBridgeReady && f(u.listSummaries)) return;
           T(() => u?.dispose?.());
@@ -502,7 +476,7 @@ function createCh1Templates({
           const x = W.__agPrismOmni;
           T(() => (c?.omniModule == 'off' ? x?.destroy?.() : x?.sync?.(c, W.__agPrismOmniServerMeta || null)));
           a.hasAttribute('data-ag-prism') || a.setAttribute('data-ag-prism', V);
-          c?.thoughtTranslate && c.thoughtTranslate != 'off' ? a.setAttribute('data-ag-prism-thought-view', c.thoughtView == 'bilingual' ? 'bilingual' : 'immersive') : a.removeAttribute('data-ag-prism-thought-view');
+          a.removeAttribute('data-ag-prism-thought-view');
         } catch (x) {
           t = 'error: ' + (x?.message || String(x));
           T(() => console.error('[obsidian-prism] init error:', x));

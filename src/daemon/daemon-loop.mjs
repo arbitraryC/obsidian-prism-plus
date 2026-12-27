@@ -21,7 +21,6 @@ const INVOKE_HOOKS = [
   'ScheduleImmediateTick', 'ReleaseOwnership', 'ApplyToEntry', 'VerifyAndHealEntry', 'Log',
 ];
 const LEGACY_MTIME_PAIRS = [
-  ['_legacyThoughtFile', '_legacyThoughtMtimeMs'],
   ['_legacyProxyFile', '_legacyProxyMtimeMs'],
 ];
 const readMtimeMs = (filePath) => {
@@ -236,7 +235,6 @@ export class DaemonLoop {
     try {
       invalidateAllProxyFetchCaches();
       ch.services?.reloadLlmConfig?.();
-      ch.services?._lazyThoughtService?.invalidateProxyCache?.();
     } catch {}
   }
 
@@ -485,7 +483,7 @@ export class DaemonLoop {
       const devWatch = process.env.AG_PRISM_DEV_WATCH === '1';
       const watchTargetDir = resolveSafeWatchDir(devWatch ? rootDir : path.dirname(configPath));
       const configBaseName = path.basename(configPath);
-      const aiWatchFiles = new Set(['llm-profiles.json', 'obsidian-prism-plus-thought.json', 'obsidian-prism-thought.json', NETWORK_PROXY_FILENAME]);
+      const aiWatchFiles = new Set(['llm-profiles.json', NETWORK_PROXY_FILENAME]);
       const scheduleAiReload = () => {
         if (!this.running) return;
         this._clearTimer('_aiReloadTimer');
@@ -554,11 +552,8 @@ export class DaemonLoop {
       try {
         const safeLegacyDir = resolveSafeWatchDir(rawLegacyDir);
         if (safeLegacyDir && safeLegacyDir.toLowerCase() !== watchTargetDir.toLowerCase()) {
-          this._legacyThoughtFile = path.join(safeLegacyDir, 'obsidian-prism-plus-thought.json');
           this._legacyProxyFile = path.join(safeLegacyDir, NETWORK_PROXY_FILENAME);
-          this._legacyThoughtMtimeMs = readMtimeMs(this._legacyThoughtFile);
           this._legacyProxyMtimeMs = readMtimeMs(this._legacyProxyFile);
-          this._skipFirstLegacyThoughtCheck = true;
         }
       } catch {}
 

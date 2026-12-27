@@ -18,7 +18,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const VERSION = '2.2.2';
+  const VERSION = '2.3.0';
   const STYLE_ID = 'ag-prism-omni-css';
   const HL_URL = 'ag-omni-url';
   const HL_PATH = 'ag-omni-path';
@@ -37,6 +37,7 @@
     xlsx: 'office', xlsm: 'office', xls: 'office', docx: 'office', pptx: 'office',
     ttf: 'font', otf: 'font', woff: 'font', woff2: 'font', mmd: 'mermaid', mermaid: 'mermaid',
   });
+  const BLOCKED_EXT_RE = /\.(?:bat|cmd|ps1|psm1|psd1|vbs|vbe|wsf|wsh|ws|sct|hta|scr|pif|com|msi|msp|reg|lnk|url|scf|exe|dll|cpl|msc|jar|jse|js|cjs|mjs|appref-ms|search-ms|library-ms|app|command|terminal|chm|iso|img|vhd|vhdx|inf)$/i;
   const AUTO_PREVIEW_EXTS = Object.freeze(['pdf', 'xlsx', 'xlsm', 'xls', 'docx', 'pptx', 'mmd', 'mermaid', 'ttf', 'otf', 'woff2']);
   const AUTO_PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -74,13 +75,13 @@
   };
 
   const CSS_TEXT = [
-    '.ag-omni-menu{position:fixed;z-index:99999;min-width:196px;max-width:300px;padding:4px;border-radius:10px;border:1px solid var(--ag-cs-border-2,rgba(148,163,184,.28));background:var(--ag-cs-surface-2,rgba(20,24,34,.96));color:var(--ag-cs-fg,#e5e7eb);box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(14px);font-size:12px;font-family:inherit;user-select:none}',
+    '.ag-omni-menu{position:fixed;z-index:2147483520;min-width:196px;max-width:300px;padding:4px;border-radius:10px;border:1px solid var(--ag-cs-border-2,rgba(148,163,184,.28));background:var(--ag-cs-surface-2,rgba(20,24,34,.96));color:var(--ag-cs-fg,#e5e7eb);box-shadow:0 10px 30px rgba(0,0,0,.4);backdrop-filter:blur(14px);font-size:12px;font-family:inherit;user-select:none}',
     '.ag-omni-menu-hdr{padding:5px 9px 4px;font-size:10.5px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid rgba(148,163,184,.16);margin-bottom:3px}',
     '.ag-omni-menu-item{display:flex;align-items:center;gap:8px;width:100%;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:12px;text-align:left;cursor:pointer}',
     '.ag-omni-menu-item:hover,.ag-omni-menu-item.is-active{background:rgba(99,102,241,.22)}',
     '.ag-omni-mermaid-zoom-btn{position:absolute;top:6px;right:6px;z-index:3;height:24px;padding:0 7px;border-radius:5px;border:1px solid rgba(148,163,184,.32);background:rgba(15,23,42,.78);color:#e2e8f0;font-size:11px;cursor:pointer;opacity:0;transition:opacity .15s}',
     '[data-omni-mermaid-box]:hover .ag-omni-mermaid-zoom-btn,.ag-omni-mermaid-zoom-btn:focus-visible{opacity:1}',
-    '.ag-omni-lightbox{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:rgba(9,13,22,.88);backdrop-filter:blur(6px)}',
+    '.ag-omni-lightbox{position:fixed;inset:0;z-index:2147483525;display:flex;flex-direction:column;background:rgba(9,13,22,.88);backdrop-filter:blur(6px)}',
     '.ag-omni-lb-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:rgba(17,22,34,.96);border-bottom:1px solid rgba(148,163,184,.2);color:#e2e8f0;font-size:12px}',
     '.ag-omni-lb-actions{display:flex;align-items:center;gap:6px}',
     '.ag-omni-lb-btn{padding:4px 9px;border-radius:6px;border:1px solid rgba(148,163,184,.28);background:rgba(30,41,59,.8);color:#e2e8f0;font-size:11.5px;cursor:pointer}',
@@ -90,7 +91,7 @@
     '.ag-omni-lb-stage svg{max-width:100%;height:auto;display:block}',
     '.ag-omni-aux-btn{margin-top:10px;padding:6px 14px;border-radius:7px;border:1px solid rgba(99,102,241,.5);background:rgba(99,102,241,.18);color:inherit;font-size:12px;font-weight:500;cursor:pointer}',
     '.ag-omni-aux-btn:hover{background:rgba(99,102,241,.32)}',
-    '.ag-omni-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100001;padding:7px 14px;border-radius:999px;background:rgba(17,24,39,.94);color:#f3f4f6;border:1px solid rgba(148,163,184,.28);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}',
+    '.ag-omni-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2147483530;padding:7px 14px;border-radius:999px;background:rgba(17,24,39,.94);color:#f3f4f6;border:1px solid rgba(148,163,184,.28);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}',
     '::highlight(ag-omni-url){color:#60a5fa;text-decoration:underline}',
     '::highlight(ag-omni-path){color:#a5b4fc;text-decoration:underline dotted}',
   ].join('\n');
@@ -363,12 +364,21 @@
       if (typeof W?.__agPrismOmniCall !== 'function') {
         return Promise.resolve({ ok: false, offline: true, action });
       }
+      if (typeof W?.__agPrismOmniResolve !== 'function') {
+        W.__agPrismOmniResolve = (resId, payload) => {
+          const entry = pendingRpc.get(resId);
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          pendingRpc.delete(resId);
+          entry.resolve(payload);
+        };
+      }
       return new Promise((resolve) => {
         const id = ++rpcSeq;
         const timer = setTimeout(() => { pendingRpc.delete(id); resolve({ ok: false, timeout: true, action }); }, timeoutMs);
         pendingRpc.set(id, { resolve, timer });
         try {
-          W.__agPrismOmniCall(JSON.stringify({ id, action, ...params, input: { action, ...params } }));
+          W.__agPrismOmniCall(JSON.stringify({ ...params, id, action, input: { action, ...params } }));
         } catch (err) {
           clearTimeout(timer);
           pendingRpc.delete(id);
@@ -597,6 +607,7 @@
       if (!cleanPath) return { ok: false };
       const wsHint = opts.workspaceHint || discoverWorkspaceRoot();
       if (opts.mode === 'external' || linkTarget === 'external') {
+        if (BLOCKED_EXT_RE.test(cleanPath)) return { ok: false, blocked: true, error: 'Blocked script/executable extension' };
         return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: wsHint });
       }
       const openId = `op_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -620,6 +631,7 @@
         return res;
       }
       if (res && res.blocked) return res;
+      if (BLOCKED_EXT_RE.test(cleanPath)) return res || { ok: false, blocked: true };
       return callOmniRpc('openExternal', { path: cleanPath, workspaceHint: wsHint });
     }
 
@@ -852,10 +864,12 @@
       if (meta.kind === 'file') {
         ev.preventDefault();
         ev.stopPropagation();
+        ev.stopImmediatePropagation?.();
         void openFile(meta.filePath, { mode: (ev.ctrlKey || ev.metaKey) ? 'external' : 'workbench', lineStart: meta.lineStart, lineEnd: meta.lineEnd });
       } else if (meta.kind === 'url' && !ev.target.closest?.('a[href]')) {
         ev.preventDefault();
         ev.stopPropagation();
+        ev.stopImmediatePropagation?.();
         void openUrl(meta.url);
       }
     }

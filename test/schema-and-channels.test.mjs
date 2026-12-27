@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
@@ -95,7 +96,6 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
     'omni',
     'hostI18n',
     'swarmI18n',
-    'thought',
     'inlineDiff',
     'telemetry',
     'effortSlider',
@@ -111,7 +111,6 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
   const report = cdp.getChannelBudgetReport(
     {
       ...cdp.createFreshInstallConfig(),
-      thoughtTranslate: 'ai',
       hostLocalization: 'on',
       omniModule: 'on',
       inlineDiffEnabled: true,
@@ -122,22 +121,23 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
   );
   assert.equal(report.ok, true, `Over-budget channels: ${report.overBudgetChannels.join(', ')}`);
 
-  // Task A regression guards: Ch5 deduplicated (no thought-settings-ui.js), Ch6 bootCfg slimmed (< 95%)
-  const thoughtRep = report.channels.find((c) => c.id === 'thought');
+  // Task A regression guards: Ch5 thought removed, Ch6 bootCfg slimmed (< 95%)
+  assert.equal(report.channels.find((c) => c.id === 'thought'), undefined, 'Ch5 thought must be removed');
+  assert.equal(fs.existsSync(path.join(ROOT_DIR, 'vendor', 'thought-translator')), false);
   const inlineDiffRep = report.channels.find((c) => c.id === 'inlineDiff');
-  assert.ok(thoughtRep && thoughtRep.bytes < 115 * 1024, `Ch5 thought should be ~100 KB after dedup, got ${thoughtRep?.bytes}`);
   assert.ok(inlineDiffRep && inlineDiffRep.bytes / inlineDiffRep.budgetBytes < 0.95, `Ch6 inlineDiff should be < 95%, got ${inlineDiffRep?.bytes}/${inlineDiffRep?.budgetBytes}`);
-  const thoughtExpr = cdp.buildThoughtExpression({ ...cdp.createFreshInstallConfig(), thoughtTranslate: 'ai' }, { noDiskCache: true });
-  assert.ok(!thoughtExpr.includes('__agPrismThoughtSettingsUi'), 'Ch5 thought must not bundle or mutate __agPrismThoughtSettingsUi');
   const inlineDiffExpr = cdp.buildInlineDiffInjectExpression({ ...cdp.createFreshInstallConfig(), inlineDiffEnabled: true }, { noDiskCache: true });
   assert.ok(!inlineDiffExpr.includes('weatherCity'), 'Ch6 inlineDiff bootCfg must not serialize full 97-key config.json');
+
+  // Legacy thoughtTranslate keys in existing user config are safely ignored
+  const sanitized = cdp.reconcileConfigAliases({ ...cdp.createFreshInstallConfig(), thoughtTranslate: 'ai', thoughtTrigger: 'preload', thoughtView: 'bilingual' });
+  assert.equal(sanitized.thoughtTranslate, undefined);
 
   // Check each channel expression parses in V8
   for (const ch of cdp.CHANNEL_REGISTRY) {
     const expr = ch.build(
       {
         ...cdp.createFreshInstallConfig(),
-        thoughtTranslate: 'ai',
         hostLocalization: 'on',
       },
       { noDiskCache: true }
@@ -173,7 +173,6 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
   assert.equal(probeResult.hasPrismPlus, false);
 
   // Version consistency guard: ui-runtime.js & omni-client.js must match cdp.PLUGIN_VERSION (no hot-heal loop)
-  const fs = require('node:fs');
   const runtimeSrc = fs.readFileSync(path.join(ROOT_DIR, 'ui-runtime.js'), 'utf8');
   const omniSrc = fs.readFileSync(path.join(ROOT_DIR, 'vendor', 'omni-viewer', 'omni-client.js'), 'utf8');
   assert.match(runtimeSrc, new RegExp(`const VERSION = '${cdp.PLUGIN_VERSION}'`));
@@ -181,7 +180,6 @@ test('Ch1 bundle and all 11 kept channels compile cleanly with valid JS syntax',
 });
 
 test('sidebar partitions header fallback, Ch18 inject/destroy wiring, and optDarkAuraNeon removal', () => {
-  const fs = require('node:fs');
   const injectSrc = fs.readFileSync(path.join(ROOT_DIR, 'inject.js'), 'utf8');
   assert.match(injectSrc, /ch\.id === 'sidePanelVtabs'/);
   assert.match(injectSrc, /sidePanelVtabsScriptId:\s*null/);
@@ -344,7 +342,6 @@ test('Ch4 hostI18n detectLayer2ChromeZh skips prism-owned and neko-owned nodes s
 });
 
 test('style.css removes hardcoded sidebar Liquid Glass rules and delegates to glass-12-engine.js & prismPlus', () => {
-  const fs = require('node:fs');
   const css = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
   assert.ok(!css.includes('html[data-ag-cs-style][data-ag-cs-sidebar-glass="1"]'));
 

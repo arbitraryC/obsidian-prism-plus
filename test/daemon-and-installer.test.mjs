@@ -9,13 +9,12 @@ import { RpcDispatcher } from '../src/daemon/rpc-dispatcher.mjs';
 import { ChannelServiceManager } from '../src/daemon/channel-services.mjs';
 import { PRISM_PLUS_BINDING } from '../src/daemon/constants.mjs';
 import { validateCompileCacheDir } from '../src/daemon/compile-cache-guard.mjs';
-import { ThoughtTranslatorService } from '../vendor/thought-translator/translator-service.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const require = createRequire(import.meta.url);
 
-test('RpcDispatcher handles PRISM_PLUS_BINDING weather, hakimi, and thought-rpc in trusted main frame', async () => {
+test('RpcDispatcher handles PRISM_PLUS_BINDING weather and hakimi in trusted main frame', async () => {
   const evals = [];
   const svcs = new ChannelServiceManager({
     rootDir: ROOT_DIR,
@@ -30,9 +29,6 @@ test('RpcDispatcher handles PRISM_PLUS_BINDING weather, hakimi, and thought-rpc 
     getCdp: () => ({ PRISM_PLUS_BINDING }),
     channelOrchestrator: {
       services: svcs,
-      ensureThoughtService: async () => ({
-        getSanitizedConfig: () => ({ ok: true, activeProfileId: 'test', profiles: [] }),
-      }),
     },
   });
 
@@ -75,14 +71,14 @@ test('RpcDispatcher handles PRISM_PLUS_BINDING weather, hakimi, and thought-rpc 
   assert.equal(resolvedOutfit?.ok, true);
   assert.ok(resolvedOutfit?.assets?.idle?.startsWith('data:image/webp;base64,'));
 
-  // 3. Thought RPC fallback
+  // 3. Removed thought-rpc returns unknown action
   await rpc.handleBindingCall(trustedEntry, {
     name: PRISM_PLUS_BINDING,
     executionContextId: 10,
     payload: JSON.stringify({ id: 3, action: 'thought-rpc', payload: { action: 'get-config' } }),
   });
   assert.equal(evals.length, 3);
-  assert.match(evals[2].params.expression, /"activeProfileId":"test"/);
+  assert.match(evals[2].params.expression, /Unknown prismPlus action: thought-rpc/);
 
   // 4. Untrusted sub-frame ignored
   await rpc.handleBindingCall(trustedEntry, {
@@ -179,7 +175,7 @@ test('RpcDispatcher handles PRISM_PLUS_BINDING get-hakimi-metrics via telemetryS
   assert.equal(staleEvals.length, 0);
 });
 
-test('RpcDispatcher broadcasts thought-rpc save-config to peer sessions and compile-cache-guard accepts obsidian-prism-plus', async () => {
+test('compile-cache-guard accepts obsidian-prism-plus and thought-rpc does not broadcast to peer sessions', async () => {
   const peerEvals = [];
   const rpc = new RpcDispatcher({
     getCdp: () => ({ PRISM_PLUS_BINDING, readConfig: () => ({ features: { ai: true } }) }),
@@ -211,11 +207,7 @@ test('RpcDispatcher broadcasts thought-rpc save-config to peer sessions and comp
         ],
       ]),
     },
-    channelOrchestrator: {
-      ensureThoughtService: async () => ({
-        saveConfig: () => ({ ok: true }),
-      }),
-    },
+    channelOrchestrator: {},
   });
 
   const entry1 = rpc.sessionRegistry.sessions.get('p1');
@@ -224,7 +216,7 @@ test('RpcDispatcher broadcasts thought-rpc save-config to peer sessions and comp
     executionContextId: 10,
     payload: JSON.stringify({ id: 7, action: 'thought-rpc', payload: { action: 'save-config', viewMode: 'bilingual' } }),
   });
-  assert.ok(peerEvals.some((e) => /opp-thought-slot/.test(e.params.expression) && /reloadConfig/.test(e.params.expression)));
+  assert.equal(peerEvals.length, 0);
 
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'opp-ccg-'));
   try {
@@ -234,47 +226,6 @@ test('RpcDispatcher broadcasts thought-rpc save-config to peer sessions and comp
     assert.equal(res.ok, true, `Unexpected reason: ${res.reason}`);
   } finally {
     fs.rmSync(tmpBase, { recursive: true, force: true });
-  }
-});
-
-test('ThoughtTranslatorService uses isolated obsidian-prism-plus-thought.json and migrates legacy profiles once', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opp-thought-'));
-  try {
-    const cfgDir = path.join(tmpDir, '.gemini', 'config');
-    fs.mkdirSync(cfgDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(cfgDir, 'agy-thought-translator-profiles.json'),
-      JSON.stringify({
-        activeProfileId: 'legacy1',
-        profiles: [
-          {
-            id: 'legacy1',
-            name: 'Legacy Profile',
-            baseUrl: 'https://api.example.com/v1',
-            apiKey: 'dummy-test-key',
-            model: 'test-model',
-          },
-        ],
-      })
-    );
-    fs.writeFileSync(
-      path.join(cfgDir, 'agy-thought-translator.json'),
-      JSON.stringify({ translateTitles: true, translateToolSummaries: true, thoughtView: 'bilingual' })
-    );
-
-    const svc = new ThoughtTranslatorService({ homeDir: tmpDir });
-    assert.equal(path.basename(svc.configFile), 'obsidian-prism-plus-thought.json');
-    assert.equal(path.basename(svc.cacheFile), 'obsidian-prism-plus-thought-cache.json');
-
-    const loaded = svc.loadStore();
-    assert.equal(loaded.activeProfileId, 'legacy1');
-    assert.equal(loaded.translateTitles, true);
-    assert.equal(loaded.translateToolSummaries, true);
-    assert.equal(loaded.viewMode, 'bilingual');
-    assert.ok(fs.existsSync(svc.configFile), 'Should seed obsidian-prism-plus-thought.json once');
-    assert.ok(fs.existsSync(path.join(cfgDir, 'agy-thought-translator-profiles.json')), 'Legacy file must stay intact');
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
@@ -367,9 +318,10 @@ test('install-plugin.cjs installs plugin cleanly, removes stale hakimi-pet, and 
     assert.equal(updatedHost.plugins['agy-thought-translator'].enabled, false);
 
     const seededCfg = JSON.parse(fs.readFileSync(path.join(targetDir, 'config.json'), 'utf8'));
-    assert.equal(seededCfg.thoughtTranslate, 'ai');
-    assert.equal(seededCfg.thoughtTrigger, 'preload');
-    assert.equal(seededCfg.thoughtView, 'bilingual');
+    assert.equal(seededCfg.thoughtTranslate, undefined);
+    assert.equal(seededCfg.thoughtTrigger, undefined);
+    assert.equal(seededCfg.thoughtView, undefined);
+    assert.equal(seededCfg.showWeather, true);
 
     const status = installer.getInstallStatus({ hostConfigDir, targetDir, hostConfigPath });
     assert.equal(status.installed, true);
@@ -451,4 +403,92 @@ test('splash-launcher bundle is silent (no audio module/assets) and preserves --
 
   const rpcSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'daemon', 'rpc-dispatcher.mjs'), 'utf8');
   assert.match(rpcSrc, /child\.on\('error'/);
+});
+
+test('core daemon, storage-guard z-index, remove.js pids/purge list, schema validators, inject.js Ch25-Ch28, and session timer cleanup', async () => {
+  // 1. ChannelServiceManager disposing guard
+  const svcs = new ChannelServiceManager({ rootDir: ROOT_DIR });
+  svcs.markStopping();
+  assert.equal(await svcs.ensureOmniServer(), null);
+  assert.equal(await svcs.ensureGeminiPetServer(), null);
+
+  // 2. storage-guard z-index avoids tie with #hagemi-pet-host (2147483000)
+  const { buildStorageGuardBannerExpression } = await import('../sidecars/daemon/storage-guard-ui.mjs');
+  const sgExpr = buildStorageGuardBannerExpression({ copy: {} });
+  assert.match(sgExpr, /z-index:2147483050/);
+  assert.doesNotMatch(sgExpr, /z-index:2147483000/);
+
+  // 3. remove.js PURGE_EXACT_FILES includes obsidian-prism-plus-* and stopWatcher targets distinct .watch.pid & .daemon.pid
+  const removeMod = require(path.join(ROOT_DIR, 'remove.js'));
+  const manifestMod = require(path.join(ROOT_DIR, 'src', 'platform', 'install-manifest.cjs'));
+  for (const name of [
+    'obsidian-prism-plus-thought.json',
+    'obsidian-prism-plus-thought-cache.json',
+    'obsidian-prism-plus-usage-rollup-cache.json',
+    'obsidian-prism-plus-storage-guard-state.json',
+  ]) {
+    assert.ok(removeMod.PURGE_EXACT_FILES.includes(name), `PURGE_EXACT_FILES missing ${name}`);
+    assert.ok(manifestMod.PURGE_DATA_FILES.includes(name), `PURGE_DATA_FILES missing ${name}`);
+  }
+  const removeSrc = fs.readFileSync(path.join(ROOT_DIR, 'remove.js'), 'utf8');
+  assert.match(removeSrc, /opts\.watchPidFile\s*\|\|\s*path\.join\(__dirname,\s*'\.watch\.pid'\)/);
+  assert.match(removeSrc, /opts\.daemonPidFile\s*\|\|\s*PID_FILE/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opp-rm-pids-'));
+  try {
+    const watchPidPath = path.join(tmpDir, '.watch.pid');
+    const daemonPidPath = path.join(tmpDir, '.daemon.pid');
+    fs.writeFileSync(watchPidPath, '999991');
+    fs.writeFileSync(daemonPidPath, '999992');
+    const stopped = [];
+    await removeMod.stopWatcher({
+      watchPidFile: watchPidPath,
+      daemonPidFile: daemonPidPath,
+      isPidAlive: () => false,
+      isExpectedDaemonProcess: () => true,
+      kill: (pid) => { stopped.push(pid); },
+      gracefulTimeoutMs: 50,
+      killWaitMs: 50,
+    });
+    assert.deepEqual(stopped.slice(0, 2), [999991, 999992]);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 4. schema.cjs integer validators and warn < critical cross-check
+  const schema = require(path.join(ROOT_DIR, 'src', 'config', 'schema.cjs'));
+  for (const key of [
+    'capsuleCacheWarnMin',
+    'capsuleCacheColdMin',
+    'capsuleContextWarnPct',
+    'capsuleContextCriticalPct',
+    'capsuleQueueWarnSec',
+  ]) {
+    assert.equal(schema.VALIDATORS[key]?.type, 'integer', `VALIDATORS missing integer spec for ${key}`);
+    assert.ok(Number.isInteger(schema.VALIDATORS[key]?.min));
+    assert.ok(Number.isInteger(schema.VALIDATORS[key]?.max));
+  }
+  const fixedThresholds = schema.reconcileConfigAliases({
+    capsuleCacheWarnMin: 10,
+    capsuleCacheColdMin: 5,
+    capsuleContextWarnPct: 90,
+    capsuleContextCriticalPct: 80,
+  });
+  assert.ok(fixedThresholds.capsuleCacheWarnMin < fixedThresholds.capsuleCacheColdMin);
+  assert.ok(fixedThresholds.capsuleContextWarnPct < fixedThresholds.capsuleContextCriticalPct);
+
+  // 5. inject.js includes PRISM_PLUS_BINDING and Ch25-Ch28 in runtime channels
+  const injectSrc = fs.readFileSync(path.join(ROOT_DIR, 'inject.js'), 'utf8');
+  assert.match(injectSrc, /PRISM_PLUS_BINDING/);
+  for (const id of ['prismPlus', 'nekoPet', 'bookmarks', 'geminiPet']) {
+    assert.match(injectSrc, new RegExp(`ch\\.id === '${id}'`));
+  }
+
+  // 6. session-registry.mjs clears _isoPauseTimers on session close
+  const { SessionRegistry } = await import('../src/daemon/session-registry.mjs');
+  const regSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'daemon', 'session-registry.mjs'), 'utf8');
+  const onCloseBlock = regSrc.slice(regSrc.indexOf('session.onClose = () =>'), regSrc.indexOf('transitionEntryState(entry, ENTRY_FSM_STATES.DETACHED'));
+  assert.match(onCloseBlock, /entry\._isoPauseTimers/);
+  assert.match(onCloseBlock, /clearTimeout\(tid\)/);
+  assert.equal(typeof SessionRegistry, 'function');
 });

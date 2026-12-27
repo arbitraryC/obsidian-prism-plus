@@ -1,6 +1,6 @@
 # Obsidian Prism Plus (`obsidian-prism-plus`) 技术手册与维护指南
 
-> **版本**：`v2.2.2` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
+> **版本**：`v2.3.0` · **协议**：`GPL-3.0-only` · **运行环境**：`Node.js >= 22.0.0`（Zero-ASAR 零宿主文件侵入）  
 > **源码工作区**：`<repo-root>`  
 > **实际安装目录**：`%USERPROFILE%\.gemini\config\plugins\obsidian-prism-plus`
 
@@ -146,14 +146,13 @@ obsidian-prism-plus/
 | **Ch2** | `omni` | `__agPrismOmni` | `OMNI_BINDING` | `29,161 / 81,920 B` (`80 KB`) | 轻量主窗口桥接：聊天 `file://`/`button[title]`/裸路径点击、React Fiber 不支持预览面板与右键菜单路由至 Better Sidebar「文件工作台」、原位 Mermaid `⤢` 放大（已删除重复 `workbench-page.mjs` / `workbench-i18n-tr.mjs`） |
 | **Ch4** | `hostI18n` | `__agPrismHostI18n` | — | `314,885 / 573,440 B` (`560 KB`) | 宿主主界面（含左右侧边栏与弹窗）`zh-CN` 增量/动态 DOM 汉化 |
 | **Ch4.5** | `swarmI18n` | `__agPrismSwarmI18n` | — | `34,803 / 49,152 B` (`48 KB`) | Swarm 协作面板独立 iframe（`oopif-swarm`）中文汉化 |
-| **Ch5** | `thought` | `__agPrismThought` | `THOUGHT_BINDING` | `~103.0 KB / 163,840 B` (`160 KB`，默认关闭，已去重 `thought-settings-ui.js`；内置指数退避 + 连续 3 次网络失败 120s 熔断) | 思维链、对话标题与工具调用摘要自动翻译 |
 | **Ch6** | `inlineDiff` | `__agPrismInlineDiff` | `INLINE_DIFF_BINDING` | `51,641 / 57,344 B` (`56 KB`，已精简最小 `bootCfg` 与压缩包装层) | 对话流中文件变更的行内 Diff 预览卡片 |
 | **Ch13** | `telemetry` | `__agPrismTelemetry` / `__agPrismCapsuleDeck` | — | `~44 KB / 147,456 B` (`144 KB`) | 输入框底部 Capsule 遥测条（`#opp-capsule-strip`：Git 分支胶囊 + 上下文占比/四列明细/缓存状态 + 请求报错/首字等待提醒 + 一键 `/compact`） |
 | **Ch14** | `effortSlider` | `__agPrismEffortSlider` / `AntigravityCodexEffortSlider` | — | `150,079 / 172,032 B` (`168 KB`) | 模型面板内全模型「星芒散落」推理滑条与「✦ 星花轨 + 棱镜图标」`Orchestrator` 开关（`.dk-orch-btn`） |
 | **Ch15** | `workbenchEnhancer` | `__agPrismHostEnhancer` | — | `57,054 / 131,072 B` (`128 KB`) | 工作台与左侧栏增强（紧凑密度、顶部多余导航折叠收纳、滚动平滑与滚动条优化） |
 | **Ch17** | `projectPartitions` | `__agPrismProjectPartitions` | `PARTITIONS_BINDING` | `70,887 / 106,496 B` (`104 KB`) | 左侧栏 3 级自动分组（`已置顶 → 项目文件夹名称 → 非项目对话`）与自定义「分区 → 项目 → 会话」目录树 |
 | **Ch18** | `sidePanelVtabs` | `__agPrismSidePanelVtabs` | — | `92,510 / 131,072 B` (`128 KB`) | 右侧辅助面板垂直标签条、可拖拽分隔 Sash 与动效 |
-| **Ch25** | `prismPlus` | `__agPrismPlus` | `PRISM_PLUS_BINDING` | `~245 KB / 270,336 B` (`264 KB`) | **整合总控通道**：12 区域液态玻璃、`Obsidian+` 控制台与精简五页签设置弹窗（「外观与动效 / 工作区增强 / 液态玻璃 / 翻译与天气 / 伴侣桌宠」，零 `Chxx` 面向用户文案、含折叠抽屉与三宠总览）、天气胶囊、双标签模型选择器、嵌入式哈基米、原生右键菜单 React Fiber 汉化、界面精修层（`#opp-refine-css`） |
+| **Ch25** | `prismPlus` | `__agPrismPlus` | `PRISM_PLUS_BINDING` | `~210 KB / 270,336 B` (`264 KB`) | **整合总控通道**：12 区域液态玻璃、`Obsidian+` 控制台与精简五页签设置弹窗（「外观与动效 / 工作区增强 / 液态玻璃 / 顶部天气 / 伴侣桌宠」，零 `Chxx` 面向用户文案、含折叠抽屉与三宠总览）、天气胶囊、双标签模型选择器、嵌入式哈基米、原生右键菜单 React Fiber 汉化、界面精修层（`#opp-refine-css`） |
 | **Ch26** | `nekoPet` | `__agPrismNekoPet` | *(复用 `PRISM_PLUS_BINDING`)* | `55,418 / 131,072 B` (`128 KB`) | **悬浮猫娘挂件与气泡通道**：右下角贴边 5 帧猫娘（双内置皮肤 + 自定义帧/音效 + 拖拽吸附）、左键三段气泡（额度/上下文 → 语录 → 关闭）、轮次结束 10 秒增量播报、DOM+RPC 双通道 4 秒审查/权限确认提醒、右键直达设置弹窗「猫娘挂件」子页 |
 | **Ch27** | `bookmarks` | `__agPrismBookmarks` | *(复用 `PRISM_PLUS_BINDING`)* | `66,237 / 98,304 B` (`96 KB`) | **对话书签与悬浮抽屉通道**（`Alt+B`）：消息/产物卡片/侧栏文档/划词 4 入口收藏、5 色标签备注、2.8s 抗长历史滚动漂移锁、一键引用到输入框与 Markdown/JSON 导出 |
 | **Ch28** | `geminiPet` | `__agyGeminiPet` | *(守护进程动态回环 HTTP `127.0.0.1:0`)* | `<= 245,760 B` (`240 KB`) | **Gemini 娘 720p 桌宠通道**：适配自 `Chenxuan-Xie/antigravity-gemini-pet`（MIT），106 款 720p 24fps VP9-Alpha 透明动画、6 态 AI 工作联动、节日装扮与动态回环 Range 素材服务；默认开启并与哈基米/悬浮猫娘独立共存 |
@@ -187,8 +186,8 @@ obsidian-prism-plus/
 - 按 `Alt+Shift+T` 或点击顶部 `Obsidian+` 打开控制台（`#opp-settings-backdrop`，`z-index: 2147483600`），包含 5 个标签页：
   1. **外观与光学**：语言/宿主汉化模式、色盘与深浅主题、光晕与波形场、棱镜边框动效等；
   2. **核心组件**：Ch13 底栏 Capsule 上下文与提醒胶囊（开关/缓存变色/过载/等待阈值）、Ch14 星芒散落滑条 & ✦ 星花轨棱镜 Orchestrator、Ch15 侧栏美化和导航折叠、Ch17 左侧自动分组与自定义分区目录、Ch18 右侧栏垂直标签、Ch2/Ch6 Omni 与行内 Diff、哈基米皮肤切换、**破界启动器（无音乐版）** 控制区，以及「前往液态玻璃精调 →」快捷跳转；
-  3. **翻译与天气**：思维链/标题/工具摘要翻译配置（独立保存在 `obsidian-prism-plus-thought.json`）+ 城市天气实时预览与快捷切换；
-  4. **液态玻璃**：位于「翻译与天气」右侧，包含总控开关、5 大场景预设、浮岛/紧贴布局、4 种侧栏列表样式、全局参数与 12 区域独立 9 维光学精调面板；
+  3. **顶部天气**：城市天气实时预览、今天/明天切换与快捷城市按钮（已移除思维链翻译模块）；
+  4. **液态玻璃**：位于「顶部天气」右侧，包含总控开关、5 大场景预设、浮岛/紧贴布局、4 种侧栏列表样式、全局参数与 12 区域独立 9 维光学精调面板；
   5. **猫娘挂件**（独立模块 `src/plus/neko-settings-ui.js`）：总控开关、双皮肤可视化选择、尺寸/气泡缩放/透明度与重置定位、三类气泡开关与一键预览、音效包/音量/自定义音频上传试听、自定义语录管理、以及 5 帧形象自定义上传与单帧/全部重置（右键点击猫娘可直达此页）。
 
 ### 4.4 嵌入式哈基米宠物与原生双标签模型选择器
@@ -211,7 +210,7 @@ obsidian-prism-plus/
   - 仅包含**「上下文」**与**「报错/首字等待提醒」**两枚无边框透明 ghost 胶囊（**故意不包含底栏额度/用量胶囊**，5h 额度继续由哈基米悬停气泡承担）；
   - 圆柱 SVG 仅按缓存新鲜度变色（`fresh`/`warn`/`cold`），百分比按上下文负载阈值变色，速度点支持流式呼吸动画（空闲 `15s` 后柔和褪色）；
   - 悬停或点击弹出 `228px`（上下文）/ `240px`（告警）浮层，已通过 **Body Portal**（`#opp-capsule-pop-ctx` / `#opp-capsule-pop-alert`，`position: fixed; z-index: 2147483500`）挂载至 `document.body` 逃逸输入框层叠上下文，严格高于 `#hagemi-pet-host`（`2147483000`）与 `#opp-neko-pet-root`（`2147479000`），彻底避免被桌面宠物遮挡；包含缓存状态头、已用占比、`4px` 四色分段条及 **`首轮` / `读取` / `思考` / `写入` 4 列竖条明细网格**，底部展示 `TTFT–总耗时`、速度、全对话平均及可选轮次统计。
-  - **一键压缩 `/compact`**：在 `#opp-capsule-strip` 内新增紧凑 `⚡ 压缩` 幽灵胶囊（左键自动触发 `auto`，右键 / `Shift+左键` 仅填入 `/compact ` 前缀 `guide`），并在上下文浮层底部提供 `⚡ 立即压缩` 与 `✏️ 带重点填入` 双按钮；触发前先关闭浮层避让原生 `/` 斜杠菜单，严格验证原生 `/compact` 命令芯片转换成功（或菜单直接执行），绝不将未转换纯文本 `"/compact"` 盲目发给模型。
+  - **一键压缩 `/compact`**：在 `#opp-capsule-strip` 内新增紧凑 `⚡ 压缩` 幽灵胶囊（左键自动触发 `auto`，右键 / `Shift+左键` 仅填入 `/compact ` 前缀 `guide`），并在上下文浮层底部提供 `⚡ 立即压缩` 与 `✏️ 带重点填入` 双按钮；触发前先关闭浮层避让原生 `/` 斜杠菜单，优先点击菜单内层交互子元素（兼容 `aria-selected` Enter 兜底），识别 Lexical `contextScopeItemMention` / `beautifulMention` 节点芯片后等待 `[data-testid="send-button"]` 解锁并自动发送，实现免二次确认一键压缩（仍保留草稿与运行中防误发保护）。
 
 ### 4.6 星芒散落推理滑条与 Orchestrator 开关（`Ch14`）
 - **星芒散落滑条**（[spark-effort-renderer.js](vendor/effort-slider/spark-effort-renderer.js)、[upstream-client.js](vendor/effort-slider/upstream-client.js)）：
@@ -273,7 +272,7 @@ obsidian-prism-plus/
 
 ### 5.2 关键 `config.json` 字段（`src/config/schema.cjs`）
 
-- **本地化与翻译**：`hostLocalization`（默认 `'on'`，可选 `'auto' | 'on' | 'off'`）、`language`（`'zh-CN'`）、`thoughtTranslate` / `thoughtTrigger` / `thoughtView`
+- **本地化**：`hostLocalization`（默认 `'on'`，可选 `'auto' | 'on' | 'off'`）、`language`（`'zh-CN'`）（已移除 `thoughtTranslate` / `thoughtTrigger` / `thoughtView`）
 - **液态玻璃与侧栏**：`sidebarLiquidGlass`（默认 `true`）、`glass12Config`（JSON 字符串，最大 `8192` 字节，禁止含 `\0\r\n`，默认 `''` 表示继承 `sidebarLiquidGlass`）、`sidebarRestyle`（`true`）、`sidebarCompact`（`false`）、`sidebarNavFold`（`'off'`）、`sidebarFolderGroups`（默认 `true`，控制左侧 `已置顶 → 项目文件夹名称 → 非项目对话` 自动分组）、`projectPartitions`（`'off'` / `'on'`）、`sidePanelVerticalTabs`（`'off'` / `'on'`）
 - **加值交互模块**：`hakimiPetMode`（`'dynamic' | 'kanagawa' | 'claude' | 'everforest' | 'off'`）、`modelCategoryTabs`（`true`）、`showWeather`（`true`）、`weatherCity`（默认 `'西安'`）、`weatherDay`（`'today' | 'tomorrow'`）、`inlineDiffEnabled`（`true`）、`omniModule`（`'on'`）、`capsuleDeckEnabled`（默认 `true`）与 `capsuleShowCacheHit` / `capsuleShowSpeed` / `capsuleSpeedAnim` / `capsuleShowBreakdown` / `capsuleShowTurnMetrics` / `capsuleCacheWarnMin` / `capsuleCacheColdMin` / `capsuleContextWarnPct` / `capsuleContextCriticalPct` / `capsuleQueueWarnSec`、`telemetryModule` / `effortSliderModule`
 
@@ -288,7 +287,6 @@ obsidian-prism-plus/
 | `get-hakimi-outfit` | `{ outfit }` | 批量返回整套皮肤的所有姿势资源（避免逐帧往返 IPC） |
 | `get-hakimi-metrics` | `{ conversationId? }` | 返回当前激活模型名称、`groups`（5h 配额百分比）、`todayTokens` |
 | `get-capsule-snapshot` | `{ conversationId, prefs? }` | 只读解析本地 `conversations/<id>.db`（`node:sqlite` + WAL 指纹缓存），返回上下文分项 token、缓存活跃时间、请求速度与报错/首字等待队列状态 |
-| `thought-rpc` | `{ payload: { action, ... } }` | 转发至 Ch5 思维链翻译服务（含 `save-config` 时跨会话广播刷新） |
 | `neko-get-boot` / `neko-save-prefs` / `neko-get-state` / `neko-upload-frame` / `neko-reset-frames` / `neko-upload-audio` | Ch26 悬浮猫娘挂件与第 5 设置子页专用动作（上传动作允许最大 4MB 载荷，校验图片/音频格式 <= 2.5MB） | 偏好、双皮肤 5 帧与音效 DataURI、实时上下文/5h+周额度/跨项目 `waitingProjects` 聚合态 |
 | `bookmarks-rpc` | `{ subAction: 'list' \| 'upsert' \| 'delete' \| 'clear-conv' \| 'export' \| 'get-stats', ... }` | 转发至 `BookmarksService.handleRpc()`，持久化于 `obsidian-prism-plus-bookmarks.json`，支持 5 色标签筛选、去重/上限校验与 MD/JSON 导出 |
 | `get-splash-launcher-status` | `{}` | 检查 `splash-launcher/AntigravitySplashLauncher.exe` 等文件就绪状态 |
@@ -382,5 +380,11 @@ http.get('http://127.0.0.1:<PORT>/json', (res) => {
 
 ### 7.4 近期版本变更摘要
 
+- **`v2.3.0`**：全面完成四路巡检与全量修复（112 项根仓测试 + 13 项工作台安全测试全绿）：
+  - **移除思维链翻译并清理残留**：彻底删除 Ch5 思维链翻译模块、`__agPrismThoughtBridge` 与死 CSS/同步代码，修复守护进程 `disposeAll()` 崩溃并补齐 `CORE_ESM_SCAN_SUBDIRS` 与 Ch26/27/28 关停契约；
+  - **一键 `/compact` 免二次确认**：兼容 Lexical 序列化节点与 `role="option"` 子节点点击、`[data-testid="send-button"]` 轮询解锁，保留草稿/运行态/防纯文本直发守卫；
+  - **安全与工作台加固**：统一工作台与 Omni 敏感清单复用 `sensitive-path-rules.json`（拦截 `-plus-` 前缀及凭据文件），封堵 Better Sidebar `?root=` 静默越界注册（返回 `403`），修复 `sendOmniRpc` 与兜底 RPC `id` 覆盖、Windows 反斜杠路径、`#L` 横幅及 `pymupdf` 导入警告；
+  - **宿主汉化精度与稳定性**：40 条非日期未锚定正则补齐边界并限制二段重扫防路径/命令误翻，修复 `Message from` 括号拼接、`Created`/`Updated` 与新增工作动词及反向还原，根治 `_scObs` 48 上限泄漏与自唤醒；
+  - **视觉、交互与多桌宠精修**：消除右侧栏展开顶栏玻璃劈穿与过渡黑带/徽章裁切、统一全局 `z-index` 阶梯（设置弹窗开窗压暗含外部 Hagemi 在内的全部桌宠）、修复 Orchestrator 开关双向回弹与默认分区创建入口、补全书签中文操作栏与快捷键防冲突、升级推理滑条滚轮/键盘/中文等级显示、修复底部模型选择器裁切与亮色主题对比度。
 - **`v2.2.2`**：升级文件链接跳转为**自动展开右侧辅助栏并直达「文件工作台」**（无标签时自动从插件/新建菜单打开）；并优化全链路速度：点击即刻并行展开 + 共享 `id` 通过定向 `postMessage` 直传当前会话 iframe 调用新增的 `POST /api/resolve-open`（绕开 `~440~920ms` 串行 RPC 阻塞），禁止隐藏后台 iframe 抢消费 `open-queue.json`，冷启动改为非阻塞并发刷新目录树。
 - **`v2.2.1`**：修复 `host-i18n` 在 `Message from <name> (<code>)` 拆分节点下的语序错位；补齐 `Editing` / `Reading` / `Writing` 等 14 条进行时步骤动词模板与 `tool-step-verbs.js` 多语言映射；为 `[data-testid="artifact-row"]` 增加用户内容边界保护，避免产物标题被误翻；本地化 `project-partitions` 侧栏相对时间单位（`分钟` / `小时` / `天`，保留旧字符串参数兼容）。

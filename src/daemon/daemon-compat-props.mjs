@@ -139,8 +139,6 @@ export class PrismDaemonCompatBase {
   set _sidebarServicePromise(v) { this._s().channelOrchestrator.services._sidebarServicePromise = v; }
   get _sidebarStopped() { return this._s().channelOrchestrator.services._sidebarStopped; }
   set _sidebarStopped(v) { this._s().channelOrchestrator.services._sidebarStopped = v; }
-  get _lazyThoughtService() { return this._s().channelOrchestrator.services._lazyThoughtService; }
-  set _lazyThoughtService(v) { this._s().channelOrchestrator.services._lazyThoughtService = v; }
   get _lazyWallpaperService() { return this._s().channelOrchestrator.services._lazyWallpaperService; }
   set _lazyWallpaperService(v) { this._s().channelOrchestrator.services._lazyWallpaperService = v; }
   get _wallpaperServicePromise() { return this._s().channelOrchestrator.services._wallpaperServicePromise; }
@@ -165,12 +163,6 @@ export class PrismDaemonCompatBase {
   set swarmI18nExpr(v) { this._s().channelOrchestrator.setChannelExpr('swarmI18n', v); }
   get swarmI18nCodeHash() { return this._s().channelOrchestrator.getChannelHash('swarmI18n'); }
   set swarmI18nCodeHash(v) { this._s().channelOrchestrator.setChannelHash('swarmI18n', v); }
-  get thoughtExpr() { return this._s().channelOrchestrator.getChannelExpr('thought'); }
-  set thoughtExpr(v) { this._s().channelOrchestrator.setChannelExpr('thought', v); }
-  get thoughtCodeHash() { return this._s().channelOrchestrator.getChannelHash('thought'); }
-  set thoughtCodeHash(v) { this._s().channelOrchestrator.setChannelHash('thought', v); }
-  get _thoughtHashSource() { return this._s().channelOrchestrator.getChannelHashSource('thought'); }
-  set _thoughtHashSource(v) { this._s().channelOrchestrator.setChannelHashSource('thought', v); }
   get inlineDiffExpr() { return this._s().channelOrchestrator.getChannelExpr('inlineDiff'); }
   set inlineDiffExpr(v) { this._s().channelOrchestrator.setChannelExpr('inlineDiff', v); }
   get inlineDiffCodeHash() { return this._s().channelOrchestrator.getChannelHash('inlineDiff'); }

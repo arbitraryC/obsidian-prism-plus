@@ -23,15 +23,21 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  BLOCKED_EXTERNAL_EXEC_EXTS,
   MAX_TEXT_BYTES,
   TRUNCATED_TEXT_BYTES,
   atomicWriteTextFile,
   buildUntrackedUnifiedDiff,
+  isBlockedExternalExecPath,
+  isSensitiveFilePath,
   isSensitiveRoot,
   isValidBranchName,
   looksBinary,
   parseNumstatOutput,
   readTextPreviewSafe,
+  registerRoot,
+  registeredRoots,
+  resolveInsideRegisteredRoot,
   resolveInsideRoot,
   searchWorkspace,
 } from './core.mjs';
@@ -389,5 +395,81 @@ describe('searchWorkspace 与分支名校验', () => {
     assert.equal(isValidBranchName('main'), true);
     assert.equal(isValidBranchName('feature/ui-polish_v2.0'), true);
     assert.equal(isValidBranchName('release/2026-12'), true);
+  });
+});
+
+describe('安全加固回归：BLOCKED_EXTERNAL_EXEC_EXTS、敏感文件与已登记根目录边界', () => {
+  it('13. isBlockedExternalExecPath 拦截脚本与可执行扩展名并放行普通文档', () => {
+    for (const ext of ['.js', '.mjs', '.cjs', '.jse', '.vbs', '.vbe', '.wsf', '.wsh', '.bat', '.cmd', '.ps1', '.psm1', '.exe', '.msi', '.scr', '.com', '.hta', '.reg', '.lnk', '.dll']) {
+      assert.equal(BLOCKED_EXTERNAL_EXEC_EXTS.has(ext), true, `缺少扩展名: ${ext}`);
+      assert.equal(isBlockedExternalExecPath(`demo${ext}`), true, `应拦截: demo${ext}`);
+    }
+    assert.equal(isBlockedExternalExecPath('F:\\demo\\neko-pet-client.JS'), true);
+    assert.equal(isBlockedExternalExecPath('README.md'), false);
+    assert.equal(isBlockedExternalExecPath('report.pdf'), false);
+    assert.equal(isBlockedExternalExecPath('photo.png'), false);
+  });
+
+  it('14. isSensitiveFilePath / isSensitiveRoot 与 omni-server 敏感文件规则一致', () => {
+    withTempDir((tmp) => {
+      const sensitiveSamples = [
+        join(tmp, '.env'),
+        join(tmp, '.env.local'),
+        join(tmp, 'server.pem'),
+        join(tmp, 'private.key'),
+        join(tmp, 'credentials.json'),
+        join(tmp, 'secrets.json'),
+        join(tmp, 'obsidian-prism-thought.json'),
+        join(tmp, 'obsidian-prism-thought-cache.json'),
+        join(tmp, 'obsidian-prism-thought-cache.json.tmp'),
+        join(tmp, 'thought-translator', 'state.json'),
+        join(tmp, 'id_ed25519'),
+      ];
+      for (const sample of sensitiveSamples) {
+        assert.equal(isSensitiveFilePath(sample), true, `isSensitiveFilePath 应拦截: ${sample}`);
+        assert.equal(isSensitiveRoot(sample), true, `isSensitiveRoot 应拦截: ${sample}`);
+      }
+      assert.equal(isSensitiveFilePath(join(tmp, 'README.md')), false);
+      assert.equal(isSensitiveRoot(join(tmp, 'notes.txt')), false);
+    });
+  });
+
+  it('15. resolveInsideRegisteredRoot 仅放行已登记根目录且绝不自动登记外部目录', () => {
+    withTempDir((tmp) => {
+      const ws = join(tmp, 'ws');
+      const nested = join(ws, 'sub');
+      const external = join(tmp, 'external');
+      mkdirSync(nested, { recursive: true });
+      mkdirSync(external, { recursive: true });
+      const insideFile = join(nested, 'ok.md');
+      const envFile = join(ws, '.env');
+      const outsideFile = join(external, 'secret.md');
+      writeFileSync(insideFile, 'ok', 'utf-8');
+      writeFileSync(envFile, 'SECRET=1', 'utf-8');
+      writeFileSync(outsideFile, 'outside', 'utf-8');
+
+      registeredRoots.clear();
+      const validWs = registerRoot(ws);
+      assert.ok(validWs);
+      const snapshot = new Set(registeredRoots);
+
+      // 已登记工作区内的合法文件可解析
+      const ok1 = resolveInsideRegisteredRoot(insideFile, ws);
+      assert.ok(ok1);
+      assert.equal(ok1.target, insideFile);
+      const ok2 = resolveInsideRegisteredRoot(insideFile, '');
+      assert.ok(ok2);
+      assert.equal(ok2.target, insideFile);
+
+      // 敏感文件即使位于已登记工作区内也必须拦截
+      assert.equal(resolveInsideRegisteredRoot(envFile, ws), null);
+
+      // 外部文件（即使伪造 workspaceRoot 为 external）必须拦截且不得污染 registeredRoots
+      assert.equal(resolveInsideRegisteredRoot(outsideFile, ''), null);
+      assert.equal(resolveInsideRegisteredRoot(outsideFile, external), null);
+      assert.deepEqual(Array.from(registeredRoots).sort(), Array.from(snapshot).sort());
+
+      registeredRoots.clear();
+    });
   });
 });

@@ -367,7 +367,7 @@ test('neko-pet-client mounts cleanly, handles 3-step left click, review alert tr
   assert.ok(styleEl, 'style element mounted');
   assert.equal(root.getAttribute('data-opp-owned'), '1');
   assert.equal(styleEl.getAttribute('data-opp-owned'), '1');
-  assert.ok(styleEl.textContent.includes('z-index:2147479000'), 'z-index strictly set to 2147479000');
+  assert.ok(styleEl.textContent.includes('z-index:9930'), 'z-index strictly set to 9930 below menus/modals');
   assert.equal(doc.getElementById('gemini-neko-stats-bar'), null, 'no legacy stats bar');
   assert.equal(root.querySelectorAll('.opp-neko-frame').length, 5, 'renders 5 frame images');
   assert.equal(root.querySelector('.opp-neko-frame').getAttribute('src'), 'data:image/webp;base64,P1');
@@ -594,5 +594,6 @@ test('builders-neko-pet compiles Ch26 expression well within 128 KB budget and h
   assert.ok(exprOn.includes('__agPrismNekoPetDisableAutoBoot'));
 
   const exprOff = builder.buildNekoPetExpression({ nekoPetEnabled: false }, { noDiskCache: true });
-  assert.equal(exprOff, NEKO_PET_REMOVE_EXPRESSION);
+  assert.equal(exprOff, '');
+  assert.doesNotThrow(() => new Function(NEKO_PET_REMOVE_EXPRESSION));
 });

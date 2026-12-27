@@ -47,12 +47,12 @@ const CORE_ESM_SCAN_SUBDIRS = Object.freeze([
   ['sidecars', 'daemon'],
   ['src', 'daemon'],
   ['src', 'security'],
+  ['src', 'plus'],
+  ['src', 'capsule'],
+  ['src', 'bookmarks'],
   ['vendor', 'pulse-dashboard', 'sidecars'],
   ['vendor', 'omni-viewer'],
-  ['vendor', 'sidebar-studio'],
-  ['vendor', 'thought-translator'],
-  ['vendor', 'wallpaper'],
-  ['vendor', 'prompt-suggester'],
+  ['vendor', 'gemini-pet'],
 ]);
 const CORE_DRIFT_CHECK_INTERVAL_MS = 60000;
 const ELECTRON_HOST_BIN_RE = /^(?:antigravity|electron|agy|code|cursor)(?:\.exe)?$/i;

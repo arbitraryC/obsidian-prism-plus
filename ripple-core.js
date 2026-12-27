@@ -15,9 +15,9 @@
     cloudDrift: 8,
     idleAlphaLight: 0.172,
     idleAlphaDark: 0.13,
-    speedNear: 1100,
-    speedFar: 80,
-    speedFalloff: 240,
+    speedNear: 1450,
+    speedFar: 220,
+    speedFalloff: 360,
     damping: 1,
     borderCells: 6,
     turbulence: 0.45,
@@ -278,7 +278,7 @@
       }
     }
     const raiseSpeeds = (c, r) => boostSpeeds(c, r, RIPPLE.speedFalloff * 4.6, RIPPLE.speedNear - RIPPLE.speedFar, RIPPLE.speedFalloff);
-    const raiseWakeSpeeds = (c, r, sn) => boostSpeeds(c, r, RIPPLE.speedFalloff * 0.65, (RIPPLE.speedNear - RIPPLE.speedFar) * (0.14 + 0.14 * sn), RIPPLE.speedFalloff * 0.55);
+    const raiseWakeSpeeds = (c, r, sn) => boostSpeeds(c, r, RIPPLE.speedFalloff * 0.85, (RIPPLE.speedNear - RIPPLE.speedFar) * (0.28 + 0.24 * sn), RIPPLE.speedFalloff * 0.72);
     const softGain = (k, ld) => { const n = 1 + ld; return M.tanh(k * n) / (M.tanh(k) * n); };
     const injectGain = () => softGain(RIPPLE.injectSoftness, load);
     const skimmerGain = () => softGain(0.85, wakeLoad);

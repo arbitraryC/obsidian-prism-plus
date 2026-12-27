@@ -68,16 +68,22 @@ export function planChannelsForHeal(orch, entry, cfg, probe, now) {
       continue;
     }
 
-    // Ch2 Omni（结合实时页面 omniMode）
+    // Ch2 Omni（结合实时页面 omniMode + codeHash 热重载）
     if (id === 'omni') {
       const enabled = orch.isChannelEnabled(spec, cfg) && probe.omniMode !== 'off';
       const hasClientOnDisk = enabled && orch.hasChannelFile(spec);
+      if (enabled && hasClientOnDisk && !orch.getChannelExpr('omni')) {
+        orch.buildChannelExpr(spec, cfg);
+      }
+      const latestExpr = orch.getChannelExpr('omni');
+      const expectedHash = enabled && hasClientOnDisk && latestExpr ? extractTargetCodeHash(latestExpr) : '';
+      const hashMismatch = Boolean(expectedHash && probe.hasOmni && probe.omniCodeHash !== expectedHash);
       const needsHeal =
         enabled &&
         !isChannelInCooldown(entry, 'omni', now) &&
-        (!probe.hasOmniBridge || !probe.hasOmniServerMeta || (hasClientOnDisk && !probe.hasOmni));
+        (!probe.hasOmniBridge || !probe.hasOmniServerMeta || (hasClientOnDisk && (!probe.hasOmni || hashMismatch)));
       const needsCleanup = !enabled && Boolean(probe.hasOmni || entry.omniScriptId || entry.lastOmniExpr);
-      items.push({ spec, enabled, hasOnDisk: hasClientOnDisk, needsHeal, needsCleanup, hashMismatch: false });
+      items.push({ spec, enabled, hasOnDisk: hasClientOnDisk, needsHeal, needsCleanup, hashMismatch });
       continue;
     }
 
@@ -123,7 +129,7 @@ export function planChannelsForHeal(orch, entry, cfg, probe, now) {
       continue;
     }
 
-    // 通用表驱动通道：Ch5 thought / Ch6 inlineDiff / Ch7 wallpaper / Ch8 periodicPicker /
+    // 通用表驱动通道：Ch6 inlineDiff / Ch7 wallpaper / Ch8 periodicPicker /
     // Ch10 mascot / Ch11 suggester / Ch12 homeStudio / Ch13~Ch17 runtime & addons
     const cfgEnabled = orch.isChannelEnabled(spec, cfg);
     const hasFile = orch.hasChannelFile(spec);
@@ -131,7 +137,7 @@ export function planChannelsForHeal(orch, entry, cfg, probe, now) {
     const isAlwaysOnTrackable = Boolean(spec.tracksSkippedNonHost && !f.cdpShouldFn);
     const available = isAlwaysOnTrackable
       ? Boolean(exprNow || hasFile)
-      : cfgEnabled && (id === 'thought' ? true : hasFile);
+      : cfgEnabled && hasFile;
     const docSkip = entry?.channelStates?.[id];
     const skipped = Boolean(
       (spec.tracksSkippedNonHost && f.skippedField && entry[f.skippedField]) ||
@@ -156,9 +162,9 @@ export function planChannelsForHeal(orch, entry, cfg, probe, now) {
     const expScriptSig = HASH_RECONCILE_CHANNELS.has(id) && expectedHash ? expectedHash : expectedSig;
     const scriptStale = Boolean(
       !entry[f.scriptField] ||
-        (expScriptSig && !isAlwaysOnTrackable && id !== 'thought' && f.scriptSigField && entry[f.scriptSigField] !== expScriptSig)
+        (expScriptSig && !isAlwaysOnTrackable && f.scriptSigField && entry[f.scriptSigField] !== expScriptSig)
     );
-    const missingMount = !isProbeChannelHealthy(spec, probe) || (spec.tracksSkippedNonHost || id === 'thought' ? !entry[f.mountedField] : false);
+    const missingMount = !isProbeChannelHealthy(spec, probe) || (spec.tracksSkippedNonHost ? !entry[f.mountedField] : false);
     const extraNeed = id === 'homeStudio' && Boolean(probe.needsHomeStudioChannel);
     const needsHeal =
       available &&
@@ -274,7 +280,7 @@ async function healOneSecondaryItem(orch, entry, cfg, probe, item, { afterCh1Hea
   const shouldMount = isSkipped
     ? false
     : afterCh1Heal
-      ? item.enabled && item.hasOnDisk && (spec.tier === 'runtime' || id === 'omni' || id === 'sidebar' || id === 'thought' || spec.tracksSkippedNonHost || item.needsHeal)
+      ? item.enabled && item.hasOnDisk && (spec.tier === 'runtime' || id === 'omni' || id === 'sidebar' || spec.tracksSkippedNonHost || item.needsHeal)
       : item.enabled && item.needsHeal;
 
   if (shouldMount) {

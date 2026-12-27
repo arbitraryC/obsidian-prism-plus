@@ -1,6 +1,6 @@
 // Obsidian Prism Plus — Unified UI Client (Ch25):
 // 1. Top Menu Bar Launcher + Upgraded Weather Capsule (Custom City + Today/Tomorrow Toggle)
-// 2. Unified Settings Modal (Alt+Shift+T, Zero-innerHTML, Embedded Thought AI Workbench)
+// 2. Unified Settings Modal (Alt+Shift+T, Zero-innerHTML)
 // 3. Native Categorized Model Selector Tabs (Gemini / Other — Segmented Pill + Ch14 Effort Slider Compatible)
 // 4. Docked In-Window Hakimi Pet Flush & Centered above Composer (Coexists cleanly with hagemi-pet-agy & gemini-neko-cockpit)
 // 5. Native Electron Right-Click Context Menu zh-CN Translation (Zero-ASAR Fiber Capture)
@@ -145,17 +145,19 @@ html[data-ag-cs-theme="light"] #${TOPBAR_GROUP_ID} #${LAUNCHER_ID} + #${WEATHER_
 #${LAUNCHER_ID}:active,#${WEATHER_ID}:active{transform:scale(.97)}
 #${LAUNCHER_ID} svg{width:13px;height:13px;flex-shrink:0;color:#7dd3fc;filter:drop-shadow(0 0 4px rgba(92,198,252,.5))}
 html[data-ag-cs-theme="light"] #${LAUNCHER_ID} svg{color:#0284c7;filter:none}
-#${WEATHER_ID} .opp-w-day{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:16px;font-size:10px;line-height:1;opacity:.9;padding:0 6px 3px;border-radius:99px;background:rgba(92,198,252,.16);color:#9be3ff}
+#${WEATHER_ID} .opp-w-day{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:16px;font-size:10px;line-height:1;opacity:.9;padding:0 6px;border-radius:99px;background:rgba(92,198,252,.16);color:#9be3ff}
 #${WEATHER_ID}[data-day="tomorrow"] .opp-w-day{background:rgba(155,114,203,.22);color:#d8c4ff}
 html[data-ag-cs-theme="light"] #${WEATHER_ID} .opp-w-day{background:rgba(2,132,199,.12);color:#0369a1}
 html[data-ag-cs-theme="light"] #${WEATHER_ID}[data-day="tomorrow"] .opp-w-day{background:rgba(124,58,237,.12);color:#6d28d9}
 
-#${MODAL_ID}{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(3,6,12,.58);backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);padding:16px}
+html[data-opp-glass12="1"][data-opp-g12-tb="1"] #${TOPBAR_GROUP_ID}{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin-right:2px!important;padding:0!important}
+#${MODAL_ID}{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(3,6,12,.58);backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);padding:16px}
+html:has(#${MODAL_ID}:not([hidden])) #hagemi-pet-host{opacity:.14!important;filter:blur(5px)!important;pointer-events:none!important;transition:opacity .18s ease,filter .18s ease!important}
 #${MODAL_ID}[hidden]{display:none !important}
 @keyframes opp-fade{from{opacity:0}to{opacity:1}}
 @keyframes opp-pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference){#${MODAL_ID}:not([hidden]){animation:opp-fade .2s ease-out}#${MODAL_ID}:not([hidden]) .opp-modal{animation:opp-pop .26s cubic-bezier(.16,1,.3,1)}}
-.opp-modal{position:relative;width:780px;max-width:min(780px,calc(100vw - 32px));max-height:86vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(186,214,255,.14);background:linear-gradient(180deg,rgba(16,22,36,.96),rgba(9,13,22,.98));color:#e2e8f0;box-shadow:0 32px 84px -20px rgba(0,0,0,.76),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;font-family:var(--ag-cs-ui-font,system-ui,-apple-system,"Segoe UI",sans-serif)}
+.opp-modal{position:relative;width:780px;max-width:min(780px,calc(100vw - 32px));min-height:460px;max-height:86vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(186,214,255,.14);background:linear-gradient(180deg,rgba(16,22,36,.96),rgba(9,13,22,.98));color:#e2e8f0;box-shadow:0 32px 84px -20px rgba(0,0,0,.76),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;font-family:var(--ag-cs-ui-font,system-ui,-apple-system,"Segoe UI",sans-serif)}
 .opp-modal::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,rgba(92,198,252,.78) 22%,rgba(155,114,203,.65) 52%,rgba(234,67,53,.48) 78%,rgba(251,188,4,.42) 90%,transparent);pointer-events:none;z-index:1}
 html[data-ag-cs-theme="light"] .opp-modal{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,249,252,.98));color:#0f172a;border-color:rgba(15,23,42,.12);box-shadow:0 24px 60px -18px rgba(15,23,42,.28)}
 .opp-modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid rgba(186,214,255,.09);background:rgba(255,255,255,.015)}
@@ -169,6 +171,7 @@ html[data-ag-cs-theme="light"] .opp-modal-ver{background:rgba(15,23,42,.06);bord
 html[data-ag-cs-theme="light"] .opp-modal-badge{color:#0369a1;background:rgba(14,165,233,.14);border-color:rgba(14,165,233,.25)}
 .opp-modal-close{border:none;background:transparent;color:inherit;opacity:.72;cursor:pointer;width:28px;height:28px;border-radius:8px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,color .15s,opacity .15s}
 .opp-modal-close:hover{opacity:1;background:rgba(234,67,53,.16);color:#fca5a5}
+html[data-ag-cs-theme="light"] .opp-modal-close:hover{background:rgba(220,38,38,.12);color:#b91c1c}
 
 .opp-tabs{display:flex;gap:4px;margin:12px 18px 0;padding:3px;border-radius:12px;background:rgba(8,12,20,.56);border:1px solid rgba(186,214,255,.09)}
 html[data-ag-cs-theme="light"] .opp-tabs{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.08)}
@@ -216,6 +219,8 @@ html[data-ag-cs-theme="light"] .opp-input{background:#fff;border-color:rgba(15,2
 .opp-input:focus{border-color:rgba(92,198,252,.6);box-shadow:0 0 0 3px rgba(92,198,252,.16)}
 .opp-btn{height:28px;padding:0 11px;border-radius:8px;border:1px solid rgba(186,214,255,.18);background:rgba(148,163,184,.1);color:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,color .15s;white-space:nowrap}
 .opp-btn:hover{background:rgba(160,190,255,.18);border-color:rgba(186,214,255,.3)}
+html[data-ag-cs-theme="light"] .opp-btn{border-color:rgba(15,23,42,.18);background:rgba(15,23,42,.04);color:#0f172a}
+html[data-ag-cs-theme="light"] .opp-btn:hover{background:rgba(15,23,42,.09);border-color:rgba(15,23,42,.28)}
 .opp-btn-primary{border-color:rgba(92,198,252,.42);background:linear-gradient(180deg,rgba(92,198,252,.28),rgba(49,134,255,.2));color:#e0f2fe}
 .opp-btn-primary:hover{background:linear-gradient(180deg,rgba(92,198,252,.38),rgba(49,134,255,.3));border-color:rgba(92,198,252,.6)}
 html[data-ag-cs-theme="light"] .opp-btn-primary{background:#0284c7;border-color:#0284c7;color:#fff}
@@ -226,13 +231,13 @@ html[data-ag-cs-theme="light"] .opp-btn-danger:hover{background:rgba(239,68,68,.
 .opp-chip:hover,.opp-chip[data-active="1"]{border-color:#38bdf8;background:rgba(56,189,248,.18)}
 .opp-weather-preview{font-size:11.5px;opacity:.85;padding:6px 8px;border-radius:7px;background:rgba(148,163,184,.08)}
 
-.${MP_TABS_CLASS}{padding:8px 10px 6px;margin-bottom:2px;border-bottom:1px solid rgba(148,163,184,.14)}
-.${MP_TABS_CLASS} .opp-mp-track{display:grid;grid-template-columns:1fr 1fr;position:relative;border-radius:9px;padding:3px;background:rgba(15,23,42,.56);border:1px solid rgba(148,163,184,.16);box-sizing:border-box;width:100%}
+.${MP_TABS_CLASS}{padding:4px 8px 4px;margin-bottom:0;border-bottom:1px solid rgba(148,163,184,.14);flex-shrink:0}
+.${MP_TABS_CLASS} .opp-mp-track{display:grid;grid-template-columns:1fr 1fr;position:relative;border-radius:9px;padding:2px;background:rgba(15,23,42,.56);border:1px solid rgba(148,163,184,.16);box-sizing:border-box;width:100%}
 html[data-ag-cs-theme="light"] .${MP_TABS_CLASS} .opp-mp-track{background:rgba(226,232,240,.72);border-color:rgba(15,23,42,.08)}
-.${MP_TABS_CLASS} .opp-mp-glider{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:rgba(51,65,85,.82);border:1px solid rgba(148,163,184,.24);box-shadow:0 2px 6px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .22s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:0}
+.${MP_TABS_CLASS} .opp-mp-glider{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:rgba(51,65,85,.82);border:1px solid rgba(148,163,184,.24);box-shadow:0 2px 6px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .22s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:0}
 html[data-ag-cs-theme="light"] .${MP_TABS_CLASS} .opp-mp-glider{background:#ffffff;border-color:rgba(15,23,42,.06);box-shadow:0 1px 3px rgba(15,23,42,.10),0 1px 1px rgba(15,23,42,.05)}
 .${MP_TABS_CLASS}[data-tab="other"] .opp-mp-glider,.${MP_TABS_CLASS} .opp-mp-track[data-tab="other"] .opp-mp-glider{transform:translateX(100%)}
-.${MP_TABS_CLASS} .opp-mp-tab{position:relative;z-index:1;border:none;background:transparent;color:rgba(226,232,240,.68);height:28px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .16s ease;user-select:none}
+.${MP_TABS_CLASS} .opp-mp-tab{position:relative;z-index:1;border:none;background:transparent;color:rgba(226,232,240,.68);height:24px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .16s ease;user-select:none}
 .${MP_TABS_CLASS} .opp-mp-tab:hover{color:#f8fafc}
 .${MP_TABS_CLASS} .opp-mp-tab[data-active="1"]{color:#f8fafc;font-weight:600}
 html[data-ag-cs-theme="light"] .${MP_TABS_CLASS} .opp-mp-tab{color:rgba(15,23,42,.62)}
@@ -240,7 +245,7 @@ html[data-ag-cs-theme="light"] .${MP_TABS_CLASS} .opp-mp-tab:hover,html[data-ag-
 html[data-ag-cs-theme="light"] .${MP_TABS_CLASS} .opp-mp-tab[data-active="1"]{font-weight:600}
 [${MP_HIDDEN_ATTR}="1"]{display:none !important}
 
-#${PET_ID}{position:fixed;z-index:2;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;transform:translateX(calc(-50% + var(--opp-hakimi-shift-x,0px)));user-select:none;transition:left .18s ease,bottom .18s ease,transform .18s ease,opacity .18s ease}
+#${PET_ID}{position:fixed;z-index:26;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;transform:translateX(calc(-50% + var(--opp-hakimi-shift-x,0px)));user-select:none;transition:left .18s ease,bottom .18s ease,transform .18s ease,opacity .18s ease}
 #${PET_ID}[hidden]{display:none !important}
 #${PET_WRAP_ID}{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;pointer-events:auto;cursor:pointer;user-select:none}
 #${PET_IMG_ID}{display:block;object-fit:contain;transform-origin:50% 80%;pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.32))}
@@ -267,36 +272,6 @@ html[data-ag-cs-theme="light"] #${PET_ID} .opp-hakimi-cloud-val[data-warn="2"]{c
 html[data-ag-cs-theme="light"] #${PET_RESTORE_ID}{background:rgba(248,250,252,.92);color:#0f172a}
 #${PET_RESTORE_ID}[hidden]{display:none !important}
 
-#${MODAL_ID} .ag-cs-thought-cfg-box{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.18);background:rgba(15,23,42,.26)}
-html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-cfg-box{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.12)}
-#${MODAL_ID} .ag-cs-thought-cfg-box[hidden]{display:none !important}
-#${MODAL_ID} .ag-cs-thought-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#${MODAL_ID} .ag-cs-thought-label{font-size:12px;font-weight:500;opacity:.9}
-#${MODAL_ID} .ag-cs-thought-hint{margin:0;font-size:11px;line-height:1.45;opacity:.72}
-#${MODAL_ID} .ag-cs-thought-field{display:flex;flex-direction:column;gap:4px}
-#${MODAL_ID} .ag-cs-thought-field>label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;opacity:.82}
-#${MODAL_ID} .ag-cs-thought-field[data-span="2"]{grid-column:1/-1}
-#${MODAL_ID} .ag-cs-thought-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (max-width:600px){#${MODAL_ID} .ag-cs-thought-grid{grid-template-columns:1fr}}
-#${MODAL_ID} .ag-cs-thought-input-row{display:flex;align-items:center;gap:6px}
-#${MODAL_ID} .ag-cs-thought-input,#${MODAL_ID} .ag-cs-thought-select,#${MODAL_ID} .ag-cs-thought-textarea{width:100%;box-sizing:border-box;border-radius:8px;border:1px solid rgba(148,163,184,.24);background:rgba(15,23,42,.52);color:inherit;font-size:12px;outline:none;padding:5px 8px;transition:border-color .15s,box-shadow .15s}
-#${MODAL_ID} .ag-cs-thought-input,#${MODAL_ID} .ag-cs-thought-select{height:28px}
-#${MODAL_ID} .ag-cs-thought-textarea{min-height:68px;resize:vertical;font-family:inherit;line-height:1.4}
-#${MODAL_ID} .ag-cs-thought-input[data-mono="1"]{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px}
-html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-input,html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-select,html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-textarea{background:#fff;border-color:rgba(15,23,42,.2)}
-#${MODAL_ID} .ag-cs-thought-input:focus,#${MODAL_ID} .ag-cs-thought-select:focus,#${MODAL_ID} .ag-cs-thought-textarea:focus{border-color:rgba(92,198,252,.6);box-shadow:0 0 0 3px rgba(92,198,252,.16)}
-#${MODAL_ID} .ag-cs-thought-profiles{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-#${MODAL_ID} .ag-cs-thought-btn,#${MODAL_ID} .ag-cs-thought-pill{height:26px;padding:0 9px;border-radius:8px;border:1px solid rgba(148,163,184,.24);background:rgba(148,163,184,.1);color:inherit;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}
-#${MODAL_ID} .ag-cs-thought-btn:hover,#${MODAL_ID} .ag-cs-thought-pill:hover{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.4)}
-#${MODAL_ID} .ag-cs-thought-btn[data-primary="1"],#${MODAL_ID} .ag-cs-thought-btn[data-pressed="1"],#${MODAL_ID} .ag-cs-thought-pill[data-active="1"]{background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.52);color:#e0f2fe}
-html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-btn[data-primary="1"],html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-btn[data-pressed="1"],html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-pill[data-active="1"]{background:#0284c7;border-color:#0284c7;color:#fff}
-#${MODAL_ID} .ag-cs-thought-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#${MODAL_ID} .ag-cs-thought-btn-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#${MODAL_ID} .ag-cs-thought-status,#${MODAL_ID} .ag-cs-thought-badge{font-size:11px;opacity:.85}
-#${MODAL_ID} .ag-cs-thought-diag-panel{display:flex;flex-direction:column;gap:5px;padding:7px 9px;border-radius:7px;background:rgba(15,23,42,.36);border:1px solid rgba(148,163,184,.16);font-size:11px}
-html[data-ag-cs-theme="light"] #${MODAL_ID} .ag-cs-thought-diag-panel{background:rgba(15,23,42,.04)}
-#${MODAL_ID} .ag-cs-thought-diag-item,#${MODAL_ID} .ag-cs-thought-diag-cmd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-
 .opp-glass-presets{display:flex;flex-wrap:wrap;gap:6px}
 .opp-glass-preset-btn{height:28px;padding:0 11px;border-radius:9px;border:1px solid rgba(148,163,184,.22);background:rgba(15,23,42,.42);color:inherit;font-size:11.5px;font-weight:500;cursor:pointer;transition:background .14s,border-color .14s}
 html[data-ag-cs-theme="light"] .opp-glass-preset-btn{background:rgba(255,255,255,.8);border-color:rgba(15,23,42,.14)}
@@ -310,7 +285,10 @@ html[data-ag-cs-theme="light"] .opp-glass-preset-btn[data-active="1"]{background
 .opp-glass-slider-val{font-variant-numeric:tabular-nums;opacity:.85;font-size:11px;display:inline-flex;align-items:center;gap:5px}
 .opp-range{width:100%;accent-color:#38bdf8;cursor:pointer;height:5px}
 .opp-mini-btn{height:20px;padding:0 6px;border-radius:5px;border:1px solid rgba(148,163,184,.22);background:rgba(148,163,184,.1);color:inherit;font-size:10px;cursor:pointer}
-.opp-mini-btn:hover{border-color:#38bdf8;background:rgba(56,189,248,.16)}
+.opp-mini-btn:hover:not(:disabled){border-color:#38bdf8;background:rgba(56,189,248,.16)}
+.opp-mini-btn:disabled{opacity:.42;cursor:default}
+html[data-ag-cs-theme="light"] .opp-mini-btn{border-color:rgba(15,23,42,.18);background:rgba(15,23,42,.05);color:#334155}
+html[data-ag-cs-theme="light"] .opp-mini-btn:hover:not(:disabled){border-color:#0284c7;background:rgba(2,132,199,.12);color:#0369a1}
 .opp-glass-groups{display:flex;flex-direction:column;gap:7px}
 .opp-glass-group-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .opp-glass-group-lbl{font-size:11px;opacity:.7;min-width:64px;font-weight:600}
@@ -326,14 +304,16 @@ html[data-ag-cs-theme="light"] .opp-glass-inspector{background:rgba(15,23,42,.03
 
   const RP = 'html:not(#_oppR1):not(#_oppR2):not(#_oppR3)';
   const RPL = `${RP}[data-ag-cs-theme="light"]`;
+  const RPG = `${RP}:not([data-opp-glass12="1"])`;
+  const RPGL = `${RPG}[data-ag-cs-theme="light"]`;
   const RSB = ':is([data-testid="sidebar-split"] > div:first-child, .agy-sidebar)';
   const ROWS = ':is(.ag-prism-part-conv-row,[data-testid="conversation-row-sidebar"],.agy-sidebar-row)';
   const HDRS = ':is(.ag-prism-ag-header,[data-testid="section-header"],[data-testid="pinned-section-header"])';
   const REFINE_CSS = `
 ${RP}{--opp-acc:92,198,252;--opp-acc2:49,134,255;--opp-iris:155,114,203;--opp-hair:rgba(186,214,255,.08);--opp-ease:cubic-bezier(.16,1,.3,1)}
 ${RPL}{--opp-acc:2,132,199;--opp-acc2:37,99,235;--opp-iris:124,58,237;--opp-hair:rgba(15,23,42,.08)}
-${RP} ${RSB} ${HDRS}{isolation:isolate!important;min-height:26px!important;border-radius:8px!important;background-color:transparent!important;border:0!important;box-shadow:none!important}
-${RP} ${RSB} ${HDRS}::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;border:0!important;border-radius:8px!important;background-color:rgba(10,14,22,.74)!important;background-image:linear-gradient(90deg,rgba(var(--opp-acc),.07),transparent 70%)!important;backdrop-filter:blur(10px) saturate(1.2)!important;-webkit-backdrop-filter:blur(10px) saturate(1.2)!important;box-shadow:inset 0 -1px 0 rgba(var(--opp-acc),.12)!important}
+${RPG} ${RSB} ${HDRS}{isolation:isolate!important;min-height:26px!important;border-radius:8px!important;background-color:transparent!important;border:0!important;box-shadow:none!important}
+${RPG} ${RSB} ${HDRS}::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;border:0!important;border-radius:8px!important;background-color:rgba(10,14,22,.74)!important;background-image:linear-gradient(90deg,rgba(var(--opp-acc),.07),transparent 70%)!important;backdrop-filter:blur(10px) saturate(1.2)!important;-webkit-backdrop-filter:blur(10px) saturate(1.2)!important;box-shadow:inset 0 -1px 0 rgba(var(--opp-acc),.12)!important}
 ${RP} ${RSB} .ag-prism-ag-title{font-size:10.5px!important;font-weight:600!important;letter-spacing:.06em!important;color:rgba(200,214,236,.66)!important}
 ${RP} ${RSB} .ag-prism-ag-title::before{content:""!important;display:inline-block!important;width:5px!important;height:5px!important;margin:0 7px 1px 1px!important;vertical-align:middle!important;transform:rotate(45deg)!important;border-radius:1px!important;background:linear-gradient(135deg,#5CC6FC,#3186FF)!important;box-shadow:0 0 6px rgba(92,198,252,.55)!important}
 ${RP} ${RSB} .ag-prism-part-proj-icon + .ag-prism-ag-title::before{display:none!important}
@@ -349,33 +329,37 @@ ${RP} [data-testid="new-conversation-button"]:hover{background:linear-gradient(9
 ${RP} kbd[data-testid="new-conversation-shortcut"]{background:rgba(8,12,20,.55)!important;border:1px solid rgba(var(--opp-acc),.22)!important;border-bottom-width:2px!important;border-radius:5px!important;color:rgba(190,226,255,.85)!important}
 ${RP} :is([data-testid="ag-sidebar-more-toggle"],[data-testid="settings-button"],[data-testid="sidebar-toggle"],[data-testid="sidebar-search-button"],[data-testid="app-logo-menu-trigger"],[data-testid="toggle-aux-sidebar"],[data-testid="pane-titlebar-toolbar"] .agy-button-icon-lg){border-radius:8px!important;transition:background-color .16s var(--opp-ease),box-shadow .16s var(--opp-ease),color .16s!important}
 ${RP} :is([data-testid="ag-sidebar-more-toggle"],[data-testid="settings-button"],[data-testid="sidebar-toggle"],[data-testid="sidebar-search-button"],[data-testid="app-logo-menu-trigger"],[data-testid="toggle-aux-sidebar"],[data-testid="pane-titlebar-toolbar"] .agy-button-icon-lg):hover{background-color:rgba(var(--opp-acc),.10)!important;box-shadow:inset 0 0 0 1px rgba(var(--opp-acc),.16)!important;color:#EAF4FF!important}
+${RP} [data-testid="pane-titlebar-toolbar"] [data-testid="toggle-overview-panel"]{background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;height:28px!important;width:28px!important;margin:0!important;border-radius:8px!important}
+${RP} [data-testid="pane-titlebar-toolbar"] [data-testid="toggle-overview-panel"][aria-pressed="true"]{background-color:rgba(var(--opp-acc),.12)!important;box-shadow:inset 0 0 0 1px rgba(var(--opp-acc),.22)!important;color:#EAF4FF!important}
+${RP} [data-testid="pane-titlebar-toolbar"] [data-testid="toggle-overview-panel"]:hover{background-color:rgba(var(--opp-acc),.16)!important;box-shadow:inset 0 0 0 1px rgba(var(--opp-acc),.28)!important;color:#EAF4FF!important}
 ${RP} ${RSB} div:has(> div > [data-testid="settings-button"]){box-shadow:inset 0 1px 0 var(--opp-hair)!important}
 ${RP} nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]{color:rgba(200,214,236,.58)!important;transition:color .16s!important}
 ${RP} nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]:hover{color:#9be3ff!important}
 ${RP} nav:has([data-testid="breadcrumb-segment"]) span[data-testid="breadcrumb-segment"]{color:#EEF5FF!important;font-weight:600!important}
 ${RP} nav:has([data-testid="breadcrumb-segment"]) li > span[class*="translate-y-px"]{opacity:.35!important}
 ${RP} [data-main-content-header]{box-shadow:inset 0 -1px 0 rgba(186,214,255,.06)!important}
-${RP} [data-testid="user-message-bubble"]{background-color:rgba(17,26,40,.72)!important;background-image:linear-gradient(155deg,rgba(var(--opp-acc),.15),rgba(var(--opp-acc2),.07) 55%,rgba(var(--opp-iris),.08))!important;border:1px solid rgba(var(--opp-acc),.24)!important;border-radius:16px 16px 6px 16px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 28px -14px rgba(0,0,0,.7)!important}
-${RP} .agy-user-bubble-frame{border-radius:16px 16px 6px 16px!important}
+${RPG} [data-testid="user-message-bubble"]{background-color:rgba(17,26,40,.72)!important;background-image:linear-gradient(155deg,rgba(var(--opp-acc),.15),rgba(var(--opp-acc2),.07) 55%,rgba(var(--opp-iris),.08))!important;border:1px solid rgba(var(--opp-acc),.24)!important;border-radius:16px 16px 6px 16px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 28px -14px rgba(0,0,0,.7)!important}
+${RPG} .agy-user-bubble-frame{border-radius:16px 16px 6px 16px!important}
 ${RP} [data-testid="conversation-view"] [data-testid="system-message-row"]{background:rgba(160,190,255,.03)!important;border:0!important;border-radius:6px!important;box-shadow:inset 2px 0 0 rgba(var(--opp-acc),.28)!important}
 ${RP} [data-testid="conversation-view"] :is([data-testid="thinking-collapsible-trigger"],button.group[aria-expanded]){border-radius:8px!important;transition:background-color .16s var(--opp-ease)!important}
 ${RP} [data-testid="conversation-view"] :is([data-testid="thinking-collapsible-trigger"],button.group[aria-expanded]):hover{background-color:rgba(var(--opp-acc),.07)!important}
 ${RP} [data-testid="conversation-view"] .inline-pill{background:rgba(var(--opp-acc),.09)!important;border-color:rgba(var(--opp-acc),.22)!important;color:#d6ecff!important;border-radius:6px!important}
-${RP} .surface-composer-card{border-radius:18px!important;border-color:rgba(186,214,255,.11)!important;background-color:rgba(14,20,32,.78)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.055),rgba(var(--opp-acc),.025) 40%,transparent 75%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 20px 48px -18px rgba(0,0,0,.78),0 2px 8px -2px rgba(0,0,0,.35)!important;transition:border-color .2s var(--opp-ease),box-shadow .2s var(--opp-ease)!important}
-${RP} .surface-composer-card:focus-within{border-color:rgba(var(--opp-acc),.40)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 0 3px rgba(var(--opp-acc),.10),0 20px 48px -18px rgba(0,0,0,.78)!important}
+${RPG} .surface-composer-card{border-radius:18px!important;border-color:rgba(186,214,255,.11)!important;background-color:rgba(14,20,32,.78)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.055),rgba(var(--opp-acc),.025) 40%,transparent 75%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 20px 48px -18px rgba(0,0,0,.78),0 2px 8px -2px rgba(0,0,0,.35)!important;transition:border-color .2s var(--opp-ease),box-shadow .2s var(--opp-ease)!important}
+${RPG} .surface-composer-card:focus-within{border-color:rgba(var(--opp-acc),.40)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 0 3px rgba(var(--opp-acc),.10),0 20px 48px -18px rgba(0,0,0,.78)!important}
 ${RP} .agy-composer-footer{box-shadow:inset 0 1px 0 rgba(186,214,255,.06)!important}
 ${RP} .agy-composer-footer [data-testid="model-selector-trigger"]{border-radius:8px!important;background:rgba(255,255,255,.04)!important;transition:background-color .16s var(--opp-ease)!important}
 ${RP} .agy-composer-footer [data-testid="model-selector-trigger"]:hover{background:rgba(var(--opp-acc),.10)!important}
 ${RP} .agy-scroll-bottom{background:rgba(14,20,32,.82)!important;border:1px solid rgba(var(--opp-acc),.22)!important;border-radius:999px!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;box-shadow:0 8px 20px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)!important}
 ${RP} .agy-scroll-bottom:hover{border-color:rgba(var(--opp-acc),.40)!important}
-${RP} [data-testid="custom-window-controls"]{top:var(--prism-workspace-pad,0px)!important;right:var(--prism-workspace-pad,0px)!important;height:46px!important;padding:4px 6px 0 0!important;box-sizing:border-box!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
+${RP} [data-testid="custom-window-controls"]{top:var(--prism-workspace-pad,0px)!important;right:var(--prism-workspace-pad,0px)!important;height:46px!important;padding:4px 6px 0 0!important;box-sizing:border-box!important}
+${RPG} [data-testid="custom-window-controls"]{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
 ${RP}[data-prism-layout="islands"] [data-testid="custom-window-controls"]{height:47px!important;padding:5px 6px 0 0!important}
 ${RP} [data-testid="custom-window-controls"] :is([data-testid="window-control-minimize"],[data-testid="window-control-maximize"]){border-radius:8px!important}
-${RP} [data-testid="custom-window-controls"] [data-testid="window-control-close"]{align-self:center!important;height:28px!important;width:28px!important;margin:0!important;padding:0!important}
+${RP} [data-testid="custom-window-controls"] [data-testid="window-control-close"]{align-self:center!important;height:28px!important;width:28px!important;margin:0!important;padding:0!important;border-radius:8px!important}
 ${RP}[data-prism-layout="islands"] div:has(> div > [data-testid="toggle-aux-sidebar"]){padding-top:6px!important}
 ${RP}[data-prism-layout="islands"] [data-testid="aux-pane-split"]:has(> :last-child:is([style*="visibility: hidden"],[style*="visibility:hidden"])) > div:nth-child(2){width:0px!important}
 ${RP}[data-prism-layout="islands"] [data-testid="aux-pane-split"] > :last-child:is([style*="visibility: hidden"],[style*="visibility:hidden"]){border-width:0px!important;box-shadow:none!important}
-${RPL} ${RSB} ${HDRS}::before{background-color:rgba(248,250,252,.84)!important}
+${RPGL} ${RSB} ${HDRS}::before{background-color:rgba(248,250,252,.84)!important}
 ${RPL} ${RSB} .ag-prism-ag-title{color:rgba(15,23,42,.55)!important}
 ${RPL} ${RSB} .ag-prism-ag-count{color:#0369a1!important}
 ${RPL} ${RSB} ${ROWS}:hover:not([data-selected="true"]){background-color:rgba(15,23,42,.05)!important}
@@ -384,15 +368,17 @@ ${RPL} ${RSB} ${ROWS}[data-selected="true"] .ag-prism-part-conv-time{color:#0369
 ${RPL} [data-testid="new-conversation-button"]{color:#0c4a6e!important}
 ${RPL} kbd[data-testid="new-conversation-shortcut"]{background:#fff!important;color:#0369a1!important}
 ${RPL} :is([data-testid="ag-sidebar-more-toggle"],[data-testid="settings-button"],[data-testid="sidebar-toggle"],[data-testid="sidebar-search-button"],[data-testid="app-logo-menu-trigger"],[data-testid="toggle-aux-sidebar"],[data-testid="pane-titlebar-toolbar"] .agy-button-icon-lg):hover{color:#0f172a!important}
+${RPL} [data-testid="pane-titlebar-toolbar"] [data-testid="toggle-overview-panel"][aria-pressed="true"]{background-color:rgba(var(--opp-acc),.14)!important;box-shadow:inset 0 0 0 1px rgba(var(--opp-acc),.28)!important;color:#0f172a!important}
+${RPL} [data-testid="pane-titlebar-toolbar"] [data-testid="toggle-overview-panel"]:hover{background-color:rgba(var(--opp-acc),.18)!important;box-shadow:inset 0 0 0 1px rgba(var(--opp-acc),.34)!important;color:#0f172a!important}
 ${RPL} nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]{color:rgba(15,23,42,.55)!important}
 ${RPL} nav:has([data-testid="breadcrumb-segment"]) a[data-testid="breadcrumb-segment"]:hover{color:#0369a1!important}
 ${RPL} nav:has([data-testid="breadcrumb-segment"]) span[data-testid="breadcrumb-segment"]{color:#0f172a!important}
 ${RPL} [data-main-content-header]{box-shadow:inset 0 -1px 0 rgba(15,23,42,.08)!important}
-${RPL} [data-testid="user-message-bubble"]{background-color:rgba(255,255,255,.86)!important;box-shadow:inset 0 1px 0 #fff,0 8px 22px -12px rgba(15,23,42,.18)!important}
+${RPGL} [data-testid="user-message-bubble"]{background-color:rgba(255,255,255,.86)!important;box-shadow:inset 0 1px 0 #fff,0 8px 22px -12px rgba(15,23,42,.18)!important}
 ${RPL} [data-testid="conversation-view"] [data-testid="system-message-row"]{background:rgba(15,23,42,.03)!important}
 ${RPL} [data-testid="conversation-view"] .inline-pill{color:#075985!important}
-${RPL} .surface-composer-card{background-color:rgba(255,255,255,.88)!important;border-color:rgba(15,23,42,.10)!important;box-shadow:inset 0 1px 0 #fff,0 14px 36px -16px rgba(15,23,42,.25)!important}
-${RPL} .surface-composer-card:focus-within{border-color:rgba(var(--opp-acc),.45)!important;box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(var(--opp-acc),.14),0 14px 36px -16px rgba(15,23,42,.25)!important}
+${RPGL} .surface-composer-card{background-color:rgba(255,255,255,.88)!important;border-color:rgba(15,23,42,.10)!important;box-shadow:inset 0 1px 0 #fff,0 14px 36px -16px rgba(15,23,42,.25)!important}
+${RPGL} .surface-composer-card:focus-within{border-color:rgba(var(--opp-acc),.45)!important;box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(var(--opp-acc),.14),0 14px 36px -16px rgba(15,23,42,.25)!important}
 ${RPL} .agy-composer-footer{box-shadow:inset 0 1px 0 rgba(15,23,42,.08)!important}
 ${RPL} .agy-composer-footer [data-testid="model-selector-trigger"]{background:rgba(15,23,42,.04)!important}
 ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
@@ -442,7 +428,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
   function classifyModelLabel(text) {
     const s = String(text || '').trim().toLowerCase();
     if (!s) return 'other';
-    if (/\bgemini\b/.test(s)) return 'gemini';
+    if (/\b(?:gemini|neon|carbon|hydrogen|argon|helium)\b/.test(s)) return 'gemini';
     return 'other';
   }
 
@@ -568,19 +554,6 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
 
     const bridge = (G.__agPrismPlusBridge = createBridge());
 
-    const ensureThoughtBridgeFallback = () => {
-      if (!G.__agPrismThoughtBridge) {
-        G.__agPrismThoughtBridge = {
-          __isPlusFallback: true,
-          call: (payload) => bridge.call({ action: 'thought-rpc', payload }, 15000),
-          cacheStats: () => bridge.call({ action: 'thought-rpc', payload: { action: 'cache-stats' } }, 8000),
-          clearCache: () => bridge.call({ action: 'thought-rpc', payload: { action: 'clear-cache' } }, 8000),
-          dispose() {},
-        };
-      }
-    };
-    ensureThoughtBridgeFallback();
-
     let destroyed = false;
     let cfg = { ...(G.__agPrism?.getState?.()?.cfg || initialCfg || {}) };
     let activeTab = 'appearance';
@@ -604,11 +577,16 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
     let hakimiSyncPollTimer = null;
     let hakimiMetrics = { model: '', groups: [], todayTokens: null, loaded: false, syncing: false };
     let hakimiLayoutState = { centerX: 0, shiftX: 0, imgW: 110, imgH: 90, bottomPx: 8 };
-    let thoughtBoxInst = null;
     let domMo = null;
     let composerRo = null;
     let observedComposerEl = null;
+    let observedComposerRect = null;
+    let observedComposerRectAt = 0;
+    let observedComposerWinW = 0;
+    let observedComposerWinH = 0;
     let syncScheduled = false;
+    let domSyncTimer = null;
+    let lastDomSyncAt = 0;
     let glassSaveTimer = null;
     let pendingGlassSerialized = null;
     let pendingGlassSyncFlag = false;
@@ -734,11 +712,6 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           G.__agPrism.sync({ [key]: value });
         } catch {}
       }
-      if (G.__agPrismThought && (key === 'thoughtTranslate' || key === 'thoughtTrigger' || key === 'thoughtView')) {
-        try {
-          G.__agPrismThought.sync?.(cfg);
-        } catch {}
-      }
       if (glass12Ctrl && (key === 'themeOverride' || key === 'cornerStyle' || key === 'palette' || key === 'lightPreset')) {
         try {
           glassCfg = glassEngine ? glassEngine.sanitizeGlass12Config(glassCfg, cfg) : glassCfg;
@@ -758,46 +731,55 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       const btn = doc.getElementById(WEATHER_ID);
       if (!btn) return;
       const show = cfg.showWeather !== false;
-      btn.hidden = !show;
-      if (!show) return;
+      if (Boolean(btn.hidden) !== !show) btn.hidden = !show;
+      if (!show) {
+        btn._oppWeatherKey = '';
+        return;
+      }
       const day = weatherState.day === 'tomorrow' ? 'tomorrow' : 'today';
-      btn.setAttribute('data-day', day);
-      btn.textContent = '';
-
       const dayText = day === 'tomorrow' ? '明天' : '今天';
       const payload = weatherState.data;
       const forecast = payload && (day === 'tomorrow' ? payload.tomorrow : payload.today);
       const cityLabel = (payload && payload.city) || weatherState.city || '西安';
-
-      const iconSpan = doc.createElement('span');
-      iconSpan.textContent = forecast?.icon || '🌤️';
-      const citySpan = doc.createElement('span');
-      citySpan.textContent = cityLabel;
-      const daySpan = doc.createElement('span');
-      daySpan.className = 'opp-w-day';
-      daySpan.textContent = dayText;
-      const tempSpan = doc.createElement('span');
-      if (forecast && Number.isFinite(forecast.temp)) {
-        tempSpan.textContent = `${forecast.temp}°C ${forecast.text || ''}`.trim();
-      } else {
-        tempSpan.textContent = payload?.error ? '离线' : '加载中…';
-      }
-
-      btn.appendChild(iconSpan);
-      btn.appendChild(citySpan);
-      btn.appendChild(daySpan);
-      btn.appendChild(tempSpan);
-
+      const iconText = forecast?.icon || '🌤️';
+      const tempText = forecast && Number.isFinite(forecast.temp)
+        ? `${forecast.temp}°C ${forecast.text || ''}`.trim()
+        : (payload?.error ? '离线' : '加载中…');
+      let nextTitle;
       if (payload?.today && payload?.tomorrow) {
         const t0 = payload.today;
         const t1 = payload.tomorrow;
         const hiLo0 = Number.isFinite(t0.tempMin) && Number.isFinite(t0.tempMax) ? ` (${t0.tempMin}~${t0.tempMax}°C)` : '';
         const hiLo1 = Number.isFinite(t1.tempMin) && Number.isFinite(t1.tempMax) ? ` ${t1.tempMin}~${t1.tempMax}°C` : '';
         const hum = Number.isFinite(t0.humidity) ? ` · 湿度 ${t0.humidity}%` : '';
-        btn.title = `${cityLabel}天气\n今天: ${t0.icon} ${t0.text} ${t0.temp ?? '--'}°C${hiLo0}${hum}\n明天: ${t1.icon} ${t1.text}${hiLo1}\n\n左键切换今天/明天 · 右键或 Shift+左键刷新`;
+        nextTitle = `${cityLabel}天气\n今天: ${t0.icon} ${t0.text} ${t0.temp ?? '--'}°C${hiLo0}${hum}\n明天: ${t1.icon} ${t1.text}${hiLo1}\n\n左键切换今天/明天 · 右键或 Shift+左键刷新`;
       } else {
-        btn.title = `${cityLabel}天气 · 左键切换今天/明天 · 右键刷新`;
+        nextTitle = `${cityLabel}天气 · 左键切换今天/明天 · 右键刷新`;
       }
+      const weatherKey = `${day}|${cityLabel}|${iconText}|${tempText}|${nextTitle}`;
+      const childCount = typeof btn.childElementCount === 'number' ? btn.childElementCount : (btn.children?.length || 0);
+      if (btn._oppWeatherKey === weatherKey && childCount === 4) return;
+
+      if (btn.getAttribute?.('data-day') !== day) btn.setAttribute('data-day', day);
+      btn.textContent = '';
+
+      const iconSpan = doc.createElement('span');
+      iconSpan.textContent = iconText;
+      const citySpan = doc.createElement('span');
+      citySpan.textContent = cityLabel;
+      const daySpan = doc.createElement('span');
+      daySpan.className = 'opp-w-day';
+      daySpan.textContent = dayText;
+      const tempSpan = doc.createElement('span');
+      tempSpan.textContent = tempText;
+
+      btn.appendChild(iconSpan);
+      btn.appendChild(citySpan);
+      btn.appendChild(daySpan);
+      btn.appendChild(tempSpan);
+
+      if (btn.title !== nextTitle) btn.title = nextTitle;
+      btn._oppWeatherKey = weatherKey;
     };
 
     const fetchWeather = async (force = false) => {
@@ -834,6 +816,19 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
 
     const anchorTitleButtons = () => {
       if (destroyed) return;
+      const eg = doc.getElementById(TOPBAR_GROUP_ID);
+      const el = doc.getElementById(LAUNCHER_ID);
+      const ew = doc.getElementById(WEATHER_ID);
+      if (
+        eg && eg.isConnected !== false &&
+        el && el.parentElement === eg &&
+        ew && ew.parentElement === eg &&
+        eg.parentElement?.getAttribute?.('data-testid') === 'pane-titlebar-toolbar' &&
+        eg.parentElement.firstChild === eg
+      ) {
+        formatWeatherButton();
+        return;
+      }
       const winW = Number(G.innerWidth) || 1280;
       const isElInView = (el) => {
         if (!el || el.hidden === true || el.getAttribute?.('aria-hidden') === 'true') return false;
@@ -1053,7 +1048,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       titleSpan.textContent = 'Obsidian Prism Plus 设置';
       const verBadge = doc.createElement('span');
       verBadge.className = 'opp-modal-ver';
-      verBadge.textContent = 'v2.2.2';
+      verBadge.textContent = 'v2.3.0';
       const badge = doc.createElement('span');
       badge.className = 'opp-modal-badge';
       badge.textContent = 'Alt+Shift+T';
@@ -1076,7 +1071,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         ['appearance', '外观与动效'],
         ['components', '工作区增强'],
         ['glass12', '液态玻璃'],
-        ['translateWeather', '翻译与天气'],
+        ['weather', '顶部天气'],
         ['nekoPet', '伴侣桌宠'],
       ];
       const body = doc.createElement('div');
@@ -1110,7 +1105,8 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       };
 
       const switchTab = (tabId) => {
-        const resolvedTab = panes[tabId] ? tabId : 'appearance';
+        const aliasTab = tabId === 'translateWeather' ? 'weather' : tabId;
+        const resolvedTab = panes[aliasTab] ? aliasTab : 'appearance';
         activeTab = resolvedTab;
         for (const [id, b] of tabBtns) {
           b.setAttribute('data-active', id === resolvedTab ? '1' : '0');
@@ -1119,9 +1115,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           p.hidden = id !== resolvedTab;
           if (p.style) p.style.display = id === resolvedTab ? 'flex' : 'none';
         }
-        if (resolvedTab === 'translateWeather') {
-          thoughtBoxInst?.ensureLoaded?.();
-        } else if (resolvedTab === 'components') {
+        if (resolvedTab === 'components') {
           void refreshSplashStatusInModal();
         } else if (resolvedTab === 'nekoPet') {
           ensureNekoSettingsRendered();
@@ -1172,7 +1166,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           ['on', '开启'],
           ['off', '关闭'],
         ]);
-        buildSegRow(secTheme, '目标语言', '用于界面本地化与思考链翻译目标语种', 'language', [
+        buildSegRow(secTheme, '目标语言', '用于宿主界面本地化与插件提示语种', 'language', [
           ['zh-CN', '简体中文'],
           ['zh-TW', '繁體中文'],
           ['en', 'English'],
@@ -1274,13 +1268,18 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         buildSegRow(capBody, '缓存转冷阈值', '超过后标红提示缓存可能已冷', 'capsuleCacheColdMin', [
           [4, '4 分钟'],
           [5, '5 分钟'],
+          [6, '6 分钟'],
           [8, '8 分钟'],
         ]);
         buildSegRow(capBody, '上下文提醒阈值', '达到该占用率后胶囊变黄提醒', 'capsuleContextWarnPct', [
           [65, '65%'],
           [75, '75%'],
           [85, '85%'],
-        ]);
+        ], (val) => {
+          if (Number(cfg.capsuleContextCriticalPct || 90) <= Number(val)) {
+            saveSetting('capsuleContextCriticalPct', 90);
+          }
+        });
         buildSegRow(capBody, '上下文过载阈值', '达到该占用率后胶囊标红告警', 'capsuleContextCriticalPct', [
           [85, '85%'],
           [90, '90%'],
@@ -1465,9 +1464,9 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         p.appendChild(secSplash);
       }
 
-      // Tab 3: Translation & Weather
+      // Tab 3: Weather Capsule
       {
-        const p = panes.translateWeather;
+        const p = panes.weather;
         const secW = doc.createElement('div');
         secW.className = 'opp-sec';
         const sw = doc.createElement('div');
@@ -1478,7 +1477,10 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         buildSegRow(secW, '顶部天气显示', '在顶部菜单栏显示天气胶囊', 'showWeather', [
           [true, '开启'],
           [false, '关闭'],
-        ], () => formatWeatherButton());
+        ], (val) => {
+          formatWeatherButton();
+          if (val !== false && !weatherState.data) void fetchWeather(false);
+        });
         buildSegRow(secW, '预报日期视图', '也可直接点击顶部天气胶囊切换今/明', 'weatherDay', [
           ['today', '今天'],
           ['tomorrow', '明天'],
@@ -1516,6 +1518,13 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
 
         const chips = doc.createElement('div');
         chips.className = 'opp-chips';
+        const cityChipEls = [];
+        const syncCityChips = () => {
+          const curCity = String(cfg.weatherCity || weatherState.city || '西安').trim();
+          for (const item of cityChipEls) {
+            item.el.setAttribute('data-active', item.name === curCity ? '1' : '0');
+          }
+        };
         for (const cName of PRESET_CITY_LIST) {
           const ch = doc.createElement('button');
           ch.type = 'button';
@@ -1524,66 +1533,18 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           ch.addEventListener('click', () => {
             if (cityInputEl) cityInputEl.value = cName;
             applyCity();
+            syncCityChips();
           });
+          cityChipEls.push({ name: cName, el: ch });
           chips.appendChild(ch);
         }
+        segControllers.push(syncCityChips);
         secW.appendChild(chips);
 
         weatherPreviewEl = doc.createElement('div');
         weatherPreviewEl.className = 'opp-weather-preview';
         secW.appendChild(weatherPreviewEl);
         p.appendChild(secW);
-
-        const secT = doc.createElement('div');
-        secT.className = 'opp-sec';
-        const st = doc.createElement('div');
-        st.className = 'opp-sec-title';
-        st.textContent = '思考链与标题翻译';
-        secT.appendChild(st);
-
-        buildSegRow(secT, '转译模式', '支持免费机翻或 OpenAI 兼容 AI 润色', 'thoughtTranslate', [
-          ['ai', 'AI 润色'],
-          ['machine', '免费机翻'],
-          ['off', '关闭'],
-        ], (nextMode) => {
-          thoughtBoxInst?.onModeSwitched?.(nextMode);
-        });
-        buildSegRow(secT, '翻译触发时机', '预译或展开时按需翻译', 'thoughtTrigger', [
-          ['preload', '实时预译'],
-          ['expand', '展开时翻译'],
-        ]);
-        buildSegRow(secT, '译文展示方式', '双语对照或纯译文沉浸', 'thoughtView', [
-          ['bilingual', '双语对照'],
-          ['immersive', '纯译文'],
-        ], (nextView) => {
-          thoughtBoxInst?.onViewSwitched?.(nextView);
-        });
-
-        const wbMount = doc.createElement('div');
-        wbMount.id = 'opp-thought-slot';
-        secT.appendChild(wbMount);
-        const uiMod = G.__agPrismThoughtSettingsUi;
-        if (uiMod && typeof uiMod.createThoughtAiConfigBox === 'function') {
-          thoughtBoxInst = uiMod.createThoughtAiConfigBox({
-            mkEl: (tag, cls, text) => {
-              const el = doc.createElement(tag || 'div');
-              if (cls) el.className = cls;
-              if (text !== undefined) el.textContent = text;
-              return el;
-            },
-            btnClass: 'opp-btn',
-            getLang: () => cfg.language || 'zh-CN',
-            isZh,
-            getMode: () => {
-              const m = String(cfg.thoughtTranslate || 'off').toLowerCase();
-              return m === 'ai' || m === 'machine' ? m : 'off';
-            },
-          });
-          wbMount.__prismThoughtUiHandle = thoughtBoxInst;
-          if (thoughtBoxInst?.box) wbMount.appendChild(thoughtBoxInst.box);
-          thoughtBoxInst?.onModeSwitched?.(String(cfg.thoughtTranslate || 'off').toLowerCase());
-        }
-        p.appendChild(secT);
       }
 
       // Tab 4: 12-Region Liquid Glass System
@@ -1670,13 +1631,14 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           valBox.className = 'opp-glass-slider-val';
           const valText = doc.createElement('span');
           valBox.appendChild(valText);
+          let rstBtn = null;
           if (onReset) {
-            const rst = doc.createElement('button');
-            rst.type = 'button';
-            rst.className = 'opp-mini-btn';
-            rst.textContent = '跟随';
-            rst.addEventListener('click', () => onReset());
-            valBox.appendChild(rst);
+            rstBtn = doc.createElement('button');
+            rstBtn.type = 'button';
+            rstBtn.className = 'opp-mini-btn';
+            rstBtn.textContent = '跟随';
+            rstBtn.addEventListener('click', () => onReset());
+            valBox.appendChild(rstBtn);
           }
           hdr.appendChild(lbl);
           hdr.appendChild(valBox);
@@ -1686,13 +1648,23 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           inp.min = String(min);
           inp.max = String(max);
           inp.step = String(step);
-          inp.addEventListener('input', () => onInput(Number(inp.value)));
-          inp.addEventListener('change', () => onInput(Number(inp.value)));
+          let lastEmitted = null;
+          const emitVal = () => {
+            const num = Number(inp.value);
+            if (num === lastEmitted) return;
+            lastEmitted = num;
+            onInput(num);
+          };
+          inp.addEventListener('input', emitVal);
+          inp.addEventListener('change', emitVal);
           uiUpdaters.push(() => {
             const v = getVal();
-            const fallback = v === null || v === undefined ? (min + max) / 2 : v;
+            const isFollow = v === null || v === undefined;
+            const fallback = isFollow ? (min + max) / 2 : v;
             inp.value = String(fallback);
+            lastEmitted = isFollow ? null : Number(fallback);
             valText.textContent = formatVal(v);
+            if (rstBtn) rstBtn.disabled = isFollow;
           });
           wrap.appendChild(hdr);
           wrap.appendChild(inp);
@@ -1717,8 +1689,9 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           b.setAttribute('data-opp-glass-preset', pid);
           b.textContent = pLabel;
           b.addEventListener('click', () => {
+            const prevEnabled = Boolean(glassCfg?.enabled);
             const next = glassEngine ? glassEngine.applyScenePreset(glassCfg, pid) : { ...glassCfg, preset: pid };
-            applyGlass12Now(next, { persist: true });
+            applyGlass12Now(next, { persist: true, syncSidebarFlag: Boolean(next?.enabled) !== prevEnabled });
           });
           presetRow.appendChild(b);
           return { pid, btn: b };
@@ -1958,7 +1931,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           const rst = doc.createElement('button');
           rst.type = 'button';
           rst.className = 'opp-mini-btn';
-          rst.textContent = '跟随全局';
+          rst.textContent = '重置';
           rst.addEventListener('click', () => patchRegion({ opacity: null }));
           valBox.appendChild(valText);
           valBox.appendChild(rst);
@@ -1975,8 +1948,11 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
             inp.min = String(m.minOpacity);
             inp.max = String(m.maxOpacity);
             const v = getReg().opacity;
-            inp.value = String(v === null || v === undefined ? Math.max(m.minOpacity, Math.min(m.maxOpacity, glassCfg.glassOpacity ?? 0.72)) : v);
-            valText.textContent = v === null || v === undefined ? '跟随全局' : `${Math.round(v * 100)}%`;
+            const isDef = v === null || v === undefined;
+            inp.value = String(isDef ? Math.max(m.minOpacity, Math.min(m.maxOpacity, glassCfg.glassOpacity ?? 0.72)) : v);
+            valText.textContent = isDef ? '跟随全局' : `${Math.round(v * 100)}%`;
+            rst.hidden = isDef;
+            rst.disabled = isDef;
           });
           wrap.appendChild(hdr);
           wrap.appendChild(inp);
@@ -2136,12 +2112,12 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       const backdrop = ensureModal();
       modalOpen = true;
       backdrop.hidden = false;
+      try { (doc.body || doc.documentElement)?.appendChild?.(backdrop); } catch {}
       if (typeof switchTabRef === 'function') switchTabRef(activeTab);
       if (cityInputEl) cityInputEl.value = String(cfg.weatherCity || weatherState.city || '西安');
       syncAllSegs();
       refreshWeatherPreviewInModal();
-      if (activeTab === 'translateWeather') thoughtBoxInst?.ensureLoaded?.();
-      else if (activeTab === 'components') void refreshSplashStatusInModal();
+      if (activeTab === 'components') void refreshSplashStatusInModal();
       void syncHakimiStage();
     }
 
@@ -2169,6 +2145,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         toggleModal();
       } else if (ev.key === 'Escape' && modalOpen) {
         ev.preventDefault();
+        ev.stopPropagation();
         closeModal();
       }
     }, true);
@@ -2333,6 +2310,21 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       const winH = Number(G.innerHeight) || 800;
       const isVisibleRect = (rect) =>
         Boolean(rect && rect.width >= 180 && rect.top >= 80 && rect.height > 0 && rect.right > 0 && rect.left < winW && rect.bottom > 0 && rect.top < winH);
+      const now = Date.now();
+      const saveRect = (box, rect) => {
+        observedComposerRect = rect;
+        observedComposerRectAt = now;
+        observedComposerWinW = winW;
+        observedComposerWinH = winH;
+        return { box, rect };
+      };
+      if (observedComposerEl && observedComposerEl.isConnected !== false && observedComposerEl.hidden !== true && !observedComposerEl.closest?.('.agy-floating-composer-pill')) {
+        if (observedComposerRect && now - observedComposerRectAt < 1500 && observedComposerWinW === winW && observedComposerWinH === winH && isVisibleRect(observedComposerRect)) {
+          return { box: observedComposerEl, rect: observedComposerRect };
+        }
+        const cachedRect = observedComposerEl.getBoundingClientRect?.();
+        if (isVisibleRect(cachedRect)) return saveRect(observedComposerEl, cachedRect);
+      }
       const pickVisible = (sel, preferInnerCard = false) => {
         const list =
           typeof doc.querySelectorAll === 'function'
@@ -2344,11 +2336,11 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
             const innerCard = box.querySelector?.('.surface-composer-card');
             if (innerCard && !innerCard.closest?.('.agy-floating-composer-pill')) {
               const cardRect = innerCard.getBoundingClientRect?.();
-              if (isVisibleRect(cardRect)) return { box: innerCard, rect: cardRect };
+              if (isVisibleRect(cardRect)) return saveRect(innerCard, cardRect);
             }
           }
           const rect = box?.getBoundingClientRect?.();
-          if (isVisibleRect(rect)) return { box, rect };
+          if (isVisibleRect(rect)) return saveRect(box, rect);
         }
         return null;
       };
@@ -2457,14 +2449,47 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       }
 
       const hagemiHost = doc.getElementById?.('hagemi-pet-host') || doc.querySelector?.('#hagemi-pet-host');
+      const hgStyle = hagemiHost ? G.getComputedStyle?.(hagemiHost) : null;
       const hgVisible =
         hagemiHost &&
         hagemiHost.hidden !== true &&
         hagemiHost.style?.display !== 'none' &&
         hagemiHost.style?.visibility !== 'hidden' &&
-        G.getComputedStyle?.(hagemiHost)?.visibility !== 'hidden';
+        (!hgStyle || (hgStyle.display !== 'none' && hgStyle.visibility !== 'hidden' && hgStyle.opacity !== '0'));
       if (hgVisible) {
-        avoidRect(hagemiHost?.getBoundingClientRect?.());
+        let hgRect = hagemiHost.getBoundingClientRect?.();
+        if ((!hgRect || hgRect.width <= 0 || hgRect.height <= 0)) {
+          const winH = Number(G.innerHeight) || 800;
+          if (hgStyle?.position === 'fixed') {
+            const w = parseFloat(hgStyle.width) || 0;
+            const h = parseFloat(hgStyle.height) || 0;
+            if (w > 0 && h > 0) {
+              const l = parseFloat(hgStyle.left);
+              const r = parseFloat(hgStyle.right);
+              const t = parseFloat(hgStyle.top);
+              const b = parseFloat(hgStyle.bottom);
+              const left = Number.isFinite(l) ? l : Number.isFinite(r) ? winW - r - w : NaN;
+              const top = Number.isFinite(t) ? t : Number.isFinite(b) ? winH - b - h : NaN;
+              if (Number.isFinite(left) && Number.isFinite(top)) {
+                hgRect = { left, top, right: left + w, bottom: top + h, width: w, height: h };
+              }
+            }
+          }
+          // 兼容 #hagemi-pet-host 0x0 closed Shadow 宿主：保留其已知右下安全带
+          if (!hgRect || hgRect.width <= 0 || hgRect.height <= 0) {
+            hgRect = { left: Math.max(0, winW - 360), top: Math.max(0, winH - 200), right: Math.max(0, winW - 200), bottom: Math.max(0, winH - 40), width: 160, height: 160 };
+          }
+        }
+        if (hgRect && hgRect.width > 0 && hgRect.height > 0) avoidRect(hgRect);
+      }
+
+      // 同步避让同屏 Gemini 与 Neko 桌宠
+      for (const peerId of ['agy-gemini-pet-root', 'opp-neko-pet-root']) {
+        const peerEl = doc.getElementById?.(peerId);
+        if (!peerEl || peerEl.hidden === true) continue;
+        const pStyle = G.getComputedStyle?.(peerEl);
+        if (pStyle && (pStyle.display === 'none' || pStyle.visibility === 'hidden' || pStyle.opacity === '0')) continue;
+        avoidRect(peerEl.getBoundingClientRect?.());
       }
 
       const toolbars =
@@ -2504,6 +2529,12 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       return shiftX;
     }
 
+    function setStyleVarIfChanged(el, k, v) {
+      if (!el?.style) return;
+      const cur = typeof el.style.getPropertyValue === 'function' ? el.style.getPropertyValue(k) : el.style[k];
+      if (cur !== v) el.style.setProperty?.(k, v);
+    }
+
     function applyOverlayViewportClamp(stage, el, cssVar, fallbackWidth) {
       if (!stage || !el) return;
       const winW = Number(G.innerWidth) || 1280;
@@ -2517,7 +2548,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       } else if (effCenterX + halfW > winW - 8) {
         clampX = Math.round(winW - 8 - (effCenterX + halfW));
       }
-      stage.style?.setProperty?.(cssVar, `${clampX}px`);
+      setStyleVarIfChanged(stage, cssVar, `${clampX}px`);
     }
 
     async function loadOutfitAssetsIfNeeded(outfit) {
@@ -2765,6 +2796,8 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       hideHakimiCloud();
       if (hakimiBubbleTimer) clearTimeout(hakimiBubbleTimer);
       hakimiBubbleTimer = null;
+      observedComposerRect = null;
+      observedComposerRectAt = 0;
       doc.getElementById(PET_ID)?.remove?.();
       doc.getElementById(PET_RESTORE_ID)?.remove?.();
     }
@@ -2780,7 +2813,10 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       if (typeof G.ResizeObserver === 'function') {
         if (comp?.box && comp.box !== observedComposerEl) {
           if (!composerRo) {
-            composerRo = new G.ResizeObserver(() => scheduleDomSync());
+            composerRo = new G.ResizeObserver(() => {
+              observedComposerRectAt = 0;
+              scheduleDomSync();
+            });
           } else {
             try { composerRo.disconnect(); } catch {}
           }
@@ -2789,6 +2825,8 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         } else if (!comp?.box && observedComposerEl) {
           try { composerRo?.disconnect?.(); } catch {}
           observedComposerEl = null;
+          observedComposerRect = null;
+          observedComposerRectAt = 0;
         }
       }
       if (!comp || modalOpen) {
@@ -2821,10 +2859,13 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           });
           (doc.body || doc.documentElement).appendChild(rb);
         }
-        rb.hidden = false;
-        rb.style.left = `${layout.centerX}px`;
-        rb.style.bottom = `${Math.max(8, layout.bottomPx)}px`;
-        rb.style.setProperty?.('--opp-hakimi-shift-x', `${layout.shiftX}px`);
+        const rbLeft = `${layout.centerX}px`;
+        const rbBottom = `${Math.max(8, layout.bottomPx)}px`;
+        const rbShift = `${layout.shiftX}px`;
+        if (rb.hidden) rb.hidden = false;
+        if (rb.style.left !== rbLeft) rb.style.left = rbLeft;
+        if (rb.style.bottom !== rbBottom) rb.style.bottom = rbBottom;
+        setStyleVarIfChanged(rb, '--opp-hakimi-shift-x', rbShift);
         return;
       }
 
@@ -2947,15 +2988,20 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         (doc.body || doc.documentElement).appendChild(stage);
       }
 
-      stage.hidden = false;
-      stage.style.left = `${layout.centerX}px`;
-      stage.style.bottom = `${layout.bottomPx}px`;
-      stage.style.setProperty?.('--opp-hakimi-shift-x', `${layout.shiftX}px`);
+      const leftPx = `${layout.centerX}px`;
+      const bottomPx = `${layout.bottomPx}px`;
+      const shiftPx = `${layout.shiftX}px`;
+      if (stage.hidden) stage.hidden = false;
+      if (stage.style.left !== leftPx) stage.style.left = leftPx;
+      if (stage.style.bottom !== bottomPx) stage.style.bottom = bottomPx;
+      setStyleVarIfChanged(stage, '--opp-hakimi-shift-x', shiftPx);
 
       const img = doc.getElementById(PET_IMG_ID) || stage.querySelector('img');
       if (img) {
-        img.style.width = `${layout.imgW}px`;
-        img.style.height = `${layout.imgH}px`;
+        const imgW = `${layout.imgW}px`;
+        const imgH = `${layout.imgH}px`;
+        if (img.style.width !== imgW) img.style.width = imgW;
+        if (img.style.height !== imgH) img.style.height = imgH;
         if (hakimiPose !== `${mode}:${pose}`) {
           img.src = dataUri;
           hakimiPose = `${mode}:${pose}`;
@@ -3228,16 +3274,20 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
 
     // ── Lifecycle & Observers ────────────────────────────────────────────────
     function scheduleDomSync() {
-      if (destroyed || syncScheduled) return;
-      syncScheduled = true;
-      Promise.resolve().then(() => {
-        syncScheduled = false;
-        if (destroyed) return;
+      if (destroyed || domSyncTimer || doc.hidden) return;
+      const elapsed = Date.now() - lastDomSyncAt;
+      const delay = elapsed >= 280 ? 80 : Math.max(80, 280 - elapsed);
+      domSyncTimer = setTimeout(() => {
+        domSyncTimer = null;
+        if (destroyed || doc.hidden) return;
+        lastDomSyncAt = Date.now();
         ensureStyle();
         anchorTitleButtons();
+        glass12Ctrl?.syncLayoutFlags?.();
         syncModelPanels();
         void syncHakimiStage();
-      });
+      }, delay);
+      domSyncTimer?.unref?.();
     }
 
     const start = () => {
@@ -3250,10 +3300,13 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
 
       if (typeof G.MutationObserver === 'function') {
         domMo = new G.MutationObserver((mutations) => {
-          if (destroyed) return;
+          if (destroyed || doc.hidden || domSyncTimer) return;
           for (const m of mutations) {
             const t = m.target;
-            if (t && typeof t.closest === 'function' && (t.closest(`[data-opp-owned="1"]`) || t.closest(`#${MODAL_ID}`))) {
+            if (t && typeof t.closest === 'function' && t.closest(`[data-opp-owned="1"],#${MODAL_ID},#opp-neko-pet-root,#agy-gemini-pet-root,#agy-gemini-pet-particles,#agy-gemini-pet-fx,#agy-gemini-pet-menu,#hagemi-pet-host,.ag-cs-ripple-host,#opp-capsule-strip,[id^="opp-capsule-pop-"],#opp-bookmarks-fab,[data-testid="model-selector-panel"],.ces-ag-section`)) {
+              if (m.type === 'childList' && m.addedNodes?.length && t.closest('[data-testid="model-selector-panel"]')) {
+                syncModelPanels();
+              }
               continue;
             }
             scheduleDomSync();
@@ -3265,7 +3318,10 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         } catch {}
       }
 
-      on(G, 'resize', () => scheduleDomSync());
+      on(G, 'resize', () => {
+        observedComposerRectAt = 0;
+        scheduleDomSync();
+      });
       on(G, 'contextmenu', handleNativeContextMenu, true);
 
       weatherState.timer = setInterval(() => {
@@ -3274,11 +3330,11 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       weatherState.timer?.unref?.();
 
       hakimiTimer = setInterval(() => {
-        if (!destroyed) {
+        if (!destroyed && !doc.hidden) {
           hakimiTick = (hakimiTick + 1) % 2;
           void syncHakimiStage();
         }
-      }, 750);
+      }, 1200);
       hakimiTimer?.unref?.();
     };
 
@@ -3318,7 +3374,13 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           formatWeatherButton();
           if (cfg.showWeather !== false && !weatherState.data) void fetchWeather(false);
         }
-        if (modalOpen) syncAllSegs();
+        if (modalOpen) {
+          syncAllSegs();
+          if (cityInputEl && doc.activeElement !== cityInputEl) {
+            cityInputEl.value = String(cfg.weatherCity || weatherState.city || '西安');
+          }
+          refreshWeatherPreviewInModal();
+        }
         nekoSettingsCtrl?.syncCfg?.(cfg);
         syncModelPanels();
         void syncHakimiStage();
@@ -3337,6 +3399,7 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
       destroy() {
         if (destroyed) return;
         destroyed = true;
+        if (domSyncTimer) { clearTimeout(domSyncTimer); domSyncTimer = null; }
         if (weatherState.timer) clearInterval(weatherState.timer);
         if (weatherState.retryTimer) clearTimeout(weatherState.retryTimer);
         if (hakimiTimer) clearInterval(hakimiTimer);
@@ -3359,6 +3422,8 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
         try {
           composerRo?.disconnect?.();
           observedComposerEl = null;
+          observedComposerRect = null;
+          observedComposerRectAt = 0;
         } catch {}
         while (cleanups.length) {
           const fn = cleanups.pop();
@@ -3387,9 +3452,6 @@ ${RPL} .agy-scroll-bottom{background:rgba(255,255,255,.92)!important}
           delete G.__agPrismPlusBridge;
           delete G.__agPrismPlusResolve;
           delete G.__agPrismGlass12;
-          if (G.__agPrismThoughtBridge && G.__agPrismThoughtBridge.__isPlusFallback) {
-            delete G.__agPrismThoughtBridge;
-          }
         } catch {}
       },
       getState: () => ({

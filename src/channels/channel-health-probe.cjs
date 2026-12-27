@@ -17,7 +17,7 @@ function buildPageHealthProbeExpression(specs = []) {
   const sidebarMode = st?.cfg?.sidebarStudio === 'on' ? 'on' : 'off';
   const needTelCheck = Boolean(api && telMode !== 'off');
   const hasPulseBar = needTelCheck && Boolean(
-    (typeof document.getElementById === 'function' && (document.getElementById('ag-prism-pulse-bar') || document.getElementById('ag-pulse-status-bar'))) ||
+    (typeof document.getElementById === 'function' && (document.getElementById('opp-capsule-strip') || document.getElementById('ag-prism-pulse-bar') || document.getElementById('ag-pulse-status-bar'))) ||
       document.querySelector('[data-ag-prism-pulse-bar="true"], [data-ag-pulse-bar="true"]')
   );
   const isHome = needTelCheck && !hasPulseBar && Boolean(document.querySelector('.agy-home, [data-testid="home-greeting"]'));
@@ -28,7 +28,6 @@ function buildPageHealthProbeExpression(specs = []) {
     title: typeof document.title === 'string' ? document.title.slice(0, 200) : '',
     scopeAttr: root.getAttribute('data-ag-prism-scope') || '', prismAttr: root.getAttribute('data-ag-prism') || '',
     hasPrism: Boolean(api), hasRepoBridge: Boolean(window.__agPrismRepoBridge),
-    hasThoughtBridge: Boolean(window.__agPrismThoughtBridge && typeof window.__agPrismThoughtBridge.cacheStats === 'function'),
     hasUsageBridge: Boolean(window.__agPrismUsageBridge && typeof window.__agPrismUsageBridge.listSummaries === 'function'),
     ${channelProbeSnippets}, codeHash: (api && api.codeHash) || '',
     hasLegacyCss: Boolean(document.getElementById('ag-claude-style-css')),

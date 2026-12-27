@@ -1,4 +1,4 @@
-// 扩展功能独立通道构建器：通道 5（思维链转译）、通道 17（侧边栏项目三级分区目录）
+// 扩展功能独立通道构建器：通道 17（侧边栏项目三级分区目录）
 'use strict';
 
 const fs = require('fs');
@@ -9,176 +9,13 @@ const {
   computeHash,
   serializeJsonForEval,
 } = require('../utils/fs-safe.cjs');
-const { VALIDATORS, PARTITIONS_BINDING, reconcileConfigAliases } = require('../config/schema.cjs');
+const { PARTITIONS_BINDING, reconcileConfigAliases } = require('../config/schema.cjs');
 const { resolveBundleCachePathOption } = require('../compiler/cache-validate.cjs');
 const { minifySingleSource } = require('../compiler/js-string-pool.cjs');
 const { CHANNEL_MAIN_FRAME_HOST_GUARD } = require('./host-guard.cjs');
 const { tagChannelExpressionHash } = require('./channel-spec.cjs');
 
 function createAddonChannelBuilders({ rootDir, readConfig, readProjectPartitionsData = null, bundleCache }) {
-  function shouldEnableThought(config = null) {
-    const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
-    if (cfg.features && cfg.features.ai === false) return false;
-    const raw = typeof cfg.thoughtTranslate === 'string' ? cfg.thoughtTranslate.trim().toLowerCase() : '';
-    if (!raw || raw === 'off' || raw === 'false' || raw === '0' || raw === 'none') {
-      return false;
-    }
-    return VALIDATORS.thoughtTranslate.includes(raw) || raw === 'on' || raw === 'auto';
-  }
-
-  function readCompiledThoughtAssets(opts = null) {
-    const verbsPath = path.join(rootDir, 'vendor', 'thought-translator', 'tool-step-verbs.js');
-    const clientPath = path.join(rootDir, 'vendor', 'thought-translator', 'thought-client.js');
-    if (!fs.existsSync(clientPath)) {
-      return { sig: '', minCode: '', codeHash: '' };
-    }
-    const hasVerbs = fs.existsSync(verbsPath);
-    const sig = `${hasVerbs ? getFileSig(verbsPath) : '0'}|${getFileSig(clientPath)}`;
-    const cachePath = resolveBundleCachePathOption(opts);
-    const curMem = bundleCache.getChannelMemCache('thought');
-    if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
-      return curMem;
-    }
-    const fileEntries = [];
-    if (hasVerbs) fileEntries.push({ rel: 'vendor/thought-translator/tool-step-verbs.js', fullPath: verbsPath });
-    fileEntries.push({ rel: 'vendor/thought-translator/thought-client.js', fullPath: clientPath });
-    return bundleCache.resolveChannelAssetsWithDiskCache({
-      channelName: 'thought',
-      sig,
-      fileEntries,
-      opts,
-      compileFn: () => {
-        const minClientParts = [];
-        if (hasVerbs) minClientParts.push(minifySingleSource(fs.readFileSync(verbsPath, 'utf8'), { allowMemberProps: false }));
-        minClientParts.push(minifySingleSource(fs.readFileSync(clientPath, 'utf8'), { allowMemberProps: false }));
-        const minCode = minClientParts.join(';\n');
-        const codeHash = computeHash(minCode);
-        return { minCode, codeHash };
-      },
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minCode: assets.minCode,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minCode}`),
-        updatedAt: Date.now(),
-      }),
-      fromCacheEntry: (entry) => ({
-        minCode: entry.minCode,
-        codeHash: entry.codeHash,
-      }),
-    });
-  }
-
-  // 第五通道独立注入（思维链实时转译；设置面板 UI 由常驻 Ch25 统一承载）：默认 off 态 0 B Fail-Closed，支持零刷新热插拔与无损卸载
-  function buildThoughtExpression(config = null, opts = null) {
-    const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
-    if (!shouldEnableThought(cfg)) {
-      return '';
-    }
-    const { minCode, codeHash } = readCompiledThoughtAssets(opts);
-    if (!minCode) {
-      return '';
-    }
-    const rawMode = String(cfg.thoughtTranslate || '').trim().toLowerCase();
-    const normalizedBootMode = rawMode === 'machine' ? 'machine' : 'ai';
-    const bootCfg = {
-      ...cfg,
-      thoughtTranslate: normalizedBootMode,
-    };
-    const bootCfgJson = serializeJsonForEval(bootCfg);
-    const hashJson = serializeJsonForEval(codeHash);
-
-    return tagChannelExpressionHash(`(() => {
-  try {
-${CHANNEL_MAIN_FRAME_HOST_GUARD}
-
-    const getSettingsSec = () => {
-      try {
-        return document.getElementById?.('ag-cs-settings-sec') || document.getElementById?.('ag-prism-settings-sec') || null;
-      } catch {
-        return null;
-      }
-    };
-    const cleanupThought = () => {
-      try { window.__agPrismThought?.destroy?.(); } catch {}
-      try {
-        document.querySelectorAll?.('[data-testid="prism-thought-ai-config"], [data-testid="prism-thought-general-config"]')?.forEach?.((el) => {
-          if (!el.closest?.('#opp-settings-backdrop')) el.remove();
-        });
-      } catch {}
-      try { delete window.__agPrismThought; } catch {}
-      try { delete globalThis.__agPrismThought; } catch {}
-      try { delete window.__agPrismToolStepVerbs; } catch {}
-      try { delete globalThis.__agPrismToolStepVerbs; } catch {}
-      try {
-        const sec = getSettingsSec();
-        if (sec) {
-          sec.__prismThoughtUiHandle = null;
-          sec.__prismMountThoughtUi?.();
-        }
-      } catch {}
-    };
-    const getLiveCfg = () => {
-      try {
-        const st = window.__agPrism?.getState?.();
-        return st && st.cfg && typeof st.cfg === 'object' ? st.cfg : null;
-      } catch {
-        return null;
-      }
-    };
-
-    const bootCfg = ${bootCfgJson};
-    const initialLiveCfg = getLiveCfg();
-    if (initialLiveCfg && initialLiveCfg.thoughtTranslate === 'off') {
-      cleanupThought();
-      return { ok: true, status: 'off', skippedByLiveCfg: true };
-    }
-
-    const targetHash = ${hashJson};
-    const mountOrReuse = () => {
-      if (needDomMarkerOnReady && !hasDomMarker() && (isPlainHttpLocalhost || !/\\bantigravity\\b/i.test(String(document.title || '')))) {
-        return { ok: false, status: 'skipped-non-host' };
-      }
-      const liveCfg = getLiveCfg();
-      if (liveCfg && liveCfg.thoughtTranslate === 'off') {
-        cleanupThought();
-        return { ok: true, status: 'off', skippedByLiveCfg: true };
-      }
-      const effectiveCfg = liveCfg || bootCfg;
-      const existingThought = window.__agPrismThought;
-      if (existingThought && existingThought.__prismCodeHash === targetHash) {
-        try { existingThought.sync?.(effectiveCfg); } catch {}
-        try { window.__agPrism?.syncAbsorbed?.(); } catch {}
-        try { getSettingsSec()?.__prismMountThoughtUi?.(); } catch {}
-        return { ok: true, reused: true, codeHash: targetHash };
-      }
-
-      cleanupThought();
-      ;${minCode};
-
-      const mountedThought = window.__agPrismThought || globalThis.__agPrismThought;
-      if (mountedThought && typeof mountedThought === 'object') {
-        mountedThought.__prismCodeHash = targetHash;
-        try { window.__agPrismThought = mountedThought; } catch {}
-        try { globalThis.__agPrismThought = mountedThought; } catch {}
-      }
-      try { mountedThought?.sync?.(effectiveCfg); } catch {}
-      try { window.__agPrism?.syncAbsorbed?.(); } catch {}
-      try { getSettingsSec()?.__prismMountThoughtUi?.(); } catch {}
-      return { ok: true, status: 'mounted', codeHash: targetHash };
-    };
-
-    if ((needDomMarkerOnReady || !document.documentElement) && typeof document.addEventListener === 'function') {
-      document.addEventListener('DOMContentLoaded', () => { try { mountOrReuse(); } catch {} }, { once: true });
-      return { ok: true, status: 'deferred', codeHash: targetHash };
-    }
-    return mountOrReuse();
-  } catch (err) {
-    return { ok: false, status: 'error', channel: 'thought', error: String(err && err.message || err).slice(0, 300), stack: String(err && err.stack || '').slice(0, 600) };
-  }
-  })()`, codeHash);
-  }
-
   function shouldEnableProjectPartitions(config = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     return cfg.sidebarFolderGroups !== false || cfg.projectPartitions === 'on' || cfg.projectPartitions === true;
@@ -273,8 +110,6 @@ if((needDomMarkerOnReady||!D.documentElement)&&typeof D.addEventListener==='func
   }
 
   return {
-    shouldEnableThought,
-    buildThoughtExpression,
     shouldEnableProjectPartitions,
     buildProjectPartitionsExpression,
   };

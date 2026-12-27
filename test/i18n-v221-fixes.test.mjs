@@ -137,18 +137,3 @@ test('partitions-ui localizes relative time units with backward compatibility', 
   assert.equal(ui.formatRelativeTime(now - 19 * 3600_000, 'now'), '19h');
   assert.equal(ui.formatRelativeTime(now - 10_000, '刚刚'), '刚刚');
 });
-
-test('tool-step-verbs includes progressive -ing verbs across all locales', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'vendor', 'thought-translator', 'tool-step-verbs.js'), 'utf8');
-  const ctx = { window: {}, globalThis: null };
-  ctx.globalThis = ctx;
-  ctx.window = ctx;
-  vm.runInNewContext(src, ctx);
-  const mod = ctx.__agPrismToolStepVerbs;
-  assert.equal(mod.lookupStaticToolVerb('Editing', 'zh-CN'), '正在编辑');
-  assert.equal(mod.lookupStaticToolVerb('Reading', 'zh-CN'), '正在读取');
-  assert.equal(mod.lookupStaticToolVerb('Writing', 'zh-CN'), '正在写入');
-  assert.equal(mod.lookupStaticToolVerb('Fetching', 'zh-CN'), '正在获取');
-  assert.equal(mod.lookupStaticToolVerb('Editing', 'zh-TW'), '正在編輯');
-  assert.equal(mod.lookupStaticToolVerb('Editing', 'ja'), '編集中');
-});

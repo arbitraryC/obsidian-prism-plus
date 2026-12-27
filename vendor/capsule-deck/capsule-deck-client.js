@@ -313,6 +313,9 @@
     ".opp-cap-pop[data-opp-el='gitPop'],#" + POP_GIT_ID + "{width:236px}",
     ".opp-cap-git-meta{font-size:10.5px;opacity:.72;word-break:break-all;margin-top:3px;font-family:var(--font-mono,ui-monospace,Consolas,monospace)}",
     ".opp-cap-git-badge{font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(92,198,252,.16);color:#9be3ff;font-weight:500}",
+    "html[data-ag-cs-theme='light'] .opp-cap-git-badge{background:rgba(2,132,199,.12);color:#0369a1}",
+    "html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill:hover,html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-grp[data-alert-mode='error'] .opp-cap-pill[aria-expanded='true']{background:rgba(220,38,38,.12);color:#b91c1c}",
+    "html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-grp[data-alert-mode='queue'] .opp-cap-pill:hover,html[data-ag-cs-theme='light'] #" + STRIP_ID + " .opp-cap-grp[data-alert-mode='queue'] .opp-cap-pill[aria-expanded='true']{background:rgba(217,119,6,.12);color:#b45309}",
   ].join("\n");
 
   function findReactConversationId(el) {
@@ -429,15 +432,53 @@
     }
   }
 
+  function setAttrIfChanged(el, key, value) {
+    if (!el || !el.setAttribute) return;
+    var next = String(value);
+    if (el.getAttribute && el.getAttribute(key) === next) return;
+    el.setAttribute(key, next);
+  }
+
+  function setHiddenIfChanged(el, next) {
+    if (!el) return;
+    var b = Boolean(next);
+    if (Boolean(el.hidden) !== b) el.hidden = b;
+  }
+
+  function setTextIfChanged(el, next) {
+    if (!el) return;
+    var s = String(next == null ? "" : next);
+    if (el.textContent !== s) el.textContent = s;
+  }
+
+  function setHtmlIfChanged(el, nextHtml) {
+    if (!el) return;
+    var h = String(nextHtml == null ? "" : nextHtml);
+    if (el._oppHtml === h) return;
+    el._oppHtml = h;
+    el.innerHTML = h;
+  }
+
+  function removeAttrIfPresent(el, key) {
+    if (!el || !el.removeAttribute) return;
+    if (el.hasAttribute && !el.hasAttribute(key)) return;
+    if (!el.hasAttribute && el.getAttribute && el.getAttribute(key) === null) return;
+    el.removeAttribute(key);
+  }
+
   function markNoTr(el) {
     if (!el || !el.setAttribute) return el;
-    el.setAttribute("data-opp-owned", "1");
-    el.setAttribute("data-ag-owned", "1");
-    el.setAttribute("data-ag-no-i18n", "1");
-    el.setAttribute("data-ag-i18n-skip", "1");
-    el.setAttribute("data-no-translate", "1");
-    el.setAttribute("translate", "no");
-    try { el.classList && el.classList.add && el.classList.add("notranslate"); } catch (err) {}
+    setAttrIfChanged(el, "data-opp-owned", "1");
+    setAttrIfChanged(el, "data-ag-owned", "1");
+    setAttrIfChanged(el, "data-ag-no-i18n", "1");
+    setAttrIfChanged(el, "data-ag-i18n-skip", "1");
+    setAttrIfChanged(el, "data-no-translate", "1");
+    setAttrIfChanged(el, "translate", "no");
+    try {
+      if (el.classList && el.classList.add && (!el.classList.contains || !el.classList.contains("notranslate"))) {
+        el.classList.add("notranslate");
+      }
+    } catch (err) {}
     return el;
   }
 
@@ -580,15 +621,21 @@
             }
             if (kind === "git" && (act === "copy-branch" || act === "copy-path")) {
               var txt = act === "copy-branch" ? (lastGitBranch && (lastGitBranch.fullRef || lastGitBranch.ref) || "") : (lastGitBranch && lastGitBranch.path || "");
-              if (txt && win && win.navigator && win.navigator.clipboard && win.navigator.clipboard.writeText) {
-                try { void win.navigator.clipboard.writeText(txt); } catch (err) {}
-              }
               var zh = normalizePrefs(currentCfg).zh;
-              cur.textContent = zh ? "已复制" : "Copied";
               var btnRef = cur;
-              setTm(function () {
-                if (btnRef) btnRef.textContent = act === "copy-branch" ? (zh ? "复制分支" : "Copy Branch") : (zh ? "复制目录" : "Copy Folder");
-              }, 1200);
+              var origLabel = act === "copy-branch" ? (zh ? "复制分支" : "Copy Branch") : (zh ? "复制目录" : "Copy Folder");
+              if (!txt || !win || !win.navigator || !win.navigator.clipboard || typeof win.navigator.clipboard.writeText !== "function") {
+                if (btnRef) btnRef.textContent = zh ? "无可复制项" : "Nothing to copy";
+                setTm(function () { if (btnRef) btnRef.textContent = origLabel; }, 1200);
+                return;
+              }
+              Promise.resolve(win.navigator.clipboard.writeText(txt)).then(function () {
+                if (btnRef) btnRef.textContent = zh ? "已复制" : "Copied";
+                setTm(function () { if (btnRef) btnRef.textContent = origLabel; }, 1200);
+              }, function () {
+                if (btnRef) btnRef.textContent = zh ? "复制失败" : "Copy failed";
+                setTm(function () { if (btnRef) btnRef.textContent = origLabel; }, 1200);
+              });
               return;
             }
             cur = cur.parentElement || null;
@@ -618,23 +665,25 @@
         try { inlinePop.remove(); } catch (err) {}
       }
 
-      pop.id = popId;
+      if (pop.id !== popId) pop.id = popId;
       if (pop.classList && typeof pop.classList.add === "function") {
-        pop.classList.add("opp-cap-pop");
-      } else {
+        if (!pop.classList.contains || !pop.classList.contains("opp-cap-pop")) {
+          pop.classList.add("opp-cap-pop");
+        }
+      } else if (pop.className !== "opp-cap-pop") {
         pop.className = "opp-cap-pop";
       }
       markNoTr(pop);
-      pop.setAttribute("data-opp-el", elAttr);
-      pop.setAttribute("data-opp-pop-kind", kind);
+      setAttrIfChanged(pop, "data-opp-el", elAttr);
+      setAttrIfChanged(pop, "data-opp-pop-kind", kind);
 
       if (usePortal) {
-        pop.setAttribute("data-opp-capsule-portal", "1");
+        setAttrIfChanged(pop, "data-opp-capsule-portal", "1");
         if (pop.parentElement !== doc.body) {
           doc.body.appendChild(pop);
         }
       } else {
-        if (pop.removeAttribute) pop.removeAttribute("data-opp-capsule-portal");
+        removeAttrIfPresent(pop, "data-opp-capsule-portal");
         var grp = strip && strip.querySelector ? strip.querySelector('[data-opp-el="' + grpAttr + '"]') : null;
         if (grp && pop.parentElement !== grp) {
           grp.appendChild(pop);
@@ -691,17 +740,17 @@
       var ctxPop = getPopEl("ctx", strip);
       var alertPop = getPopEl("alert", strip);
       var gitPop = getPopEl("git", strip);
-      if (ctxPop) ctxPop.hidden = true;
-      if (alertPop) alertPop.hidden = true;
-      if (gitPop) gitPop.hidden = true;
+      if (ctxPop) setHiddenIfChanged(ctxPop, true);
+      if (alertPop) setHiddenIfChanged(alertPop, true);
+      if (gitPop) setHiddenIfChanged(gitPop, true);
       if (strip) {
         var ctxPill = strip.querySelector ? strip.querySelector('[data-opp-el="ctxPill"]') : null;
         var alertPill = strip.querySelector ? strip.querySelector('[data-opp-el="alertPill"]') : null;
         var gitPill = strip.querySelector ? strip.querySelector('[data-opp-el="gitPill"]') : null;
-        if (ctxPill) ctxPill.setAttribute("aria-expanded", "false");
-        if (alertPill) alertPill.setAttribute("aria-expanded", "false");
-        if (gitPill) gitPill.setAttribute("aria-expanded", "false");
-        strip.setAttribute("data-opp-open", "0");
+        if (ctxPill) setAttrIfChanged(ctxPill, "aria-expanded", "false");
+        if (alertPill) setAttrIfChanged(alertPill, "aria-expanded", "false");
+        if (gitPill) setAttrIfChanged(gitPill, "aria-expanded", "false");
+        setAttrIfChanged(strip, "data-opp-open", "0");
       }
     }
 
@@ -870,13 +919,14 @@
       var ctxPill = strip.querySelector('[data-opp-el="ctxPill"]');
       var alertPill = strip.querySelector('[data-opp-el="alertPill"]');
       var gitPill = strip.querySelector('[data-opp-el="gitPill"]');
-      if (ctxPop) ctxPop.hidden = activePop !== "ctx";
-      if (alertPop) alertPop.hidden = activePop !== "alert";
-      if (gitPop) gitPop.hidden = activePop !== "git";
-      if (ctxPill) ctxPill.setAttribute("aria-expanded", String(activePop === "ctx"));
-      if (alertPill) alertPill.setAttribute("aria-expanded", String(activePop === "alert"));
-      if (gitPill) gitPill.setAttribute("aria-expanded", String(activePop === "git"));
-      strip.setAttribute("data-opp-open", activePop ? "1" : "0");
+      if (ctxPop) setHiddenIfChanged(ctxPop, activePop !== "ctx");
+      if (alertPop) setHiddenIfChanged(alertPop, activePop !== "alert");
+      if (gitPop) setHiddenIfChanged(gitPop, activePop !== "git");
+      if (activePop === "ctx" && ctxPop && lastView) renderCtxPopHtml(ctxPop, lastView);
+      if (ctxPill) setAttrIfChanged(ctxPill, "aria-expanded", String(activePop === "ctx"));
+      if (alertPill) setAttrIfChanged(alertPill, "aria-expanded", String(activePop === "alert"));
+      if (gitPill) setAttrIfChanged(gitPill, "aria-expanded", String(activePop === "git"));
+      setAttrIfChanged(strip, "data-opp-open", activePop ? "1" : "0");
       if (activePop === "ctx") positionPop("ctx", strip);
       else if (activePop === "alert") positionPop("alert", strip);
       else if (activePop === "git") positionPop("git", strip);
@@ -896,17 +946,84 @@
       return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>';
     }
 
+    function renderCtxPopHtml(ctxPop, vm) {
+      if (!ctxPop || !vm) return;
+      var prefs = vm.prefs || normalizePrefs(currentCfg);
+      var zh = prefs.zh;
+      var limit = vm.limit > 0 ? vm.limit : Math.max(1, vm.tokens);
+      var wT0 = vm.limit > 0 ? Math.min(100, (vm.turn0 / limit) * 100) : 0;
+      var wRd = vm.limit > 0 ? Math.min(100 - wT0, (vm.readTokens / limit) * 100) : 0;
+      var wTh = vm.limit > 0 ? Math.min(100 - wT0 - wRd, (vm.thinkTokens / limit) * 100) : 0;
+      var wOut = vm.limit > 0 ? Math.min(100 - wT0 - wRd - wTh, (vm.outputTokens / limit) * 100) : 0;
+      var cacheHead = vm.cacheHitPct !== null
+        ? (zh ? "缓存命中 " : "Cache ") + vm.cacheHitPct + "%"
+        : (zh ? "尚无缓存记录" : "No cache yet");
+      var cacheAgeTxt = vm.cacheAgeMs >= 0 ? formatAge(vm.cacheAgeMs, zh) : "—";
+      var compBadge = vm.compactionCount > 0 ? (vm.compactionCount + (zh ? " 压 · " : " comp · ")) : "";
+      var breakdownHtml = prefs.showBreakdown
+        ? '<div class="opp-cap-track">' +
+            '<span class="opp-cap-seg" style="width:' + wT0.toFixed(1) + '%;background:#d4940a"></span>' +
+            '<span class="opp-cap-seg" style="width:' + wRd.toFixed(1) + '%;background:#388bfd"></span>' +
+            '<span class="opp-cap-seg" style="width:' + wTh.toFixed(1) + '%;background:#00b386"></span>' +
+            '<span class="opp-cap-seg" style="width:' + wOut.toFixed(1) + '%;background:#e86a24"></span>' +
+          '</div>' +
+          '<div class="opp-cap-rows">' +
+            '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#d4940a"></i><span class="opp-cap-col-k">' + (zh ? "首轮" : "Turn0") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.turn0) + '</span></div>' +
+            '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#388bfd"></i><span class="opp-cap-col-k">' + (zh ? "读取" : "Read") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.readTokens) + '</span></div>' +
+            '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#00b386"></i><span class="opp-cap-col-k">' + (zh ? "思考" : "Think") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.thinkTokens) + '</span></div>' +
+            '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#e86a24"></i><span class="opp-cap-col-k">' + (zh ? "写入" : "Write") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.outputTokens) + '</span></div>' +
+          '</div>'
+        : "";
+      var g = vm.generation || {};
+      var ttftStr = formatSec(g.ttft);
+      var durStr = formatSec(g.duration);
+      var timingStr = ttftStr !== "—" && durStr !== "—" ? ttftStr + "–" + durStr : ttftStr;
+      var avgStr = vm.avgTps !== null ? vm.avgTps.toFixed(1) + (vm.tpsStdDev !== null && vm.measuredSpeedRequests >= 2 ? " ± " + vm.tpsStdDev.toFixed(1) : "") + " tok/s" : "—";
+      var turnHtml = "";
+      if (prefs.showTurnMetrics && vm.turnMetrics) {
+        var tm = vm.turnMetrics;
+        turnHtml =
+          '<div class="opp-cap-turngrid">' +
+            '<div class="opp-cap-turncell"><span>' + (zh ? "请求" : "Req") + '</span><span class="opp-cap-mono">' + (tm.requestCount != null ? tm.requestCount : "—") + '</span></div>' +
+            '<div class="opp-cap-turncell"><span>' + (zh ? "耗时" : "Dur") + '</span><span class="opp-cap-mono">' + formatSec(tm.duration) + '</span></div>' +
+            '<div class="opp-cap-turncell"><span>' + (zh ? "命中" : "Cache") + '</span><span class="opp-cap-mono">' + (vm.cacheHitPct !== null ? vm.cacheHitPct + "%" : "—") + '</span></div>' +
+            '<div class="opp-cap-turncell"><span>' + (zh ? "增量" : "Out") + '</span><span class="opp-cap-mono">' + formatCompactTokens(vm.outputTokens) + '</span></div>' +
+          '</div>';
+      }
+      var nextCtxHtml =
+        '<div class="opp-cap-cachebar" data-state="' + escapeHtml(vm.cacheState) + '">' +
+          '<span class="opp-cap-cache-l">' + cacheStatusSvg(vm.cacheState) + '<span>' + escapeHtml(cacheHead) + '</span></span>' +
+          '<span class="opp-cap-cache-age">' + escapeHtml(cacheAgeTxt) + '</span>' +
+        '</div>' +
+        '<div class="opp-cap-summary">' +
+          '<span class="opp-cap-pct"><strong>' + escapeHtml(vm.contextLabel) + '</strong> ' + (zh ? "已用" : "used") + '</span>' +
+          '<span class="opp-cap-frac">' + escapeHtml(compBadge) + formatCompactTokens(vm.tokens) + " / " + (vm.limit > 0 ? formatCompactTokens(vm.limit) : "--") + '</span>' +
+        '</div>' +
+        breakdownHtml +
+        '<div class="opp-cap-foot">' +
+          '<div class="opp-cap-foot-row"><span>TTFT–' + (zh ? "总耗时" : "Total") + '</span><span class="opp-cap-mono">' + escapeHtml(timingStr) + '</span></div>' +
+          '<div class="opp-cap-foot-row"><span>' + (zh ? "速度" : "Speed") + '</span><span class="opp-cap-mono">' + escapeHtml(vm.speedLabel) + '</span></div>' +
+          (vm.avgTps !== null ? '<div class="opp-cap-foot-row"><span>' + (zh ? "全对话平均" : "Conv avg") + '</span><span class="opp-cap-mono">' + escapeHtml(avgStr) + '</span></div>' : '') +
+          turnHtml +
+        '</div>' +
+        '<div class="opp-cap-actions">' +
+          '<button type="button" class="opp-cap-act-btn" data-primary="1" data-opp-act="compact-now" title="' + escapeHtml(zh ? "立即发送 /compact，将前面对话压缩为精简检查点" : "Send /compact immediately to summarize earlier turns") + '">' + (zh ? "⚡ 立即压缩" : "⚡ Compact Now") + '</button>' +
+          '<button type="button" class="opp-cap-act-btn" data-opp-act="compact-guide" title="' + escapeHtml(zh ? "仅在输入框填入 /compact 前缀，方便补充保留重点后再发送" : "Insert '/compact ' into composer without sending") + '">' + (zh ? "✏️ 带重点填入" : "✏️ Prefill /compact") + '</button>' +
+        '</div>';
+      setHtmlIfChanged(ctxPop, nextCtxHtml);
+    }
+
     function renderView(strip, vm, isHome) {
       var prefs = vm.prefs;
       if (!prefs.enabled || (isHome && !vm.found)) {
-        strip.hidden = true;
+        setHiddenIfChanged(strip, true);
         cancelHoverClose();
         pinnedPop = "";
         hoverPop = "";
         hideAllPops(strip);
         return;
       }
-      strip.hidden = false;
+      setHiddenIfChanged(strip, false);
 
       var ctxPill = strip.querySelector('[data-opp-el="ctxPill"]');
       var ctxVal = strip.querySelector('[data-opp-k="ctxVal"]');
@@ -918,9 +1035,10 @@
       var speedText = strip.querySelector('[data-opp-k="speedText"]');
       var ctxPop = ensurePortalPop("ctx", strip);
 
-      if (ctxVal) ctxVal.textContent = vm.contextLabel;
+      if (ctxVal) setTextIfChanged(ctxVal, vm.contextLabel);
       if (compactBtn && compactFlashTimer === null) {
-        compactBtn.setAttribute(
+        setAttrIfChanged(
+          compactBtn,
           "title",
           prefs.zh
             ? "左键立即执行 /compact 压缩上下文 · 右键或 Shift+左键仅填入 /compact 前缀"
@@ -928,131 +1046,78 @@
         );
       }
       if (compactLbl && compactFlashTimer === null) {
-        compactLbl.textContent = prefs.zh ? "压缩" : "Compact";
+        setTextIfChanged(compactLbl, prefs.zh ? "压缩" : "Compact");
       }
       if (ctxPill) {
-        ctxPill.setAttribute("data-cache-state", vm.cacheState);
-        ctxPill.setAttribute("data-context-tone", vm.contextTone);
+        setAttrIfChanged(ctxPill, "data-cache-state", vm.cacheState);
+        setAttrIfChanged(ctxPill, "data-context-tone", vm.contextTone);
       }
       if (cacheInline) {
         if (prefs.showCacheHit && vm.cacheHitPct !== null) {
-          cacheInline.hidden = false;
-          cacheInline.textContent = (prefs.zh ? "缓存 " : "Cache ") + vm.cacheHitPct + "%";
+          setHiddenIfChanged(cacheInline, false);
+          setTextIfChanged(cacheInline, (prefs.zh ? "缓存 " : "Cache ") + vm.cacheHitPct + "%");
         } else {
-          cacheInline.hidden = true;
+          setHiddenIfChanged(cacheInline, true);
         }
       }
       if (speedInline && speedDot && speedText) {
         if (prefs.showSpeed && vm.tps !== null) {
-          speedInline.hidden = false;
-          speedText.textContent = vm.speedLabel;
-          speedInline.setAttribute("data-tone", vm.speedTone);
-          speedInline.setAttribute("data-hot", vm.speedHot ? "1" : "0");
-          speedInline.setAttribute("data-anim", prefs.speedAnim ? "1" : "0");
-          speedInline.setAttribute("data-active", vm.speedActive ? "1" : "0");
-          speedDot.setAttribute("data-tone", vm.speedTone);
-          speedDot.setAttribute("data-hot", vm.speedHot ? "1" : "0");
-          speedDot.setAttribute("data-anim", prefs.speedAnim ? "1" : "0");
-          speedDot.setAttribute("data-active", vm.speedActive ? "1" : "0");
+          setHiddenIfChanged(speedInline, false);
+          setTextIfChanged(speedText, vm.speedLabel);
+          setAttrIfChanged(speedInline, "data-tone", vm.speedTone);
+          setAttrIfChanged(speedInline, "data-hot", vm.speedHot ? "1" : "0");
+          setAttrIfChanged(speedInline, "data-anim", prefs.speedAnim ? "1" : "0");
+          setAttrIfChanged(speedInline, "data-active", vm.speedActive ? "1" : "0");
+          setAttrIfChanged(speedDot, "data-tone", vm.speedTone);
+          setAttrIfChanged(speedDot, "data-hot", vm.speedHot ? "1" : "0");
+          setAttrIfChanged(speedDot, "data-anim", prefs.speedAnim ? "1" : "0");
+          setAttrIfChanged(speedDot, "data-active", vm.speedActive ? "1" : "0");
         } else {
-          speedInline.hidden = true;
+          setHiddenIfChanged(speedInline, true);
         }
       }
 
       if (ctxPop) {
-        var zh = prefs.zh;
-        var limit = vm.limit > 0 ? vm.limit : Math.max(1, vm.tokens);
-        var wT0 = vm.limit > 0 ? Math.min(100, (vm.turn0 / limit) * 100) : 0;
-        var wRd = vm.limit > 0 ? Math.min(100 - wT0, (vm.readTokens / limit) * 100) : 0;
-        var wTh = vm.limit > 0 ? Math.min(100 - wT0 - wRd, (vm.thinkTokens / limit) * 100) : 0;
-        var wOut = vm.limit > 0 ? Math.min(100 - wT0 - wRd - wTh, (vm.outputTokens / limit) * 100) : 0;
-        var cacheHead = vm.cacheHitPct !== null
-          ? (zh ? "缓存命中 " : "Cache ") + vm.cacheHitPct + "%"
-          : (zh ? "尚无缓存记录" : "No cache yet");
-        var cacheAgeTxt = vm.cacheAgeMs >= 0 ? formatAge(vm.cacheAgeMs, zh) : "—";
-        var compBadge = vm.compactionCount > 0 ? (vm.compactionCount + (zh ? " 压 · " : " comp · ")) : "";
-        var breakdownHtml = prefs.showBreakdown
-          ? '<div class="opp-cap-track">' +
-              '<span class="opp-cap-seg" style="width:' + wT0.toFixed(1) + '%;background:#d4940a"></span>' +
-              '<span class="opp-cap-seg" style="width:' + wRd.toFixed(1) + '%;background:#388bfd"></span>' +
-              '<span class="opp-cap-seg" style="width:' + wTh.toFixed(1) + '%;background:#00b386"></span>' +
-              '<span class="opp-cap-seg" style="width:' + wOut.toFixed(1) + '%;background:#e86a24"></span>' +
-            '</div>' +
-            '<div class="opp-cap-rows">' +
-              '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#d4940a"></i><span class="opp-cap-col-k">' + (zh ? "首轮" : "Turn0") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.turn0) + '</span></div>' +
-              '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#388bfd"></i><span class="opp-cap-col-k">' + (zh ? "读取" : "Read") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.readTokens) + '</span></div>' +
-              '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#00b386"></i><span class="opp-cap-col-k">' + (zh ? "思考" : "Think") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.thinkTokens) + '</span></div>' +
-              '<div class="opp-cap-col"><i class="opp-cap-bar" style="background:#e86a24"></i><span class="opp-cap-col-k">' + (zh ? "写入" : "Write") + '</span><span class="opp-cap-col-v">' + formatCompactTokens(vm.outputTokens) + '</span></div>' +
-            '</div>'
-          : "";
-        var g = vm.generation || {};
-        var ttftStr = formatSec(g.ttft);
-        var durStr = formatSec(g.duration);
-        var timingStr = ttftStr !== "—" && durStr !== "—" ? ttftStr + "–" + durStr : ttftStr;
-        var avgStr = vm.avgTps !== null ? vm.avgTps.toFixed(1) + (vm.tpsStdDev !== null && vm.measuredSpeedRequests >= 2 ? " ± " + vm.tpsStdDev.toFixed(1) : "") + " tok/s" : "—";
-        var turnHtml = "";
-        if (prefs.showTurnMetrics && vm.turnMetrics) {
-          var tm = vm.turnMetrics;
-          turnHtml =
-            '<div class="opp-cap-turngrid">' +
-              '<div class="opp-cap-turncell"><span>' + (zh ? "请求" : "Req") + '</span><span class="opp-cap-mono">' + (tm.requestCount != null ? tm.requestCount : "—") + '</span></div>' +
-              '<div class="opp-cap-turncell"><span>' + (zh ? "耗时" : "Dur") + '</span><span class="opp-cap-mono">' + formatSec(tm.duration) + '</span></div>' +
-              '<div class="opp-cap-turncell"><span>' + (zh ? "命中" : "Cache") + '</span><span class="opp-cap-mono">' + (vm.cacheHitPct !== null ? vm.cacheHitPct + "%" : "—") + '</span></div>' +
-              '<div class="opp-cap-turncell"><span>' + (zh ? "增量" : "Out") + '</span><span class="opp-cap-mono">' + formatCompactTokens(vm.outputTokens) + '</span></div>' +
-            '</div>';
+        var ctxSnapKey = [
+          vm.tokens, vm.limit, vm.cacheHitPct, vm.contextLabel, vm.speedLabel,
+          vm.compactionCount, vm.cacheState, vm.turn0, vm.readTokens, vm.thinkTokens,
+          vm.outputTokens, prefs.zh ? 1 : 0, prefs.showBreakdown ? 1 : 0, prefs.showTurnMetrics ? 1 : 0,
+        ].join("|");
+        if (ctxPop._oppSnapKey !== ctxSnapKey || !ctxPop.hidden || pinnedPop === "ctx" || hoverPop === "ctx") {
+          ctxPop._oppSnapKey = ctxSnapKey;
+          renderCtxPopHtml(ctxPop, vm);
         }
-        var nextCtxHtml =
-          '<div class="opp-cap-cachebar" data-state="' + escapeHtml(vm.cacheState) + '">' +
-            '<span class="opp-cap-cache-l">' + cacheStatusSvg(vm.cacheState) + '<span>' + escapeHtml(cacheHead) + '</span></span>' +
-            '<span class="opp-cap-cache-age">' + escapeHtml(cacheAgeTxt) + '</span>' +
-          '</div>' +
-          '<div class="opp-cap-summary">' +
-            '<span class="opp-cap-pct"><strong>' + escapeHtml(vm.contextLabel) + '</strong> ' + (zh ? "已用" : "used") + '</span>' +
-            '<span class="opp-cap-frac">' + escapeHtml(compBadge) + formatCompactTokens(vm.tokens) + " / " + (vm.limit > 0 ? formatCompactTokens(vm.limit) : "--") + '</span>' +
-          '</div>' +
-          breakdownHtml +
-          '<div class="opp-cap-foot">' +
-            '<div class="opp-cap-foot-row"><span>TTFT–' + (zh ? "总耗时" : "Total") + '</span><span class="opp-cap-mono">' + escapeHtml(timingStr) + '</span></div>' +
-            '<div class="opp-cap-foot-row"><span>' + (zh ? "速度" : "Speed") + '</span><span class="opp-cap-mono">' + escapeHtml(vm.speedLabel) + '</span></div>' +
-            (vm.avgTps !== null ? '<div class="opp-cap-foot-row"><span>' + (zh ? "全对话平均" : "Conv avg") + '</span><span class="opp-cap-mono">' + escapeHtml(avgStr) + '</span></div>' : '') +
-            turnHtml +
-          '</div>' +
-          '<div class="opp-cap-actions">' +
-            '<button type="button" class="opp-cap-act-btn" data-primary="1" data-opp-act="compact-now" title="' + escapeHtml(zh ? "立即发送 /compact，将前面对话压缩为精简检查点" : "Send /compact immediately to summarize earlier turns") + '">' + (zh ? "⚡ 立即压缩" : "⚡ Compact Now") + '</button>' +
-            '<button type="button" class="opp-cap-act-btn" data-opp-act="compact-guide" title="' + escapeHtml(zh ? "仅在输入框填入 /compact 前缀，方便补充保留重点后再发送" : "Insert '/compact ' into composer without sending") + '">' + (zh ? "✏️ 带重点填入" : "✏️ Prefill /compact") + '</button>' +
-          '</div>';
-        if (ctxPop.innerHTML !== nextCtxHtml) ctxPop.innerHTML = nextCtxHtml;
       }
 
       var grpAlert = strip.querySelector('[data-opp-el="grpAlert"]');
       var alertLabel = strip.querySelector('[data-opp-k="alertLabel"]');
       var alertPop = ensurePortalPop("alert", strip);
       if (grpAlert) {
-        grpAlert.hidden = !vm.alert.visible;
-        grpAlert.setAttribute("data-alert-mode", vm.alert.visible ? vm.alert.mode : "none");
+        setHiddenIfChanged(grpAlert, !vm.alert.visible);
+        setAttrIfChanged(grpAlert, "data-alert-mode", vm.alert.visible ? vm.alert.mode : "none");
       }
       if (!vm.alert.visible) {
         if (pinnedPop === "alert") pinnedPop = "";
         if (hoverPop === "alert") hoverPop = "";
       }
-      if (alertLabel) alertLabel.textContent = vm.alert.label || "";
+      if (alertLabel) setTextIfChanged(alertLabel, vm.alert.label || "");
       if (alertPop) {
         var nextAlertHtml =
           '<div class="opp-cap-head"><span>' + escapeHtml(vm.alert.heading) + '</span></div>' +
           '<div>' + escapeHtml(vm.alert.detail) + '</div>' +
           (vm.alert.diagnostic ? '<div class="opp-cap-diag">' + escapeHtml(vm.alert.diagnostic) + '</div>' : "");
-        if (alertPop.innerHTML !== nextAlertHtml) alertPop.innerHTML = nextAlertHtml;
+        setHtmlIfChanged(alertPop, nextAlertHtml);
       }
       var grpGit = strip.querySelector('[data-opp-el="grpGit"]');
       var gitLabel = strip.querySelector('[data-opp-k="gitLabel"]');
       var gitPop = ensurePortalPop("git", strip);
       var showGit = Boolean(prefs.showGitBranch && lastGitBranch && lastGitBranch.found && lastGitBranch.ref);
-      if (grpGit) grpGit.hidden = !showGit;
+      if (grpGit) setHiddenIfChanged(grpGit, !showGit);
       if (!showGit) {
         if (pinnedPop === "git") pinnedPop = "";
         if (hoverPop === "git") hoverPop = "";
       }
-      if (gitLabel && showGit) gitLabel.textContent = lastGitBranch.ref;
+      if (gitLabel && showGit) setTextIfChanged(gitLabel, lastGitBranch.ref);
       if (gitPop && showGit) {
         var gZh = prefs.zh;
         var gHead = lastGitBranch.detached ? (gZh ? "游离 HEAD" : "Detached HEAD") : (gZh ? "分支" : "Branch");
@@ -1064,7 +1129,7 @@
             '<button type="button" class="opp-cap-act-btn" data-primary="1" data-opp-act="copy-branch">' + (gZh ? "复制分支" : "Copy Branch") + '</button>' +
             '<button type="button" class="opp-cap-act-btn" data-opp-act="copy-path">' + (gZh ? "复制目录" : "Copy Folder") + '</button>' +
           '</div>';
-        if (gitPop.innerHTML !== nextGitHtml) gitPop.innerHTML = nextGitHtml;
+        setHtmlIfChanged(gitPop, nextGitHtml);
       }
 
       updatePopVisibility(strip);
@@ -1227,7 +1292,7 @@
       positionPop(activePop, strip);
     }
 
-    try { doc.addEventListener("click", onDocClick); } catch (err) {}
+    try { doc.addEventListener("click", onDocClick, true); } catch (err) {}
     try { doc.addEventListener("keydown", onDocKeyDown); } catch (err) {}
     try { doc.addEventListener("scroll", onViewportChange, true); } catch (err) {}
     try { if (win && typeof win.addEventListener === "function") win.addEventListener("resize", onViewportChange); } catch (err) {}
@@ -1332,12 +1397,83 @@
     }
 
     function hasActiveCompactSlashChip(ed) {
-      if (!ed || !ed.querySelectorAll) return false;
-      var chips = ed.querySelectorAll('[data-lexical-slash-command],[data-slash-command],[data-lexical-decorator="true"],[contenteditable="false"],.slash-command,span[data-command]');
+      if (!ed) return false;
+      try {
+        var lex = ed.__lexicalEditor;
+        if (lex && typeof lex.getEditorState === "function") {
+          var es = lex.getEditorState();
+          var foundInLex = false;
+          if (es && typeof es.toJSON === "function") {
+            try {
+              var jsonState = es.toJSON();
+              var jStack = jsonState && jsonState.root ? [jsonState.root] : [];
+              while (jStack.length > 0 && !foundInLex) {
+                var jn = jStack.pop();
+                if (!jn || typeof jn !== "object") continue;
+                var jt = String(jn.type || "");
+                if (jt === "contextScopeItemMention" || jt === "beautifulMention" || /mention|slash/i.test(jt)) {
+                  var jTrig = String(jn.trigger || "");
+                  var jVal = String(jn.value || "").trim();
+                  if ((jTrig === "/" || !jTrig) && /^\/?compact$/i.test(jVal)) {
+                    foundInLex = true;
+                    break;
+                  }
+                }
+                if (Array.isArray(jn.children)) {
+                  for (var jc = 0; jc < jn.children.length; jc += 1) jStack.push(jn.children[jc]);
+                }
+              }
+            } catch (err) {}
+          }
+          if (!foundInLex && es && typeof es.read === "function") {
+            es.read(function () {
+              var root = null;
+              if (typeof lex.getRootElement === "function" && lex._editorState && es._nodeMap && typeof es._nodeMap.values === "function") {
+                var iter = es._nodeMap.values();
+                var step = iter.next();
+                while (!step.done) {
+                  var n = step.value;
+                  if (n) {
+                    var nt = typeof n.getType === "function" ? String(n.getType() || "") : "";
+                    if (nt === "contextScopeItemMention" || nt === "beautifulMention" || /mention|slash/i.test(nt)) {
+                      var trig = typeof n.getTrigger === "function" ? String(n.getTrigger() || "") : String((n.__trigger) || "");
+                      var val = typeof n.getValue === "function" ? String(n.getValue() || "").trim() : "";
+                      var tc = typeof n.getTextContent === "function" ? String(n.getTextContent() || "").replace(/\u200B/g, "").trim() : "";
+                      if ((trig === "/" || !trig) && (/^compact$/i.test(val) || /^\/?compact(?:\s|$)/i.test(tc))) {
+                        foundInLex = true;
+                        break;
+                      }
+                    }
+                  }
+                  step = iter.next();
+                }
+              } else if (es._nodeMap && typeof es._nodeMap.forEach === "function") {
+                es._nodeMap.forEach(function (n) {
+                  if (foundInLex || !n) return;
+                  var nt = typeof n.getType === "function" ? String(n.getType() || "") : "";
+                  if (nt === "contextScopeItemMention" || nt === "beautifulMention" || /mention|slash/i.test(nt)) {
+                    var trig = typeof n.getTrigger === "function" ? String(n.getTrigger() || "") : String((n.__trigger) || "");
+                    var val = typeof n.getValue === "function" ? String(n.getValue() || "").trim() : "";
+                    var tc = typeof n.getTextContent === "function" ? String(n.getTextContent() || "").replace(/\u200B/g, "").trim() : "";
+                    if ((trig === "/" || !trig) && (/^compact$/i.test(val) || /^\/?compact(?:\s|$)/i.test(tc))) {
+                      foundInLex = true;
+                    }
+                  }
+                });
+              }
+              return root;
+            });
+          }
+          if (foundInLex) return true;
+        }
+      } catch (err) {}
+      if (!ed.querySelectorAll) return false;
+      var chips = ed.querySelectorAll('[data-lexical-slash-command],[data-slash-command],[data-lexical-beautiful-mention],[data-lexical-decorator="true"],[contenteditable="false"],.slash-command,span[data-command]');
       for (var i = 0; i < chips.length; i += 1) {
         var c = chips[i];
-        var txt = String((c.innerText != null ? c.innerText : c.textContent) || "").replace(/\u200B/g, "").replace(/\s*[×✕x]\s*$/i, "").trim();
-        if (/^\/?compact$/i.test(txt)) return true;
+        var rawTxt = String((c.innerText != null ? c.innerText : c.textContent) || "").replace(/\u200B/g, "").replace(/\s*[×✕x]\s*$/i, "").trim();
+        var firstLn = rawTxt.split(/\r?\n/)[0].trim();
+        if (/^\/?compact(?:\s|$)/i.test(firstLn)) return true;
       }
       return false;
     }
@@ -1516,25 +1652,47 @@
       }
     }
 
-    function submitComposer(composer, ed) {
-      var sendBtn = composer && composer.querySelector
-        ? (composer.querySelector('[data-testid="input-send-button"]') || composer.querySelector('button[type="submit"]'))
+    function findSendButton(composer) {
+      if (!composer || !composer.querySelector) return null;
+      return (
+        composer.querySelector('[data-testid="send-button"]') ||
+        composer.querySelector('[data-testid="input-send-button"]') ||
+        composer.querySelector('button[type="submit"]') ||
+        null
+      );
+    }
+
+    function dispatchEnterKey(ed) {
+      if (!ed || typeof ed.dispatchEvent !== "function") return false;
+      var Kb = (win && win.KeyboardEvent) || null;
+      if (!Kb) return false;
+      try {
+        ed.dispatchEvent(new Kb("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+        ed.dispatchEvent(new Kb("keyup", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
+        return true;
+      } catch (err) {}
+      return false;
+    }
+
+    function selectSlashMenuItem(opt) {
+      if (!opt) return;
+      var inner = opt.querySelector
+        ? (opt.querySelector('button,[role="button"],[data-hover-option-key],[tabindex]') || opt.firstElementChild || null)
         : null;
+      if (inner && inner !== opt) {
+        dispatchMouseClick(inner);
+      } else {
+        dispatchMouseClick(opt);
+      }
+    }
+
+    function submitComposer(composer, ed) {
+      var sendBtn = findSendButton(composer);
       if (sendBtn && isVisibleEl(sendBtn) && !sendBtn.disabled) {
         dispatchMouseClick(sendBtn);
         return true;
       }
-      if (ed && typeof ed.dispatchEvent === "function") {
-        var Kb = (win && win.KeyboardEvent) || null;
-        if (Kb) {
-          try {
-            ed.dispatchEvent(new Kb("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
-            ed.dispatchEvent(new Kb("keyup", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
-            return true;
-          } catch (err) {}
-        }
-      }
-      return false;
+      return dispatchEnterKey(ed);
     }
 
     function flashCompact(text, tone) {
@@ -1576,8 +1734,8 @@
         return { ok: false, outcome: "no-editor" };
       }
       var rawCur = readEditorText(ed);
-      var running = Boolean(doc.querySelector && doc.querySelector('[data-testid="input-cancel-button"]'));
-      if (effMode !== "guide" && !running && !rawCur && (!lastView || !lastView.found)) {
+      var running = Boolean(doc.querySelector && doc.querySelector('[data-testid="input-cancel-button"], [data-testid="input-stop-button"], [data-testid="input-send-button-cancel-tooltip"]'));
+      if (effMode !== "guide" && !running && !rawCur && !lastConvId && (!lastView || !lastView.found)) {
         flashCompact(zh ? "暂无记录" : "No data", "warn");
         return { ok: false, outcome: "no-data" };
       }
@@ -1646,15 +1804,27 @@
 
         // Outcome 0: No native slash menu appeared — never blindly send plain text "/compact"
         if (!opt) {
-          writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact ");
+          writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact");
           flashCompact(zh ? "请在菜单确认" : "Pick in menu", "warn");
           return { ok: false, outcome: "menu-not-found" };
         }
 
-        dispatchMouseClick(opt);
+        selectSlashMenuItem(opt);
         await waitMs(compactVerifyMs);
 
-        var menuStillOpen = Boolean(findSlashCompactMenuItem(composer, ed, strip));
+        var optRetry = findSlashCompactMenuItem(composer, ed, strip);
+        var menuStillOpen = Boolean(optRetry);
+        if (menuStillOpen && !hasActiveCompactSlashChip(ed)) {
+          opt = optRetry;
+          // Fallback: Antigravity LexicalTypeaheadMenuPlugin handles KEY_ENTER_COMMAND on active option
+          if (opt.getAttribute && opt.getAttribute("aria-selected") === "true") {
+            dispatchEnterKey(ed);
+          } else {
+            dispatchMouseClick(opt);
+          }
+          await waitMs(compactVerifyMs);
+          menuStillOpen = Boolean(findSlashCompactMenuItem(composer, ed, strip));
+        }
         var textAfter = readEditorText(ed);
         var hasChipAfter = hasActiveCompactSlashChip(ed);
 
@@ -1674,6 +1844,12 @@
             flashCompact(zh ? "已填入" : "Inserted", "ok");
             return { ok: true, outcome: "filled" };
           }
+          var sendWaitMs = compactDelayMs > 0 ? Math.max(compactDelayMs, 25) : 0;
+          for (var sw = 0; sw < 6; sw += 1) {
+            var sb = findSendButton(composer);
+            if (sb && isVisibleEl(sb) && !sb.disabled) break;
+            await waitMs(sendWaitMs);
+          }
           submitComposer(composer, ed);
           flashCompact(zh ? "已触发 /compact" : "Sent /compact", "ok");
           setTm(function () { if (!destroyed) refresh(true); }, 1600);
@@ -1682,7 +1858,7 @@
         }
 
         // Outcome C: Selection did not convert /compact — refuse to send plain text
-        writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact ");
+        writeTextToEditor(ed, savedDraft ? "/compact " + savedDraft : "/compact");
         flashCompact(zh ? "请在菜单确认" : "Pick in menu", "warn");
         return { ok: false, outcome: "unconverted-refused" };
       } finally {
@@ -1730,7 +1906,7 @@
         hoverPop = "";
         if (pollTimer !== null) { clrIv(pollTimer); pollTimer = null; }
         if (observer) { try { observer.disconnect(); } catch (err) {} observer = null; }
-        try { doc.removeEventListener("click", onDocClick); } catch (err) {}
+        try { doc.removeEventListener("click", onDocClick, true); } catch (err) {}
         try { doc.removeEventListener("keydown", onDocKeyDown); } catch (err) {}
         try { doc.removeEventListener("scroll", onViewportChange, true); } catch (err) {}
         try { if (win && typeof win.removeEventListener === "function") win.removeEventListener("resize", onViewportChange); } catch (err) {}

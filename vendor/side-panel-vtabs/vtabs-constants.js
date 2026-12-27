@@ -74,7 +74,7 @@
     const CAT_TERM_ICON_RE = /terminal|console|shell|command/i;
     const CAT_DOC_RE = /artifact|\.(?:[cm]?[jt]sx?|md|json|css|html|py|rs|go|pdf|txt|yml|yaml)\b|文档|计划|\bspec\b/i;
     const CAT_DOC_ICON_RE = /file|doc|book|markdown|artifact|scroll/i;
-    const CAT_PLUGIN_RE = /subagent|verifier|worker|swarm|plugin|extension|\bmcp\b|子代理|插件/i;
+    const CAT_PLUGIN_RE = /subagent|verifier|worker|swarm|plugin|extension|\bmcp\b|agy\s*market|hagemi|子代理|插件|文件工作台/i;
     const CAT_PLUGIN_ICON_RE = /puzzle|plug|\bbot\b|\bcpu\b|blocks|spark/i;
 
     const VTABS_I18N = {

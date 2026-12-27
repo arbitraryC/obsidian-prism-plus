@@ -3,7 +3,6 @@ import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
   METRICS_BINDING,
   REPO_BINDING,
-  THOUGHT_BINDING,
   USAGE_BINDING,
   PRISM_PLUS_BINDING,
 } from './constants.mjs';
@@ -35,14 +34,14 @@ export function anyChannelNeedsEarlySync(orch, entry, cfg, now, force = false) {
     const isAlwaysOnTrackable = Boolean(spec.tracksSkippedNonHost && !f.cdpShouldFn);
     const available = isAlwaysOnTrackable
       ? Boolean(exprNow || orch.hasChannelFile(spec, { bypassCache: force }))
-      : orch.isChannelEnabled(spec, cfg) && (spec.id === 'thought' ? true : Boolean(exprNow || orch.hasChannelFile(spec, { bypassCache: force })));
+      : orch.isChannelEnabled(spec, cfg) && Boolean(exprNow || orch.hasChannelFile(spec, { bypassCache: force }));
     if (!available) {
       if (entry[f.scriptField] || entry[f.mountedField]) return true;
       continue;
     }
     if (spec.tracksSkippedNonHost && f.skippedField && entry[f.skippedField]) continue;
     if (!entry[f.scriptField] || !entry[f.mountedField]) return true;
-    if (spec.id !== 'thought' && !isAlwaysOnTrackable && exprNow && f.sigField && f.scriptSigField) {
+    if (!isAlwaysOnTrackable && exprNow && f.sigField && f.scriptSigField) {
       const expSig = orch.getChannelCfgSig(spec, cfg, exprNow);
       if (spec.tracksSkippedNonHost) {
         const expHash = orch.getChannelExprHash(spec, exprNow);
@@ -139,7 +138,6 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
     const probeCh1Intact = Boolean(
       probe.hasPrism &&
         probe.hasRepoBridge &&
-        probe.hasThoughtBridge &&
         probe.hasUsageBridge &&
         probe.prismAttr === cdp.PLUGIN_VERSION &&
         !probe.hasLegacyCss &&
@@ -170,7 +168,6 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
           bindTask(cdp.SETTING_BINDING),
           bindTask(METRICS_BINDING),
           bindTask(REPO_BINDING),
-          bindTask(THOUGHT_BINDING),
           bindTask(USAGE_BINDING),
           bindTask(PRISM_PLUS_BINDING),
           orch.ensureBinding(entry, 'inlineDiff', 2600, true),
@@ -178,7 +175,6 @@ export async function verifyAndHealEntryUnlocked(orch, entry, force = false) {
           sidebarEnabled ? orch.ensureBinding(entry, 'sidebar', 2600, true) : null,
         ].filter(Boolean)
       );
-      entry.thoughtBindingAdded = true;
       entry.prismPlusBindingAdded = true;
       if (omniEnabled) entry.omniBindingAdded = true;
 

@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SKIP_SEARCH_DIRS = new Set([
   'node_modules',
@@ -43,6 +43,28 @@ export const MAX_UNTRACKED_DIFF_BYTES = 512 * 1024; // 512 KB
 /** 已登记的工作区根目录缓存，保证 /api/raw 等 GET 接口也仅服务工作区内的文件。 */
 export const registeredRoots = new Set();
 
+export const BLOCKED_EXTERNAL_EXEC_EXTS = new Set([
+  '.bat', '.cmd', '.ps1', '.psm1', '.psd1', '.vbs', '.vbe', '.wsf', '.wsh', '.ws', '.sct',
+  '.hta', '.scr', '.pif', '.com', '.msi', '.msp', '.reg', '.lnk', '.url', '.scf', '.exe',
+  '.dll', '.cpl', '.msc', '.jar', '.jse', '.js', '.cjs', '.mjs', '.appref-ms', '.search-ms',
+  '.library-ms', '.app', '.command', '.terminal', '.chm', '.iso', '.img', '.vhd', '.vhdx', '.inf',
+]);
+
+export function isBlockedExternalExecPath(filePath) {
+  if (!filePath || typeof filePath !== 'string') return false;
+  const lexExt = extname(filePath).toLowerCase();
+  if (BLOCKED_EXTERNAL_EXEC_EXTS.has(lexExt)) return true;
+  try {
+    if (existsSync(filePath)) {
+      const realExt = extname(realpathSync(filePath)).toLowerCase();
+      if (BLOCKED_EXTERNAL_EXEC_EXTS.has(realExt)) return true;
+    }
+  } catch {
+    // 忽略 realpath 失败
+  }
+  return false;
+}
+
 const SENSITIVE_HOME_ENTRIES = [
   '.ssh',
   '.gnupg',
@@ -53,7 +75,78 @@ const SENSITIVE_HOME_ENTRIES = [
   '.npmrc',
   '.netrc',
   '.pypirc',
+  '.env',
+  '.envrc',
+  '.git-credentials',
+  '.pgpass',
+  '.bash_history',
+  'consolehost_history.txt',
+  'credentials.json',
+  'secrets.json',
+  'obsidian-prism-sidebar.json',
 ];
+
+function loadSharedSensitiveRules() {
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const rulesPath = resolve(here, '..', 'daemon', 'sensitive-path-rules.json');
+    if (!existsSync(rulesPath)) return null;
+    return JSON.parse(readFileSync(rulesPath, 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+const SHARED_SENSITIVE_RULES = loadSharedSensitiveRules();
+
+const SENSITIVE_BASENAMES = new Set([
+  'keys.txt', 'secrets.json', '.npmrc', '.pypirc', '.git-credentials', '.netrc', '.envrc',
+  '.pgpass', '.bash_history', 'consolehost_history.txt', 'hosts.yml', 'logins.json', 'key4.db',
+  'obsidian-prism-sidebar.json', 'obsidian-prism-plus-sidebar.json', 'credentials.json', 'kubeconfig',
+  'cookies', 'cookies-journal', 'login data', 'login data-journal', 'local state', 'web data',
+  'config.json', 'daemon.log', 'state.vscdb', 'oauth_creds.json', 'mcp_config.json',
+  'llm-profiles.json', 'agy-thought-translator-profiles.json',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.basenames) ? SHARED_SENSITIVE_RULES.basenames.map((s) => String(s).toLowerCase()) : []),
+]);
+
+const SENSITIVE_EXTS = new Set([
+  '.pem', '.key', '.pfx', '.p12', '.kdbx', '.jks', '.keystore', '.ppk', '.ovpn',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.extensions) ? SHARED_SENSITIVE_RULES.extensions.map((s) => String(s).toLowerCase()) : []),
+]);
+
+const SENSITIVE_DIR_SEGMENTS = new Set([
+  '.ssh', '.aws', '.gnupg', '.kube',
+  ...(Array.isArray(SHARED_SENSITIVE_RULES?.directories) ? SHARED_SENSITIVE_RULES.directories.map((s) => String(s).toLowerCase()) : []),
+]);
+
+const SENSITIVE_SSH_NAMES = new Set(
+  Array.isArray(SHARED_SENSITIVE_RULES?.sshKeyNames)
+    ? SHARED_SENSITIVE_RULES.sshKeyNames.map((s) => String(s).toLowerCase())
+    : ['id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa', 'id_ed25519_sk', 'id_ecdsa_sk']
+);
+
+/**
+ * 敏感凭据文件统一黑名单校验（与 vendor/omni-viewer/omni-server.mjs 及 sensitive-path-rules.json 保持一致）。
+ */
+export function isSensitiveFilePath(filePath) {
+  if (!filePath || typeof filePath !== 'string') return false;
+  const normalized = filePath.replace(/\\/g, '/').replace(/\/+$/, '');
+  const parts = normalized.split('/');
+  const base = (parts[parts.length - 1] || '').toLowerCase();
+  if (!base) return false;
+  if (base === '.env' || base.startsWith('.env.')) return true;
+  if (/^obsidian-prism(?:-plus)?-(?:thought|sidebar|usage-rollup|storage-guard).*\.json(?:\.tmp)?$/i.test(base)) return true;
+  if (SENSITIVE_BASENAMES.has(base)) return true;
+  const ext = extname(base);
+  if (ext && SENSITIVE_EXTS.has(ext)) return true;
+  if (SENSITIVE_SSH_NAMES.has(base) || /^id_(?:rsa|ed25519|ecdsa|dsa)(?:_sk)?(?:\.pem|\.key)?$/.test(base)) return true;
+  const segs = normalized.toLowerCase().split('/');
+  for (let i = 0; i < segs.length; i++) {
+    if (SENSITIVE_DIR_SEGMENTS.has(segs[i])) return true;
+    if (segs[i] === 'thought-translator' && base.endsWith('.json')) return true;
+  }
+  return false;
+}
 
 /** 动态收集当前用户主目录下的敏感路径列表（兼容原始路径与 realpath）。 */
 function getSensitivePaths() {
@@ -100,13 +193,13 @@ export function isSensitiveRoot(absPath) {
   if (!absPath || typeof absPath !== 'string') return false;
   const blocked = getSensitivePaths();
   const normalized = resolve(absPath);
-  if (blocked.some((b) => isPathWithin(normalized, b))) {
+  if (isSensitiveFilePath(normalized) || blocked.some((b) => isPathWithin(normalized, b))) {
     return true;
   }
   if (existsSync(normalized)) {
     try {
       const real = realpathSync(normalized);
-      if (blocked.some((b) => isPathWithin(real, b))) {
+      if (isSensitiveFilePath(real) || blocked.some((b) => isPathWithin(real, b))) {
         return true;
       }
     } catch {
@@ -151,6 +244,66 @@ function findNearestExistingAncestor(absPath) {
     }
     current = parent;
   }
+}
+
+function normalizeDriveCase(target, root) {
+  if (
+    process.platform === 'win32' &&
+    /^[A-Za-z]:[\\/]/.test(target) &&
+    /^[A-Za-z]:[\\/]/.test(root) &&
+    target[0].toLowerCase() === root[0].toLowerCase()
+  ) {
+    return root[0] + target.slice(1);
+  }
+  return target;
+}
+
+/**
+ * 仅查询已登记的工作区根目录，绝不隐式登记新目录。
+ */
+export function getRegisteredRoot(dirPath) {
+  if (!dirPath || typeof dirPath !== 'string' || !isAbsolute(dirPath)) return null;
+  const abs = resolve(dirPath);
+  if (isSensitiveRoot(abs)) return null;
+  for (const regRoot of registeredRoots) {
+    if (normalizeDriveCase(abs, regRoot) === regRoot) {
+      return regRoot;
+    }
+  }
+  return null;
+}
+
+/**
+ * 仅在已登记的 registeredRoots 范围内解析目标路径，绝不自动登记新的外部目录。
+ */
+export function resolveInsideRegisteredRoot(targetPath, preferredRoot = '') {
+  if (!targetPath || typeof targetPath !== 'string' || !isAbsolute(targetPath)) return null;
+  const absTarget = resolve(targetPath);
+  if (isSensitiveRoot(absTarget)) return null;
+
+  const onlyRegistered = (root) => {
+    if (!root || typeof root !== 'string') return null;
+    const absRoot = resolve(root);
+    if (!registeredRoots.has(absRoot)) return null;
+    return isSensitiveRoot(absRoot) ? null : absRoot;
+  };
+
+  const roots = Array.from(registeredRoots).sort((a, b) => b.length - a.length);
+  if (typeof preferredRoot === 'string' && preferredRoot.trim()) {
+    const absPref = resolve(preferredRoot.trim());
+    for (const regRoot of roots) {
+      if (normalizeDriveCase(absPref, regRoot) === regRoot) {
+        const checked = resolveInsideRoot(regRoot, normalizeDriveCase(absTarget, regRoot), { registerRootFn: onlyRegistered });
+        if (checked) return checked;
+      }
+    }
+  }
+
+  for (const regRoot of roots) {
+    const checked = resolveInsideRoot(regRoot, normalizeDriveCase(absTarget, regRoot), { registerRootFn: onlyRegistered });
+    if (checked) return checked;
+  }
+  return null;
 }
 
 /**

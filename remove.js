@@ -30,6 +30,10 @@ try {
   }
 } catch {}
 const PURGE_EXACT_FILES = sharedPurgeDataFiles || [
+  'obsidian-prism-plus-thought.json',
+  'obsidian-prism-plus-thought-cache.json',
+  'obsidian-prism-plus-usage-rollup-cache.json',
+  'obsidian-prism-plus-storage-guard-state.json',
   'obsidian-prism-config.backup.json',
   'obsidian-prism-thought.json',
   'obsidian-prism-thought-cache.json',
@@ -378,8 +382,8 @@ async function stopPidFile(filePath, label, opts = {}) {
 }
 
 async function stopWatcher(opts = {}) {
-  const watchPidFile = opts.watchPidFile || PID_FILE;
-  const daemonPidFile = opts.daemonPidFile || path.join(__dirname, '.daemon.pid');
+  const watchPidFile = opts.watchPidFile || path.join(__dirname, '.watch.pid');
+  const daemonPidFile = opts.daemonPidFile || PID_FILE || path.join(__dirname, '.daemon.pid');
   const stoppedWatchPid = await stopPidFile(watchPidFile, '守护进程', opts);
   const stoppedDaemonPid = await stopPidFile(daemonPidFile, 'Sidecar 守护进程', opts);
   return { stoppedWatchPid, stoppedDaemonPid };

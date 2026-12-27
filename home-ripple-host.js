@@ -220,7 +220,7 @@
     }
     const swG = () => setGc(swapCv(gc, GCLS, GTID, 1)), swF = () => setCv(swapCv(cv, RCLS));
     const lostG = () => onLost(0), lostF = () => onLost(1);
-    const setCvSz = (cols, rows, skip) => { if (!skip && !isW(fl)) { cv.width = pw; cv.height = ph; } cv.style.width = `${cols * CW}px`; cv.style.height = `${rows * CH}px`; };
+    const setCvSz = (cols, rows, skip, forceBuf) => { if (!skip && (forceBuf || !isW(fl))) { try { cv.width = pw; cv.height = ph; } catch {} } cv.style.width = `${cols * CW}px`; cv.style.height = `${rows * CH}px`; };
     const resyncG = () => { if (hasDim()) { syncG(sw0, sh0); wake(true); } };
 
     function onLost(isF0) {
@@ -260,17 +260,17 @@
       if (cols > 0 && rows > 0 && wm?.mountManagedField && !p2d && !fWFail) {
         setCvSz(cols, rows, 1);
         f = wm.mountManagedField({
-          getCanvas: () => cv, swapCanvas: () => { swF(); setCvSz(cols, rows, 0); return cv; },
+          getCanvas: () => cv, swapCanvas: () => { swF(); setCvSz(cols, rows, 0, 1); return cv; },
           cols, rows, dpr: st.dpr || rDpr(), waves: wv, rippleCore: rc, doc: d, prefer2D: false, allowWorker: !fWFail, onContextLost: lostF,
-          onFallbackDone: () => { fWFail = true; if (dead()) return null; T(() => fl?.dispose?.()); return remountF(); },
-          onUpgradeReady: () => { if (!dead() && !fWFail && mOf(fl) === 'webgl2' && hasDim()) { T(() => fl.dispose?.()); remountF(); } },
+          onFallbackDone: () => { fWFail = true; if (dead()) return null; T(() => fl?.dispose?.()); setF(NOOP_F); return remountF(); },
+          onUpgradeReady: () => { if (!dead() && !fWFail && mOf(fl) === 'webgl2' && hasDim()) { T(() => fl.dispose?.()); setF(NOOP_F); remountF(); } },
         });
-        if (f && !isW(f)) setCvSz(cols, rows, 0);
+        if (f && !isW(f)) setCvSz(cols, rows, 0, 1);
       } else {
-        setCvSz(cols, rows, 0);
+        setCvSz(cols, rows, 0, 1);
         const mk = (u) => rc.createGlyphField(cv, cols, rows, wv, { prefer2D: !!u, onContextLost: lostF });
         f = mk(p2d);
-        if (cols > 0 && rows > 0 && isNo(f) && !p2d && !pf) { T(() => f.dispose?.(true)); swF(); setCvSz(cols, rows, 0); f = mk(1); }
+        if (cols > 0 && rows > 0 && isNo(f) && !p2d && !pf) { T(() => f.dispose?.(true)); swF(); setCvSz(cols, rows, 0, 1); f = mk(1); }
       }
       fLost = false; setV(cv, cols <= 0 || rows <= 0 || !isNo(f));
       return f;
@@ -386,8 +386,8 @@
       lastTs = now;
       const amb = ambScale(), inI = !isC() && !still && amb > 0.001 && now - mAt < INTRO_MS;
       const rawGap = max(pGap(), +(getMinFrameGapMs?.() || 0) || 0);
-      const hiF = !still && (!isC() || st.convLevel === 'full') && (wv?.active?.() || (!isC() && tideAt > 0 && now - tideAt < 480) || (amb > 0.001 && as.active && !onFg && lsa > 0 && now - lsa < IDLE_MS));
-      const minGap = hiF ? (isC() ? max(16, rawGap) : rawGap) : max(33, rawGap);
+      const hiF = !still && (!isC() || st.convLevel !== 'subtle') && (wv?.active?.() || (!isC() && tideAt > 0 && now - tideAt < 480) || (amb > 0.001 && as.active && !onFg && lsa > 0 && now - lsa < IDLE_MS));
+      const minGap = hiF ? rawGap : max(33, rawGap);
       if (!still && drawn && !f1 && lastDraw > 0 && !hP() && ((minGap > 0 && now - lastDraw < minGap) || now <= lastDraw)) {
         if (!(now <= lastDraw && sameT)) wake();
         return;
@@ -420,6 +420,7 @@
           if (amb <= 0.001) { if (!gZero) { gl?.clear?.(); gZero = true; } }
           else { gZero = false; const convScale = isC() ? (st.convLevel === 'subtle' ? 0.78 : st.convLevel === 'medium' ? 0.96 : 1) : 1; const go = { dark: pal.dark, still, strength: +((inT ? au.strength : 1) * pal.da * convScale).toFixed(4), reach: au.reach, ambientIntensity: amb, spectrum: sp, conv: false }; if (pal.dark) go.prism = isC() ? (pal.da > 1.05 ? 0.24 : pal.da >= 0.95 ? 0.16 : 0.1) : (pal.da > 1.05 ? 0.24 : pal.da >= 0.95 ? 0.16 : 0); gl?.draw?.(aT, go); }
         }
+        if (cv && !isW(fl) && pw > 0 && ph > 0 && (cv.width !== pw || cv.height !== ph)) { try { cv.width = pw; cv.height = ph; } catch {} }
         if (cv && hasFSz()) fl.draw(aT, pal, still);
         drawn = true;
       }

@@ -1,7 +1,7 @@
 // Obsidian Prism 全 18 通道表驱动挂载、3 级关键路径流水线、按需 Ch8 下发、配置广播收敛与拆卸引擎（消费 CHANNEL_REGISTRY）
 import { OMNI_BINDING } from '../../vendor/omni-viewer/omni-server.mjs';
 import {
-  THOUGHT_BINDING, SIDEBAR_BINDING, INLINE_DIFF_BINDING,
+  SIDEBAR_BINDING, INLINE_DIFF_BINDING,
   WALLPAPER_BINDING, SUGGESTER_BINDING, PROMPT_ENHANCER_BINDING, PARTITIONS_BINDING, PRISM_DOCK_BINDING, PRISM_PLUS_BINDING,
 } from './constants.mjs';
 import {
@@ -23,12 +23,11 @@ export { evalFireAndForgetSafe, evalChannelExpressionSafe, extractChannelFailure
 
 const BINDING_BY_CHANNEL = Object.freeze({
   omni: { name: () => OMNI_BINDING, addedField: 'omniBindingAdded' },
-  thought: { name: () => THOUGHT_BINDING, addedField: 'thoughtBindingAdded' },
   inlineDiff: { name: () => INLINE_DIFF_BINDING, addedField: 'inlineDiffBindingAdded' },
   projectPartitions: { name: (cdp) => cdp?.PARTITIONS_BINDING || PARTITIONS_BINDING, addedField: 'projectPartitionsBindingAdded' },
   prismPlus: { name: (cdp) => cdp?.PRISM_PLUS_BINDING || PRISM_PLUS_BINDING, addedField: 'prismPlusBindingAdded' },
 });
-const BINDING_MANAGED_CHANNELS = Object.freeze(['thought', 'projectPartitions', 'prismPlus']);
+const BINDING_MANAGED_CHANNELS = Object.freeze(['projectPartitions', 'prismPlus']);
 const BINDING_MANAGED_SET = new Set(BINDING_MANAGED_CHANNELS);
 const TEARDOWN_BINDING_CHANNELS = Object.freeze(['inlineDiff', ...BINDING_MANAGED_CHANNELS]);
 export const HASH_RECONCILE_CHANNELS = new Set(['projectPartitions', 'geminiPet']);
@@ -64,7 +63,7 @@ function isPersistentChannelEnabled(orch, spec, cfg) {
   const id = spec.id;
   return (
     orch.isChannelEnabled(spec, cfg) &&
-    (id === 'omni' || id === 'sidebar' || id === 'hostI18n' || id === 'thought' || orch.hasChannelFile(spec))
+    (id === 'omni' || id === 'sidebar' || id === 'hostI18n' || orch.hasChannelFile(spec))
   );
 }
 
@@ -238,10 +237,6 @@ async function recordPersistentEvalOutcome(orch, entry, spec, evalRes, { chHash,
     const st = recordChannelSkipped(entry, id, { codeHash: chHash || chSig });
     if (st) st.skippedDocGen = typeof entry.sidebarDocument === 'number' ? entry.sidebarDocument : 0;
   } else {
-    if (id === 'thought' && resetThoughtOnFail) {
-      entry.thoughtMounted = false;
-      entry.lastThoughtSig = '';
-    }
     recordChannelEvalFailure(orch, entry, id, evalRes, { now, stage });
   }
 }
@@ -340,7 +335,7 @@ export async function healSingleChannelOnEntry(orch, entry, spec, cfg, probe, { 
   } else if (id === 'sidebar' && !afterCh1Heal) {
     await orch.ensureSidebarService().catch(() => null);
     await ensureChannelBinding(orch, entry, 'sidebar', 2600);
-  } else if ((id === 'thought' || id === 'inlineDiff') && !afterCh1Heal) {
+  } else if (id === 'inlineDiff' && !afterCh1Heal) {
     await ensureChannelBinding(orch, entry, id, 2600);
   } else if (BINDING_MANAGED_SET.has(id)) {
     await ensureChannelBinding(orch, entry, id, 2600);
@@ -355,7 +350,7 @@ export async function healSingleChannelOnEntry(orch, entry, spec, cfg, probe, { 
     f.scriptField && id !== 'sidebar' && (
       !entry[f.scriptField] ||
       (HASH_RECONCILE_CHANNELS.has(id) && Boolean(chHash && entry[f.scriptSigField] !== chHash)) ||
-      (id !== 'omni' && id !== 'thought' && !spec.tracksSkippedNonHost && Boolean(chSig && entry[f.scriptSigField] !== chSig))
+      (id !== 'omni' && !spec.tracksSkippedNonHost && Boolean(chSig && entry[f.scriptSigField] !== chSig))
     )
   );
 
@@ -368,7 +363,6 @@ export async function healSingleChannelOnEntry(orch, entry, spec, cfg, probe, { 
   let needsEval = !isSkipped && (forceEval || afterCh1Heal || !probe);
   if (!isSkipped && !needsEval) {
     if (id === 'omni' || id === 'sidebar') needsEval = true;
-    else if (id === 'thought') needsEval = !probe.hasThought || !entry.thoughtMounted;
     else if (id === 'inlineDiff') needsEval = !probe.hasInlineDiff || !entry.inlineDiffMounted;
     else if (id === 'wallpaper') needsEval = !probe.hasWallpaper || !probe.hasWallpaperUi || hashMismatch || !entry.wallpaperMounted;
     else if (id === 'suggester') needsEval = probe.hasSuggester === false || probe.hasSuggesterUi === false || !entry.suggesterMounted;
@@ -776,7 +770,7 @@ export async function runBroadcastConfigRefresh(orch) {
                 const f = cs.spec.fields;
                 if (!f.scriptField) return Promise.resolve();
                 if (cs.spec.id === 'sidebar') return syncPersistentNewDocScript(entry, Boolean(cs.enabled && cs.snap), cs.snap, 'sidebarScriptId', 'lastSidebarScriptSig', cs.sig);
-                return syncPersistentNewDocScript(entry, Boolean(cs.enabled && cs.snap), cs.snap, f.scriptField, f.scriptSigField, cs.spec.id === 'wallpaper' && cs.hash ? cs.hash : cs.sig);
+                return syncPersistentNewDocScript(entry, Boolean(cs.enabled && cs.snap), cs.snap, f.scriptField, f.scriptSigField, HASH_RECONCILE_CHANNELS.has(cs.spec.id) && cs.hash ? cs.hash : cs.sig);
               })
             );
 

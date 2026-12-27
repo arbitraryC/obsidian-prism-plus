@@ -42,21 +42,18 @@ function createPrismPlusChannelBuilder({ rootDir, readConfig, bundleCache }) {
   }
 
   function readCompiledPrismPlusAssets(opts = null) {
-    const uiRel = 'vendor/thought-translator/thought-settings-ui.js';
     const glassRel = 'src/glass/glass-12-engine.js';
     const nekoUiRel = 'src/plus/neko-settings-ui.js';
     const clientRel = 'src/plus/prism-plus-client.js';
-    const uiPath = path.join(rootDir, 'vendor', 'thought-translator', 'thought-settings-ui.js');
     const glassPath = path.join(rootDir, 'src', 'glass', 'glass-12-engine.js');
     const nekoUiPath = path.join(rootDir, 'src', 'plus', 'neko-settings-ui.js');
     const clientPath = path.join(rootDir, 'src', 'plus', 'prism-plus-client.js');
     if (!fs.existsSync(clientPath)) {
       return { sig: '', minRuntime: '', codeHash: '' };
     }
-    const hasUi = fs.existsSync(uiPath);
     const hasGlass = fs.existsSync(glassPath);
     const hasNekoUi = fs.existsSync(nekoUiPath);
-    const sig = `${hasUi ? getFileSig(uiPath) : '0'}|${hasGlass ? getFileSig(glassPath) : '0'}|${hasNekoUi ? getFileSig(nekoUiPath) : '0'}|${getFileSig(clientPath)}`;
+    const sig = `${hasGlass ? getFileSig(glassPath) : '0'}|${hasNekoUi ? getFileSig(nekoUiPath) : '0'}|${getFileSig(clientPath)}`;
     const cachePath = resolveBundleCachePathOption(opts);
     const curMem = bundleCache?.getChannelMemCache?.('prismPlus');
     if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
@@ -64,16 +61,12 @@ function createPrismPlusChannelBuilder({ rootDir, readConfig, bundleCache }) {
     }
 
     const fileEntries = [];
-    if (hasUi) fileEntries.push({ rel: uiRel, fullPath: uiPath });
     if (hasGlass) fileEntries.push({ rel: glassRel, fullPath: glassPath });
     if (hasNekoUi) fileEntries.push({ rel: nekoUiRel, fullPath: nekoUiPath });
     fileEntries.push({ rel: clientRel, fullPath: clientPath });
 
     const compileFn = () => {
       const parts = [];
-      if (hasUi) {
-        parts.push(minifySingleSource(fs.readFileSync(uiPath, 'utf8'), { allowMemberProps: false }));
-      }
       if (hasGlass) {
         parts.push(minifySingleSource(fs.readFileSync(glassPath, 'utf8'), { allowMemberProps: false }));
       }

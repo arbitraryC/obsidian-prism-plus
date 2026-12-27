@@ -32,7 +32,10 @@ def parse_page_num(raw_page: str | None) -> int:
 def cmd_info(pdf_path: str) -> dict:
     """读取 PDF 总页数、文档元数据以及每一页的宽高尺寸（pt）。"""
     try:
-        import fitz
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
 
         doc = fitz.open(pdf_path)
         try:
@@ -81,7 +84,10 @@ def cmd_info(pdf_path: str) -> dict:
 def cmd_page(pdf_path: str, page_num: int, dpi: int) -> bytes:
     """将指定页渲染为白底高清 PNG 字节流。"""
     try:
-        import fitz
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
 
         doc = fitz.open(pdf_path)
         try:
@@ -123,7 +129,10 @@ def cmd_page(pdf_path: str, page_num: int, dpi: int) -> bytes:
 def cmd_text(pdf_path: str, page_num: int) -> dict:
     """提取指定页的纯文本内容。"""
     try:
-        import fitz
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
 
         doc = fitz.open(pdf_path)
         try:
